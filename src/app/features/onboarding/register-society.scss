@@ -1,70 +1,213 @@
-.register-page {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+// The landing page's type (Anek Latin headings, Hind text), as on the sign-in page.
+:host {
+  --reg-text: 'Hind', 'Inter', sans-serif;
+  --reg-display: 'Anek Latin', 'Poppins', sans-serif;
+  --mat-sys-body-large: 400 1.0625rem / 1.6 var(--reg-text);
+  --mat-sys-body-medium: 400 0.9375rem / 1.5 var(--reg-text);
+  --mat-sys-body-small: 400 0.8125rem / 1.4 var(--reg-text);
+  --mat-sys-label-large: 500 0.9375rem / 1.3 var(--reg-text);
+  display: block;
   min-height: 100%;
-  padding: 32px 16px;
-  background: var(--mat-sys-surface-container-low);
+  font: var(--mat-sys-body-medium);
+}
+
+// Proportions: the sign-in page's golden ratio, turned round. The form is long, so it gets the larger part
+// (picture 1 : form 1.618); the picture never drops below 380px. Spacing on the 8-point scale.
+.register-page {
+  display: grid;
+  grid-template-columns: minmax(380px, 1fr) minmax(0, 1.618fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+// The picture stays put while the long form scrolls beside it.
+.brand-panel {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+}
+
+.form-side {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 24px 48px;
+  background: light-dark(#eef2f7, #0b1220);
+}
+
+.form-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--app-heading);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
 }
 
 .card {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 560px;
-  padding: 28px 24px;
+  max-width: 600px;
+  margin: 16px auto 0;
+  padding: 40px 40px 32px;
   border: 1px solid var(--app-card-border);
-  border-radius: var(--app-radius);
-  background: var(--mat-sys-surface-container-lowest);
-  box-shadow: var(--app-card-shadow);
+  border-radius: 20px;
+  background: light-dark(#ffffff, #131d33);
+  box-shadow:
+    0 1px 2px light-dark(rgb(15 23 42 / 0.05), transparent),
+    0 24px 48px -24px light-dark(rgb(15 23 42 / 0.22), rgb(0 0 0 / 0.6));
 }
 
+// The logo above the card's content on phones and tablets, where the picture side is hidden.
 .brand {
-  display: inline-flex;
+  display: none;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-  color: inherit;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--app-heading);
   text-decoration: none;
 }
 
 .brand-mark {
   display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  width: 34px;
+  height: 34px;
 }
 
 .brand-name {
-  font: var(--mat-sys-title-medium);
-  font-family: var(--app-font-display);
+  font-family: var(--reg-display);
+  font-size: 1.2rem;
   font-weight: 600;
-  color: var(--app-heading);
+  letter-spacing: -0.015em;
 }
 
 .modes {
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  display: flex;
+  margin-bottom: 32px;
+  border-radius: 999px;
+
+  mat-button-toggle {
+    flex: 1;
+  }
 }
 
 h1 {
-  margin: 0 0 8px;
-  font: var(--mat-sys-headline-small);
+  margin: 0;
+  color: var(--app-heading);
+  font-family: var(--reg-display);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.lead,
+.lead {
+  margin: 8px 0 32px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
 .muted {
   color: var(--mat-sys-on-surface-variant);
-}
-
-.muted {
   font: var(--mat-sys-body-small);
 }
 
+// Section labels inside the form: an icon and a hairline to the right.
 .group {
-  margin: 16px 0 8px;
-  font: var(--mat-sys-title-small);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: var(--app-heading);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--app-highlight);
+    font-size: 20px;
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+// Two segments: the first always filled, the second once on step 2.
+.progress {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  span {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--mat-sys-surface-container-high);
+    transition: background-color 300ms var(--app-ease-out);
+
+    &.on {
+      background: var(--app-accent);
+    }
+  }
+}
+
+.step-label {
+  margin: 8px 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Back (outlined, narrow) beside the main action (amber, the rest of the width).
+.step-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+
+  .submit {
+    flex: 1;
+    margin-top: 0;
+  }
+}
+
+.back-btn {
+  height: 48px;
 }
 
 mat-form-field {
@@ -73,48 +216,141 @@ mat-form-field {
 
 .row {
   display: flex;
-  gap: 12px;
   flex-wrap: wrap;
+  gap: 0 16px;
 
   mat-form-field {
-    flex: 1 1 180px;
+    flex: 1 1 200px;
   }
+}
+
+// The password hint is two lines on narrow screens; leave it room before the next field.
+.message {
+  margin-top: 8px;
 }
 
 .signed-in {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
 }
 
 .form-error {
-  color: var(--mat-sys-error);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+// Amber, like "Start free" on the landing page: one colour for the one main action.
+.amber {
+  --mat-button-filled-container-color: var(--app-accent);
+  --mat-button-filled-label-text-color: var(--app-on-accent);
+  font-weight: 600;
 }
 
 .submit {
   width: 100%;
+  height: 48px;
   margin-top: 8px;
+  font-size: 1rem;
+}
+
+mat-spinner {
+  margin: 0 auto;
+  --mat-progress-spinner-active-indicator-color: var(--app-on-accent);
+}
+
+.fine,
+.switch {
+  margin: 16px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  text-align: center;
+
+  a {
+    color: var(--app-highlight);
+  }
+}
+
+.switch {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-medium);
+
+  a {
+    font-weight: 600;
+  }
+}
+
+// ---- After registering ----
+
+.done-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 24px;
+  border-radius: 50%;
+  background: var(--app-success-container);
+  color: var(--app-success);
+
+  mat-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+  }
 }
 
 .number {
-  margin-top: 16px;
-  font: var(--mat-sys-title-medium);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+
+  strong {
+    color: var(--app-heading);
+    font-family: var(--reg-display);
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.number + .muted {
+  margin: 8px 0 0;
 }
 
 .actions {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 16px;
+  gap: 8px;
+  margin-top: 32px;
 }
 
 .status {
-  margin-top: 16px;
-  padding: 16px;
+  margin-top: 24px;
+  padding: 16px 24px;
   border-radius: 12px;
   background: var(--mat-sys-surface-container);
 
@@ -124,5 +360,39 @@ mat-form-field {
     gap: 8px;
     align-items: center;
     margin: 0 0 8px;
+  }
+}
+
+@media (max-width: 959.98px) {
+  .register-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brand-panel {
+    display: none;
+  }
+
+  .brand {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .form-side {
+    padding: 8px 16px 32px;
+  }
+
+  .card {
+    margin-top: 8px;
+    padding: 32px 24px 24px;
+    border-radius: 16px;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  .modes {
+    margin-bottom: 24px;
   }
 }

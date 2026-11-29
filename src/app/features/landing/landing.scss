@@ -1,8 +1,23 @@
+// The landing page's own voice: Anek Latin for headings (semi-condensed, confident) and Hind for text,
+// both from Indian type foundries with Devanagari companions for Marathi and Hindi later. Material's text
+// styles are re-pointed to them here, at the same sizes, so buttons and labels follow (the app keeps Inter).
 :host {
+  --landing-text: 'Hind', 'Inter', sans-serif;
+  --app-font-display: 'Anek Latin', 'Poppins', sans-serif;
+  --mat-sys-body-large: 400 1.0625rem / 1.6 var(--landing-text);
+  --mat-sys-body-medium: 400 0.9375rem / 1.5 var(--landing-text);
+  --mat-sys-body-small: 400 0.8125rem / 1.4 var(--landing-text);
+  --mat-sys-label-large: 500 0.9375rem / 1.3 var(--landing-text);
+  --mat-sys-label-medium: 500 0.8125rem / 1.3 var(--landing-text);
+  --mat-sys-label-small: 500 0.75rem / 1.3 var(--landing-text);
+  --mat-sys-title-large: 600 1.375rem / 1.3 var(--app-font-display);
+  --mat-sys-title-medium: 600 1.0625rem / 1.4 var(--landing-text);
+  --mat-sys-title-small: 600 0.9375rem / 1.35 var(--landing-text);
   display: block;
   min-height: 100%;
   background: var(--app-page);
   color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
 }
 
 .wrap {
@@ -27,9 +42,18 @@ h3 {
 h2 {
   max-width: 22ch;
   margin-bottom: 32px;
+  color: var(--app-heading);
   font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+// The second half of a heading in the brighter brand green.
+// Headings stay one colour: highlighting half a headline is a template habit, not a choice.
+.hl {
+  color: inherit;
 }
 
 h3 {
@@ -41,9 +65,15 @@ p {
   margin: 0;
 }
 
+// A small pill label above each section heading.
 .eyebrow {
-  margin-bottom: 12px;
-  color: var(--mat-sys-primary);
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 25%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+  color: var(--app-heading);
   font: var(--mat-sys-label-large);
 }
 
@@ -100,12 +130,39 @@ section[id] {
 
 // ---- Nav ----
 
+// A solid deep-teal bar in both themes, white links and the one amber action.
 .nav {
   position: sticky;
   top: 0;
   z-index: 10;
-  border-bottom: 1px solid var(--app-card-border);
-  background: var(--app-page);
+  background: var(--app-brand-bar);
+  color: #fff;
+  box-shadow: 0 6px 20px -12px rgb(10 22 40 / 0.6);
+
+  .brand-name {
+    color: #fff;
+  }
+
+  .brand-mark {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+  }
+
+  .nav-login {
+    --mat-button-text-label-text-color: #fff;
+    --mat-button-text-state-layer-color: #fff;
+  }
+
+  .nav-cta a {
+    --mat-button-filled-container-color: var(--app-accent);
+    --mat-button-filled-label-text-color: var(--app-on-accent);
+  }
+
+  .nav-menu,
+  .nav-theme {
+    --mat-icon-button-icon-color: #fff;
+    --mat-icon-button-state-layer-color: #fff;
+  }
 }
 
 .nav-inner {
@@ -165,120 +222,235 @@ section[id] {
   a {
     padding: 10px 12px;
     border-radius: 10px;
-    color: var(--mat-sys-on-surface-variant);
+    color: rgb(255 255 255 / 0.82);
     font: var(--mat-sys-label-large);
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-      background: var(--mat-sys-surface-container);
-      color: var(--mat-sys-on-surface);
+      background: rgb(255 255 255 / 0.1);
+      color: #fff;
+    }
+
+    // "You are here": the section being read.
+    &.active {
+      color: #fff;
+      box-shadow: inset 0 -2px 0 #93c5fd;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--app-accent);
+      outline-offset: 2px;
     }
   }
 }
 
 // ---- Hero ----
 
-// Full-bleed photo under a deep-teal wash (dense behind the text, lighter on the right where the glass
-// cards float), with white type. The hero stays dark in both themes.
+// Full-bleed: the society video fills the hero under a navy wash (landing-video.ts), and the message sits on
+// the left in white. The hero is dark in both themes, so the text colours are set here once: the page's
+// colour tokens are re-pointed for everything inside it.
 .hero {
+  --app-heading: #fff;
+  --mat-sys-on-surface: #fff;
+  --mat-sys-on-surface-variant: rgb(226 232 240 / 0.9);
+  --app-highlight: #93c5fd;
   position: relative;
   isolation: isolate;
   display: grid;
   align-items: center;
-  min-height: min(calc(100svh - 69px), 780px);
-  padding: 88px 0;
+  min-height: min(86vh, 760px);
+  padding: 56px 0 72px;
   overflow: hidden;
-  background: #0b4f4a;
+  background: var(--app-brand-bar);
   color: #fff;
 }
 
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 60% 78%;
-    animation: hero-bg-in 1.6s var(--app-ease-out) both;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(
-        40% 50% at 85% 90%,
-        color-mix(in srgb, var(--app-accent) 22%, transparent),
-        transparent 70%
-      ),
-      linear-gradient(
-        100deg,
-        rgb(7 52 48 / 0.94) 0%,
-        rgb(9 62 57 / 0.86) 38%,
-        rgb(11 79 74 / 0.55) 68%,
-        rgb(11 79 74 / 0.3) 100%
-      );
-  }
-}
-
-// A slow settle-in on load: the photo eases from slightly larger to its place.
-@keyframes hero-bg-in {
-  from {
-    opacity: 0;
-    transform: scale(1.04);
-  }
-}
-
+// An explicit width, the same as every other .wrap: auto margins on a grid item would otherwise shrink it to
+// its content and centre it, pulling the text away from the logo's left edge.
 .hero-grid {
+  --wrap-pad: 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 48px;
+  grid-template-columns: minmax(0, 640px);
+  width: min(1160px, calc(100% - 2 * var(--wrap-pad)));
 }
 
-.hero {
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
-    border: 1px solid rgb(255 255 255 / 0.25);
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.1);
-    color: #fff;
-    backdrop-filter: blur(8px);
+@media (max-width: 599.98px) {
+  .hero-grid {
+    --wrap-pad: 16px;
+  }
+}
 
-    &::before {
-      content: '';
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--app-accent);
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+
+  .lead {
+    max-width: 52ch;
+    text-wrap: pretty;
+  }
+
+  .hero-ctas,
+  .assurances {
+    justify-content: flex-start;
+  }
+}
+
+// Glass on the video, like the button beside it.
+.hero .announce {
+  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+  backdrop-filter: blur(4px);
+}
+
+.hero .outline-btn {
+  --mat-button-outlined-label-text-color: #fff;
+  --mat-button-outlined-outline-color: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 959.98px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .hero-text {
+    align-items: center;
+    max-width: 680px;
+    text-align: center;
+
+    .hero-ctas,
+    .assurances {
+      justify-content: center;
+    }
+  }
+}
+
+// What's-new pill above the headline: a small tag, one line, an arrow.
+.announce {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 85%, transparent);
+  box-shadow: var(--app-card-shadow);
+  color: var(--app-heading);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    transition: transform 160ms var(--app-ease-out);
+  }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+    box-shadow: var(--app-card-shadow-hover);
+
+    mat-icon {
+      transform: translateX(3px);
     }
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 3px;
+  }
+}
+
+.announce-tag {
+  flex: none;
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-medium);
+}
+
+// Small pills above the headline, joined by teal dots (amber is kept for the main button).
+.hero-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 80%, transparent);
+  list-style: none;
+  color: var(--app-heading);
+  font: var(--mat-sys-label-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: var(--app-card-shadow);
+
+  li + li::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--app-highlight);
+    vertical-align: middle;
+  }
+}
+
+.hero {
   h1 {
-    margin: 20px 0;
-    color: #fff;
-    font-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
+    margin: 24px 0 20px;
+    color: var(--app-heading);
+    // Sentence case reads faster than capitals, especially for older readers.
+    font-size: clamp(2.1rem, 1.3rem + 2.4vw, 3.15rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
+  // The promise, in the brand amber; the hero is navy in both themes, so it looks the same in each (7:1).
   .accent {
     color: var(--app-accent);
+    animation: accent-in 600ms var(--app-ease-out) 300ms both;
+  }
+
+  @keyframes accent-in {
+    from {
+      color: var(--app-heading);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .accent {
+      animation: none;
+    }
   }
 
   .lead {
-    color: rgb(255 255 255 / 0.85);
+    color: var(--mat-sys-on-surface-variant);
+
+    strong {
+      color: var(--mat-sys-on-surface);
+    }
   }
 }
+
 
 .hero-ctas {
   display: flex;
@@ -294,11 +466,34 @@ section[id] {
   --mat-button-filled-label-text-color: var(--app-on-accent);
 }
 
-.glass-btn {
-  --mat-button-outlined-label-text-color: #fff;
-  --mat-button-outlined-outline-color: rgb(255 255 255 / 0.4);
-  background: rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(8px);
+.outline-btn {
+  --mat-button-outlined-label-text-color: var(--app-heading);
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--app-heading) 35%, transparent);
+  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 70%, transparent);
+}
+
+// One quiet line under the buttons saying what happens after the click.
+.after-cta {
+  margin: 14px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+// A side door for residents and guards, who join by invitation rather than by signing up.
+.resident-path {
+  margin: 20px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: 4px;
+    color: var(--app-heading);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
 }
 
 .assurances {
@@ -308,7 +503,7 @@ section[id] {
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
-  color: rgb(255 255 255 / 0.85);
+  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-large);
 
   li {
@@ -320,8 +515,39 @@ section[id] {
   mat-icon {
     width: 18px;
     height: 18px;
-    color: var(--app-accent);
+    color: var(--app-highlight);
     font-size: 18px;
+  }
+}
+
+// ---- Trust strip ----
+
+// A deep-teal band of four facts a committee can check for itself. Static on purpose: nothing moves.
+.trust-strip {
+  padding: 18px 0;
+  background: var(--app-brand-bar);
+  color: #fff;
+}
+
+.trust-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0 auto;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: var(--mat-sys-label-large);
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  mat-icon {
+    flex: none;
+    color: #93c5fd;
   }
 }
 
@@ -339,7 +565,7 @@ section[id] {
   isolation: isolate;
   overflow: hidden;
   padding: 56px 0 28px;
-  background: #0b4f4a;
+  background: #13294b;
   color: rgb(255 255 255 / 0.8);
   font: var(--mat-sys-body-medium);
 
@@ -403,7 +629,7 @@ section[id] {
   mat-icon {
     width: 20px;
     height: 20px;
-    color: var(--app-accent);
+    color: #93c5fd;
     font-size: 20px;
   }
 }
@@ -422,7 +648,7 @@ section[id] {
     a {
       display: inline-flex;
       align-items: center;
-      min-height: 36px;
+      min-height: 44px;
     }
   }
 
@@ -456,14 +682,14 @@ section[id] {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 36px;
+    min-height: 44px;
     color: #fff;
   }
 
   mat-icon {
     width: 18px;
     height: 18px;
-    color: var(--app-accent);
+    color: #93c5fd;
     font-size: 18px;
   }
 }
@@ -478,17 +704,10 @@ section[id] {
   border-top: 1px solid rgb(255 255 255 / 0.12);
   font: var(--mat-sys-body-small);
 
-  .credit {
-    margin-right: auto;
-  }
-}
-
-.credit a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .to-top {
+  margin-left: auto;
   --mat-button-text-label-text-color: #fff;
   --mat-button-text-state-layer-color: #fff;
 
@@ -512,28 +731,17 @@ section[id] {
     margin-left: auto;
   }
 
-  // One column: the glass cards step aside and the wash covers the whole photo.
   .hero {
     min-height: 0;
-    padding: 72px 0 88px;
+    padding: 64px 0 72px;
   }
 
   .hero-grid {
     grid-template-columns: 1fr;
   }
 
-  .hero-cards {
-    display: none;
-  }
-
-  .hero-bg {
-    img {
-      object-position: 62% 85%;
-    }
-
-    &::after {
-      background: linear-gradient(180deg, rgb(7 52 48 / 0.9) 0%, rgb(11 79 74 / 0.72) 100%);
-    }
+  .trust-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .footer-grid {
@@ -543,12 +751,7 @@ section[id] {
 
   .footer-brand {
     grid-column: 1 / -1;
-  }
-
-  .footer-base .credit {
-    margin-right: 0;
-  }
-}
+  }}
 
 @media (max-width: 599.98px) {
   .wrap {
@@ -556,7 +759,7 @@ section[id] {
   }
 
   .hero {
-    padding: 48px 0 96px;
+    padding: 48px 0 56px;
   }
 
   .hero-ctas .big {
@@ -571,16 +774,16 @@ section[id] {
     gap: 8px;
   }
 
+  .trust-list {
+    grid-template-columns: 1fr;
+  }
+
   .brand-name {
     font-size: 1.05rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-bg img {
-    animation: none;
-  }
-
   .skip-link {
     transition: none;
   }

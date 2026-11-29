@@ -1,33 +1,43 @@
 <main class="login-page">
-  <aside class="brand-panel" aria-hidden="true">
-    <span class="brand-mark"><app-logo /></span>
-    <div>
-      <p class="brand-title">Sahvasa</p>
-      <p class="brand-text">Visitors, residents and your society's structure, in one calm place.</p>
-    </div>
-  </aside>
+  <!-- The landing hero, continued: the same city, wash, promise and amber (shared/auth-panel.ts). -->
+  <app-auth-panel
+    class="brand-panel"
+    title="Your whole society."
+    accent="All in one place."
+    [items]="points"
+  />
 
   <section class="form-side">
+    <div class="form-top">
+      <a class="back" routerLink="/">
+        <mat-icon aria-hidden="true">arrow_back</mat-icon>Home
+      </a>
+      <app-theme-toggle />
+    </div>
+
     <div class="form-wrap">
-      <div class="brand-mark brand-mark--small" aria-hidden="true">
-        <app-logo />
-      </div>
+      <a class="brand brand--small" routerLink="/" aria-label="Sahvasa home">
+        <span class="brand-mark"><app-logo /></span>
+        <span class="brand-name">Sahvasa</span>
+      </a>
       <h1>Welcome back</h1>
-      <p class="lead">Sign in with your phone number to continue.</p>
+      <p class="lead">Sign in with the mobile number your society has on record.</p>
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline">
-          <mat-label>Phone</mat-label>
-          <input matInput formControlName="phone" type="tel" autocomplete="username" />
+          <mat-label>Mobile number</mat-label>
+          <mat-icon matPrefix aria-hidden="true">call</mat-icon>
+          <input matInput formControlName="phone" type="tel" inputmode="tel" autocomplete="username" />
           @if (form.controls.phone.hasError('required')) {
-            <mat-error>Phone is required</mat-error>
+            <mat-error>Enter your mobile number</mat-error>
           } @else if (form.controls.phone.hasError('maxlength')) {
-            <mat-error>Phone is too long</mat-error>
+            <mat-error>That number is too long</mat-error>
           }
         </mat-form-field>
 
         <mat-form-field appearance="outline">
           <mat-label>Password</mat-label>
+          <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
           <input
             matInput
             formControlName="password"
@@ -44,7 +54,7 @@
             <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
           @if (form.controls.password.hasError('required')) {
-            <mat-error>Password is required</mat-error>
+            <mat-error>Enter your password</mat-error>
           }
         </mat-form-field>
 
@@ -62,7 +72,23 @@
             Sign in
           }
         </button>
+
+        <!-- There is no self-service reset: an admin of the society resets passwords (user detail page). -->
+        <p class="forgot">Forgot your password? Ask your society's committee to reset it.</p>
       </form>
+
+      <div class="other-paths">
+        <p>
+          <strong>Resident or guard?</strong> Your society sends you an invite by link or QR code. Open it to set
+          your password.
+        </p>
+        @if (registerOpen()) {
+          <p>
+            <strong>New society?</strong>
+            <a routerLink="/register-society">Register free</a>
+          </p>
+        }
+      </div>
     </div>
   </section>
 </main>

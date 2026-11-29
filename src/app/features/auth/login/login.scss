@@ -1,79 +1,132 @@
-.login-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+// The landing page's type (Anek Latin headings, Hind text) and colours, so signing in feels like the same
+// place as the page the visitor just came from.
+:host {
+  --login-text: 'Hind', 'Inter', sans-serif;
+  --login-display: 'Anek Latin', 'Poppins', sans-serif;
+  --mat-sys-body-large: 400 1.0625rem / 1.6 var(--login-text);
+  --mat-sys-body-medium: 400 0.9375rem / 1.5 var(--login-text);
+  --mat-sys-body-small: 400 0.8125rem / 1.4 var(--login-text);
+  --mat-sys-label-large: 500 0.9375rem / 1.3 var(--login-text);
+  display: block;
   min-height: 100%;
+  font: var(--mat-sys-body-medium);
 }
 
-// Brand side: a quiet primary-green panel (desktop only).
-.brand-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 40px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+// Proportions: a golden-ratio split (1.618 : 1), the picture the larger part; the form column never drops
+// below 480px so its 440px card always fits. Spacing on the 8-point scale (8, 16, 24, 32, 40, 48).
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.618fr) minmax(480px, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--app-page);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
 }
 
 .brand-mark {
   display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--mat-sys-on-primary);
-  color: var(--mat-sys-primary);
+  width: 34px;
+  height: 34px;
 }
 
-.brand-mark--small {
-  display: none;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 24px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}
-
-.brand-title {
-  margin: 0 0 8px;
-  font: var(--mat-sys-headline-medium);
+.brand-name {
+  font-family: var(--login-display);
+  font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
 
-.brand-text {
-  max-width: 340px;
-  margin: 0;
-  opacity: 0.85;
-  font: var(--mat-sys-body-large);
-}
+// ---- Form side ----
 
 .form-side {
-  display: grid;
-  place-items: center;
-  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 24px 32px;
+  // A step darker than the card in light mode, a step darker in dark mode too, so the card always lifts.
+  background: light-dark(#eef2f7, #0b1220);
 }
 
+.form-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--app-heading);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+// The form on a card, lifted off the page tint, like the cards on the landing page.
 .form-wrap {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 380px;
+  max-width: 440px;
+  margin: auto;
+  padding: 40px 40px 32px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 20px;
+  background: light-dark(#ffffff, #131d33);
+  box-shadow:
+    0 1px 2px light-dark(rgb(15 23 42 / 0.05), transparent),
+    0 24px 48px -24px light-dark(rgb(15 23 42 / 0.22), rgb(0 0 0 / 0.6));
+}
+
+// The logo above the form on phones and tablets, where the brand panel is hidden.
+.brand--small {
+  display: none;
+  margin-bottom: 24px;
+  color: var(--app-heading);
 }
 
 h1 {
   margin: 0;
-  font: var(--mat-sys-headline-small);
+  color: var(--app-heading);
+  font-family: var(--login-display);
+  font-size: 2rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .lead {
-  margin: 6px 0 28px;
+  margin: 8px 0 32px;
   color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
 }
 
 form {
   display: flex;
   flex-direction: column;
   gap: 4px;
+
+  mat-form-field mat-icon[matPrefix] {
+    margin: 0 4px 0 12px;
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 .login-error {
@@ -87,21 +140,59 @@ form {
   color: var(--mat-sys-on-error-container);
 
   mat-icon {
-    font-size: 20px;
     width: 20px;
     height: 20px;
+    font-size: 20px;
   }
 }
 
+// Amber, like "Start free" on the landing page: one colour for the one main action.
 .submit {
   height: 48px;
+  --mat-button-filled-container-color: var(--app-accent);
+  --mat-button-filled-label-text-color: var(--app-on-accent);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 mat-spinner {
   margin: 0 auto;
+  --mat-progress-spinner-active-indicator-color: var(--app-on-accent);
 }
 
-@media (max-width: 799.98px) {
+.forgot {
+  margin: 16px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  text-align: center;
+}
+
+.other-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: var(--app-heading);
+    font-weight: 600;
+  }
+
+  a {
+    color: var(--app-highlight);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 959.98px) {
   .login-page {
     grid-template-columns: 1fr;
   }
@@ -110,7 +201,19 @@ mat-spinner {
     display: none;
   }
 
-  .brand-mark--small {
-    display: grid;
+  .brand--small {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .form-side {
+    padding: 8px 16px 24px;
+  }
+
+  .form-wrap {
+    margin-top: 16px;
+    padding: 32px 24px 24px;
+    border-radius: 16px;
   }
 }

@@ -171,7 +171,7 @@ export class StatusPill {
       height: 100%;
       overflow: hidden;
       border-radius: inherit;
-      background: #0f766e;
+      background: #1d4ed8;
     }
     svg {
       display: block;

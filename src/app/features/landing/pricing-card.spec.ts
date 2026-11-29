@@ -1,5 +1,5 @@
 import { Plan, PlanQuote } from '../../core/models';
-import { cardQuote, pricingCard } from './landing';
+import { cardQuote, compareRows, pricingCard, whatsAppNumber } from './landing';
 
 const STANDARD: Plan = {
   id: 2,
@@ -43,7 +43,7 @@ describe('pricingCard', () => {
     expect(card.price).toBe('₹699');
     expect(card.per).toBe('/ month');
     expect(card.featured).toBe(true);
-    expect(card.blurb).toBe('+ 18% GST');
+    expect(card.blurb).toBe('Plus 18% GST.');
     expect(card.points[0]).toBe('Up to 50 flats included');
     expect(card.points).toContain('₹12 a month for each extra flat');
     expect(card.points).toContain('Accounts, approvals, reports and bank reconciliation');
@@ -64,13 +64,55 @@ describe('pricingCard', () => {
     expect(card.price).toBe('Free');
     expect(card.per).toBe('');
     expect(card.points[0]).toBe('Up to 15 flats');
-    expect(card.blurb).toBe('Free for good');
+    expect(card.blurb).toBe('Free for good.');
+  });
+
+  it('ends the description as a sentence and adds the fine print after it', () => {
+    expect(pricingCard({ ...STANDARD, description: 'For mid-size societies' }).blurb).toBe(
+      'For mid-size societies. Plus 18% GST.',
+    );
+    expect(pricingCard({ ...FREE, description: 'For small buildings. ' }).blurb).toBe(
+      'For small buildings. Free for good.',
+    );
   });
 
   it('ALL includes every module and the ones added later', () => {
     const points = pricingCard({ ...STANDARD, modules: ['ALL'] }).points;
     expect(points).toContain('Meetings, e-voting and minutes');
     expect(points).toContain('Every module we add later');
+  });
+});
+
+describe('pricing card key points', () => {
+  it('shows flats and the yearly saving on the card, and leaves modules to the compare table', () => {
+    const card = pricingCard(STANDARD);
+    expect(card.keyPoints).toEqual([
+      'Up to 50 flats included',
+      '₹12 a month for each extra flat',
+      'Yearly: ₹6,990 (2 months free)',
+    ]);
+    expect(pricingCard(FREE).keyPoints).toEqual(['Up to 15 flats']);
+  });
+});
+
+describe('compareRows', () => {
+  it('ticks each module for the plans that include it, in plan order', () => {
+    const premium: Plan = { ...STANDARD, id: 3, name: 'Premium', modules: ['ALL'], maxFlats: null, includedFlats: 75 };
+    const rows = compareRows([FREE, STANDARD, premium]);
+    expect(rows[0]).toEqual({ label: 'Flats', cells: ['Up to 15', '50 included', '75 included'] });
+    expect(rows[1].cells).toEqual([true, true, true]);
+    const finance = rows.find((r) => r.label.startsWith('Accounts'))!;
+    expect(finance.cells).toEqual([false, true, true]);
+    const meetings = rows.find((r) => r.label.startsWith('Meetings'))!;
+    expect(meetings.cells).toEqual([false, false, true]);
+    expect(rows.at(-1)).toEqual({ label: 'Every module we add later', cells: [false, false, true] });
+  });
+});
+
+describe('whatsAppNumber', () => {
+  it('turns an Indian number into the digits wa.me expects', () => {
+    expect(whatsAppNumber('+91 99211 20829')).toBe('919921120829');
+    expect(whatsAppNumber('99211 20829')).toBe('919921120829');
   });
 });
 

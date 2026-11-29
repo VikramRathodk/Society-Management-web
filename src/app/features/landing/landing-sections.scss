@@ -73,7 +73,7 @@
   }
 
   mat-icon {
-    color: var(--app-accent);
+    color: var(--app-highlight);
   }
 }
 
@@ -197,43 +197,6 @@
   }
 }
 
-// ---- Getting started ----
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 20px;
-    border-top: 2px solid var(--mat-sys-surface-container-high);
-  }
-
-  p {
-    color: var(--mat-sys-on-surface-variant);
-    line-height: 1.6;
-  }
-}
-
-.step-no {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  font-family: var(--app-font-display);
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
 // ---- Pricing ----
 
 .plans {
@@ -245,6 +208,8 @@
 .price {
   font-family: var(--app-font-display);
   font-size: 2rem;
+  // Prices line up and don't shift when monthly/yearly switches.
+  font-variant-numeric: tabular-nums;
 
   small {
     color: var(--mat-sys-on-surface-variant);
@@ -420,6 +385,12 @@ details {
     opacity: 1;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    &::details-content {
+      transition: none;
+    }
+  }
+
   summary {
     display: flex;
     align-items: center;
@@ -462,25 +433,18 @@ details {
 // ---- Closing ----
 
 .closing {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  // Navy in both themes (the brand bar colour), white text: the page closes on the brand, with the
+  // receipt beside the words.
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 48px;
   padding: 64px;
   border-radius: 28px;
   background:
-    radial-gradient(
-      50% 90% at 0% 100%,
-      color-mix(in srgb, var(--app-accent) 22%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      70% 120% at 100% 0%,
-      color-mix(in srgb, var(--mat-sys-on-primary) 12%, transparent),
-      transparent 60%
-    ),
-    var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+    radial-gradient(60% 90% at 100% 0%, rgb(147 197 253 / 0.14), transparent 70%),
+    var(--app-brand-bar);
+  color: #fff;
 
   h2 {
     max-width: 20ch;
@@ -488,7 +452,7 @@ details {
     color: inherit;
   }
 
-  > p {
+  .closing-copy > p {
     opacity: 0.9;
     font: var(--mat-sys-body-large);
   }
@@ -501,25 +465,34 @@ details {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
+    border-radius: 6px;
+    color: #fff;
+    font: var(--mat-sys-title-medium);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 3px;
+    }
   }
 }
 
 .closing-tagline {
-  color: var(--app-accent);
+  color: #93c5fd;
   font: var(--mat-sys-title-medium);
 }
 
-// Buttons on the teal panel.
-.on-dark {
-  --mat-button-filled-container-color: var(--mat-sys-on-primary);
-  --mat-button-filled-label-text-color: var(--mat-sys-primary);
-}
-
+// The outlined button on the navy closing band.
 .outline-on-dark {
-  --mat-button-outlined-label-text-color: var(--mat-sys-on-primary);
+  --mat-button-outlined-label-text-color: #fff;
   --mat-button-outlined-outline-color: color-mix(
     in srgb,
-    var(--mat-sys-on-primary) 50%,
+    #fff 50%,
     transparent
   );
 }
@@ -533,6 +506,12 @@ details {
 }
 
 @media (max-width: 959.98px) {
+  // The closing band stacks: words first, the receipt under them.
+  .closing {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
   .product-grid,
   .trust,
   .faq-grid,
@@ -586,7 +565,7 @@ details {
       color-mix(in srgb, var(--app-accent) 16%, transparent),
       transparent 70%
     ),
-    #0b4f4a;
+    #13294b;
   color: #fff;
 
   h2 {
@@ -658,168 +637,230 @@ details {
   white-space: nowrap;
 }
 
-// The pain it removes: three short pairs, the old way struck through, the new way bold.
+// The pain it removes: one switch flips six tiles from the old way (struck out, red) to Sahvasa's (blue).
+// Both texts share one grid cell, so a tile never changes height when it flips.
 .ba-section {
-  padding-bottom: 24px;
+  --ba-old: light-dark(#b91c1c, #f87171);
+  --ba-new: var(--mat-sys-primary);
+  padding-bottom: 64px;
+  text-align: center;
 }
 
 .ba-title {
   max-width: 22ch;
-  margin: 0 auto 32px;
+  margin: 0 auto 24px;
   color: var(--app-heading);
   font-family: var(--app-font-display);
-  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem);
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.6rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-align: center;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
   text-wrap: balance;
+}
+
+.ba-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 auto 32px;
+  padding: 4px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container);
+
+  button {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-large);
+    cursor: pointer;
+    transition: color 300ms var(--app-ease-out);
+
+    &[aria-pressed='true'] {
+      color: var(--app-heading);
+    }
+
+    &:last-of-type[aria-pressed='true'] {
+      color: #fff;
+    }
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+  }
+
+  // The sliding thumb: white under "The old way", blue under "With Sahvasa".
+  .ba-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    border-radius: 999px;
+    background: var(--mat-sys-surface-container-lowest);
+    box-shadow: var(--app-card-shadow);
+    transition:
+      translate 400ms var(--app-ease-out),
+      background-color 400ms var(--app-ease-out);
+  }
+
+  &:has(button:last-of-type[aria-pressed='true']) .ba-thumb {
+    translate: 100% 0;
+    background: light-dark(#1d4ed8, #2563eb);
+  }
 }
 
 .ba {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin: 0;
+  max-width: 1080px;
+  margin: 0 auto;
   padding: 0;
   list-style: none;
+  text-align: left;
 
   li {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 24px;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 18px 20px;
     border: 1px solid var(--app-card-border);
-    border-radius: 20px;
+    border-radius: 14px;
     background: var(--mat-sys-surface-container-lowest);
-    box-shadow: var(--app-card-shadow);
+    transition: border-color 400ms var(--app-ease-out) calc(var(--i) * 70ms);
+  }
+
+  &.new li {
+    border-color: color-mix(in srgb, var(--ba-new) 35%, transparent);
   }
 }
 
 .ba-icon {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+  background: color-mix(in srgb, var(--ba-old) 12%, transparent);
+  color: var(--ba-old);
+  transition:
+    background-color 400ms var(--app-ease-out) calc(var(--i) * 70ms),
+    color 400ms var(--app-ease-out) calc(var(--i) * 70ms);
+
+  .new & {
+    background: var(--mat-sys-primary-container);
+    color: var(--ba-new);
+  }
 }
 
+.ba-texts {
+  display: grid;
+  align-self: center;
+
+  > span {
+    grid-area: 1 / 1;
+    transition:
+      opacity 350ms var(--app-ease-out) calc(var(--i) * 70ms),
+      translate 350ms var(--app-ease-out) calc(var(--i) * 70ms),
+      visibility 0s linear calc(var(--i) * 70ms + 350ms);
+  }
+}
+
+// The old way: muted and struck through in red.
 .ba-before {
-  margin: 0;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-large);
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--app-warning) 70%, transparent);
-  text-decoration-thickness: 2px;
-}
+  text-decoration: line-through 2px var(--ba-old);
 
-.ba-arrow {
-  color: var(--app-accent);
+  .new & {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -8px;
+  }
 }
 
 .ba-after {
-  margin: 0;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 8px;
   color: var(--app-heading);
-  font: var(--mat-sys-title-medium);
-  line-height: 1.4;
-}
+  font: var(--mat-sys-title-small);
+  font-size: 0.95rem;
+  line-height: 1.45;
 
-// Real quotes and figures, once filled in.
-.proof-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  align-items: center;
-  gap: 40px;
-}
-
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 24px;
-  margin: 0;
-
-  div {
-    display: flex;
-    flex-direction: column-reverse;
-  }
-
-  dt {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-medium);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--app-heading);
-    font-family: var(--app-font-display);
-    font-size: 2.4rem;
-    font-weight: 600;
-    line-height: 1.1;
+  .new & {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: calc(var(--i) * 70ms + 120ms);
   }
 }
 
-.quote-card {
-  margin: 0;
-  padding: 32px;
-  border-radius: 24px;
-  background: var(--mat-sys-surface-container);
-
-  blockquote {
-    margin: 0 0 16px;
-    color: var(--app-heading);
-    font-family: var(--app-font-display);
-    font-size: 1.3rem;
-    line-height: 1.45;
-  }
-
-  figcaption {
-    display: flex;
-    flex-direction: column;
-
-    span {
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-medium);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .ba-switch .ba-thumb,
+  .ba li,
+  .ba-icon,
+  .ba-texts > span {
+    transition: none;
   }
 }
 
-// Everything included: icon and name only, the detail lives in the app.
-.included {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    padding: 12px 16px;
-    border: 1px solid var(--app-card-border);
-    border-radius: 14px;
-    background: var(--mat-sys-surface-container-lowest);
-    font: var(--mat-sys-title-small);
-
-    mat-icon {
-      flex: none;
-      color: var(--mat-sys-primary);
-    }
-  }
-}
-
-// The phone bar: hidden on wider screens, where the nav keeps the button in view.
+// The sticky "Start free" bar is for phones only (see the max-width: 599.98px block below).
 .mobile-cta {
   display: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .mobile-cta {
+    transition: none;
+  }
+}
+
 @media (max-width: 959.98px) {
   .ba {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599.98px) {
+  .ba {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 959.98px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  // Stacked steps: the joining line runs down between the cards instead of across.
+  .steps {
+    gap: 24px;
+
+    li:not(:last-child)::after {
+      top: auto;
+      right: auto;
+      bottom: -24px;
+      left: 40px;
+      width: 0;
+      height: 24px;
+      border-top: none;
+      border-left: 2px dashed color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+    }
   }
 
   .proof-inner {
@@ -828,6 +869,14 @@ details {
 }
 
 @media (max-width: 599.98px) {
+  .ba li {
+    padding: 14px 16px;
+  }
+
+  .ba-switch button {
+    padding: 0 14px;
+  }
+
   .mobile-cta {
     position: fixed;
     right: 0;
@@ -838,11 +887,21 @@ details {
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--app-card-border);
     background: var(--app-page);
-    box-shadow: 0 -8px 24px -12px rgb(8 30 28 / 0.3);
+    box-shadow: 0 -8px 24px -12px rgb(10 22 40 / 0.3);
+    // Tucked away while the hero's own buttons are on screen, so the same button never shows twice.
+    transform: translateY(110%);
+    transition: transform 220ms var(--app-ease-out);
 
+    &.shown {
+      transform: none;
+    }
+
+    // Amber, like the hero's main button: one colour for the one main action.
     .mobile-cta-btn {
       width: 100%;
       --mat-button-filled-container-height: 48px;
+      --mat-button-filled-container-color: var(--app-accent);
+      --mat-button-filled-label-text-color: var(--app-on-accent);
     }
   }
 

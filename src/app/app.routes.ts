@@ -43,6 +43,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/onboarding/register-society').then((m) => m.RegisterSociety),
   },
+  // Public: the privacy policy and terms, linked from the landing page footer and the sign-up form.
+  {
+    path: 'privacy',
+    title: 'Privacy policy',
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.PrivacyPage),
+  },
+  {
+    path: 'terms',
+    title: 'Terms of service',
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.TermsPage),
+  },
   {
     path: '',
     canMatch: [authGuard],

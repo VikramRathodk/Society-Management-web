@@ -3,9 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { AuthStore } from '../../core/auth/auth.store';
+import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { RegisterSociety } from './register-society';
 
 describe('RegisterSociety', () => {
@@ -23,14 +26,24 @@ describe('RegisterSociety', () => {
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         {
           provide: AuthStore,
-          useValue: { isAuthenticated: signal(user !== null), user: signal(user) },
+          useValue: {
+            isAuthenticated: signal(user !== null),
+            user: signal(user),
+            login: vi.fn(() => of(undefined)),
+            restore: vi.fn(() => of(undefined)),
+          },
         },
+        { provide: SocietyContextStore, useValue: { load: vi.fn(() => of(undefined)) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RegisterSociety);
     await fixture.whenStable();
     http.expectOne('/api/society-applications/public/enabled').flush({ enabled: true });
+    http.expectOne('/api/public/locations/states').flush([
+      { code: 'MH', name: 'Maharashtra', unionTerritory: false },
+      { code: 'KA', name: 'Karnataka', unionTerritory: false },
+    ]);
     await fixture.whenStable();
   }
 
@@ -44,28 +57,36 @@ describe('RegisterSociety', () => {
     input.dispatchEvent(new Event('input'));
   }
 
+  /** Step 1's society fields, with the state's city list answered. */
+  function fillSociety(name: string, city: string): void {
+    type('societyName', name);
+    type('state', 'Maharashtra');
+    http.expectOne((r) => r.url === '/api/public/locations/cities').flush(['Mumbai', 'Nashik', 'Pune']);
+    type('city', city);
+  }
+
   function submit(): void {
     el().querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
   }
 
   it('registers a new applicant with their own details and shows the number', async () => {
     await setup(null);
-    type('societyName', 'Lake View');
-    type('city', 'Pune');
+    fillSociety('Lake View', 'Pune');
     type('applicantName', 'Anita');
     type('applicantPhone', '9876543210');
+    type('applicantEmail', 'anita@example.com');
     type('password', 'chosen-pass');
     submit();
     const req = http.expectOne('/api/society-applications/public');
     expect(req.request.body).toEqual({
       societyName: 'Lake View',
       city: 'Pune',
+      state: 'Maharashtra',
       address: undefined,
-      approxFlats: undefined,
       message: undefined,
       applicantName: 'Anita',
       applicantPhone: '9876543210',
-      applicantEmail: undefined,
+      applicantEmail: 'anita@example.com',
       password: 'chosen-pass',
     });
     req.flush({
@@ -99,22 +120,61 @@ describe('RegisterSociety', () => {
     expect(el().textContent).toContain("We haven't called yet");
   });
 
-  it('needs a password from someone new', async () => {
+  it('needs a password and an email from someone new', async () => {
+    await setup(null);
+    fillSociety('Lake View', 'Pune');
+    type('applicantName', 'Anita');
+    type('applicantPhone', '9876543210');
+    type('applicantEmail', 'anita@example.com');
+    submit();
+    http.expectNone('/api/society-applications/public');
+    type('applicantEmail', '');
+    type('password', 'chosen-pass');
+    submit();
+    http.expectNone('/api/society-applications/public');
+  });
+
+  it('needs a state from the list', async () => {
     await setup(null);
     type('societyName', 'Lake View');
+    type('state', 'Atlantis');
     type('city', 'Pune');
     type('applicantName', 'Anita');
     type('applicantPhone', '9876543210');
+    type('applicantEmail', 'anita@example.com');
+    type('password', 'chosen-pass');
     submit();
     http.expectNone('/api/society-applications/public');
+  });
+
+  it('signs a new society in and opens its setup when it is approved at once', async () => {
+    await setup(null);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fillSociety('Lake View', 'Pune');
+    type('applicantName', 'Anita');
+    type('applicantPhone', '9876543210');
+    type('applicantEmail', 'anita@example.com');
+    type('password', 'chosen-pass');
+    submit();
+    http.expectOne('/api/society-applications/public').flush({
+      number: 43,
+      societyName: 'Lake View',
+      status: 'APPROVED',
+      createdAt: '2026-11-14T10:00:00Z',
+      reviewedAt: '2026-11-14T10:00:00Z',
+      reason: null,
+      societyId: 7,
+    });
+    await fixture.whenStable();
+    expect(TestBed.inject(AuthStore).login).toHaveBeenCalledWith({ phone: '9876543210', password: 'chosen-pass' });
+    expect(navigate).toHaveBeenCalledWith(['/societies', 7, 'setup']);
   });
 
   it('a signed-in user registers with their account, without applicant fields', async () => {
     await setup({ name: 'Ravi', phone: '9000000001' });
     expect(el().querySelector('[formcontrolname="password"]')).toBeNull();
     expect(el().textContent).toContain('Registering as Ravi (9000000001)');
-    type('societyName', 'Second Home');
-    type('city', 'Nashik');
+    fillSociety('Second Home', 'Nashik');
     submit();
     const req = http.expectOne('/api/society-applications/public');
     expect(req.request.body.applicantPhone).toBeUndefined();

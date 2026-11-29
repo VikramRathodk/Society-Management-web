@@ -6,9 +6,34 @@
   height: 100%;
 }
 
+// The deep-teal brand bar (as on the landing page), with white text and icons in both themes.
 .shell-toolbar {
+  --mat-toolbar-container-background-color: var(--app-brand-bar);
+  --mat-toolbar-container-text-color: #fff;
+  --mat-icon-button-icon-color: #fff;
+  --mat-icon-button-state-layer-color: #fff;
+  --mat-button-text-label-text-color: #fff;
+  --mat-button-text-state-layer-color: #fff;
+  position: relative;
+  z-index: 3;
   gap: 8px;
   padding: 0 16px;
+  box-shadow: 0 6px 20px -12px rgb(10 22 40 / 0.6);
+
+  .brand-name {
+    color: #fff;
+  }
+
+  .brand-mark {
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
 }
 
 .brand {
@@ -62,21 +87,16 @@
   height: 40px;
   margin-right: 8px;
   padding: 0 8px 0 12px;
-  border: 1px solid var(--app-card-border);
+  border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 20px;
-  background: var(--mat-sys-surface-container-lowest);
-  color: var(--mat-sys-on-surface-variant);
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.85);
   font: var(--mat-sys-body-medium);
   cursor: pointer;
-  transition: box-shadow 160ms ease;
+  transition: background-color 160ms ease;
 
   &:hover {
-    box-shadow: var(--app-card-shadow-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: 2px;
+    background: rgb(255 255 255 / 0.16);
   }
 
   mat-icon {
@@ -88,9 +108,9 @@
   kbd {
     margin-left: auto;
     padding: 2px 6px;
-    border: 1px solid var(--app-card-border);
+    border: 1px solid rgb(255 255 255 / 0.2);
     border-radius: 6px;
-    background: var(--mat-sys-surface-container);
+    background: rgb(255 255 255 / 0.08);
     font: var(--mat-sys-label-small);
     font-family: inherit;
   }
@@ -114,13 +134,19 @@
 }
 
 .society-switcher {
+  --mat-form-field-outlined-outline-color: rgb(255 255 255 / 0.35);
+  --mat-form-field-outlined-hover-outline-color: rgb(255 255 255 / 0.6);
+  --mat-form-field-outlined-focus-outline-color: var(--app-accent);
+  --mat-select-enabled-trigger-text-color: #fff;
+  --mat-select-enabled-arrow-color: #fff;
+  --mat-select-focused-arrow-color: var(--app-accent);
   width: 220px;
   @include mat.form-field-density(-4);
 }
 
 .shell-society {
   overflow: hidden;
-  color: var(--mat-sys-on-surface-variant);
+  color: rgb(255 255 255 / 0.85);
   font: var(--mat-sys-body-large);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -143,16 +169,41 @@
 .shell-sidenav {
   width: 232px;
   padding: 8px 4px;
+  border-right: 1px solid var(--app-card-border);
+
+  // The current page: a soft teal pill with an amber marker on its left edge.
+  // (The inner text and icon live in Material's own template, so they're coloured through its tokens.)
+  a.mdc-list-item--activated {
+    --mat-list-list-item-label-text-color: var(--app-heading);
+    --mat-list-list-item-hover-label-text-color: var(--app-heading);
+    --mat-list-list-item-focus-label-text-color: var(--app-heading);
+    --mat-list-list-item-leading-icon-color: var(--app-highlight);
+    --mat-list-list-item-hover-leading-icon-color: var(--app-highlight);
+    --mat-list-list-item-label-text-weight: 600;
+    position: relative;
+    background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      left: 0;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: var(--app-accent);
+    }
+  }
 }
 
 // Group headings in the side nav: small uppercase labels that separate the sections.
 .nav-heading {
   margin-top: 8px;
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-highlight);
 }
 
 // Content sits in a centred column so wide screens don't stretch everything edge to edge.

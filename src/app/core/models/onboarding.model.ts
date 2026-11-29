@@ -42,6 +42,8 @@ export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export interface SocietyApplicationRequest {
   societyName: string;
   city: string;
+  /** A state or union territory, by name (see LocationApi). */
+  state: string;
   address?: string;
   approxFlats?: number;
   applicantName?: string;
@@ -59,6 +61,8 @@ export interface ApplicationStatusView {
   createdAt: string;
   reviewedAt: string | null;
   reason: string | null;
+  /** Once approved (at once, with auto-approve): the new society. */
+  societyId?: number | null;
 }
 
 /** The super admin's view of a registration. */
@@ -66,6 +70,7 @@ export interface SocietyApplication {
   id: number;
   societyName: string;
   city: string;
+  state?: string | null;
   address: string | null;
   approxFlats: number | null;
   applicantName: string;
