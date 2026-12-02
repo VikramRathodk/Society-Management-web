@@ -48,15 +48,21 @@ interface NavItem {
   group?: NavGroupId;
 }
 
-type NavGroupId = 'community' | 'gate' | 'residents' | 'money' | 'admin';
+type NavGroupId = 'insights' | 'community' | 'gate' | 'money' | 'facilities' | 'setup' | 'platform';
 
-/** Sidebar headings, in display order. A heading with no visible item is left out. */
+/**
+ * Sidebar headings, in display order; a heading with no visible item is left out. They are the module
+ * categories of the backend's docs/MODULES.md (Foundation has no heading of its own: its screens, users and
+ * permissions, sit under Society setup).
+ */
 const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
+  { id: 'insights', label: 'Insights' },
   { id: 'community', label: 'Community' },
   { id: 'gate', label: 'Gate & security' },
-  { id: 'residents', label: 'Residents & property' },
   { id: 'money', label: 'Money' },
-  { id: 'admin', label: 'Administration' },
+  { id: 'facilities', label: 'Facilities & operations' },
+  { id: 'setup', label: 'Society setup' },
+  { id: 'platform', label: 'Platform' },
 ];
 
 interface NavSection {
@@ -68,16 +74,16 @@ interface NavSection {
 /** Add an entry here as each feature route lands. */
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', icon: 'dashboard', link: '/dashboard' },
-  { label: 'Stats', icon: 'insights', link: '/stats', visible: canOpenStats },
+  { label: 'Stats', icon: 'insights', link: '/stats', group: 'insights', visible: canOpenStats },
   {
     label: 'Societies',
     icon: 'apartment',
-    link: '/societies', group: 'admin',
+    link: '/societies', group: 'setup',
     permission: 'SOCIETY.SETTINGS.VIEW',
   },
-  { label: 'Structure', icon: 'domain', link: '/structure', group: 'residents', permission: 'FLAT.DIRECTORY.VIEW' },
-  { label: 'Users', icon: 'group', link: '/users', group: 'residents', permission: 'USER.ACCOUNT.VIEW' },
-  { label: 'Invitations', icon: 'mail', link: '/invitations', group: 'residents', visible: canOpenInvitations },
+  { label: 'Structure', icon: 'domain', link: '/structure', group: 'setup', permission: 'FLAT.DIRECTORY.VIEW' },
+  { label: 'Users', icon: 'group', link: '/users', group: 'setup', permission: 'USER.ACCOUNT.VIEW' },
+  { label: 'Invitations', icon: 'mail', link: '/invitations', group: 'setup', visible: canOpenInvitations },
   { label: 'Gate', icon: 'door_front', link: '/gate', group: 'gate', permission: 'VISITOR.ENTRY.UPDATE' },
   {
     // The visitor gate links to the staff gate; this is for those who only check staff.
@@ -87,12 +93,12 @@ const NAV_ITEMS: NavItem[] = [
     visible: (auth, id) => auth.can('STAFF.ENTRY.VIEW', id) && !auth.can('VISITOR.ENTRY.UPDATE', id),
   },
   { label: 'Visitors', icon: 'badge', link: '/visitors', group: 'gate', permission: 'VISITOR.ENTRY.VIEW' },
-  { label: 'Staff', icon: 'cleaning_services', link: '/staff', group: 'residents', permission: 'STAFF.DIRECTORY.VIEW' },
-  { label: 'Parking', icon: 'local_parking', link: '/parking', group: 'residents', permission: 'PARKING.ADMIN.VIEW', module: 'PARKING' },
+  { label: 'Staff', icon: 'cleaning_services', link: '/staff', group: 'gate', permission: 'STAFF.DIRECTORY.VIEW' },
+  { label: 'Parking', icon: 'local_parking', link: '/parking', group: 'facilities', permission: 'PARKING.ADMIN.VIEW', module: 'PARKING' },
   {
     label: 'My parking',
     icon: 'local_parking',
-    link: '/my-parking', group: 'residents',
+    link: '/my-parking', group: 'facilities',
     visible: (auth, id) => canOpenMyParking(auth, id) && !auth.can('PARKING.ADMIN.VIEW', id),
     module: 'PARKING',
   },
@@ -100,7 +106,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'My staff',
     icon: 'cleaning_services',
-    link: '/my-staff', group: 'residents',
+    link: '/my-staff', group: 'gate',
     visible: (auth, id) => canOpenMyStaff(auth, id) && !auth.can('STAFF.DIRECTORY.VIEW', id),
   },
   { label: 'Notices', icon: 'campaign', link: '/notices', group: 'community', permission: 'NOTICE.POST.VIEW' },
@@ -148,40 +154,48 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Permissions',
     icon: 'tune',
-    link: '/permissions', group: 'admin',
+    link: '/permissions', group: 'setup',
     permission: 'SOCIETY.PERMISSION.VIEW',
   },
   {
     label: 'Subscription',
     icon: 'workspace_premium',
-    link: '/subscription', group: 'admin',
+    // The society's own plan, so with its setup rather than under Platform (the super admin's tools).
+    link: '/subscription', group: 'setup',
     permission: 'SOCIETY.SUBSCRIPTION.VIEW',
   },
   {
     label: 'Billing',
     icon: 'request_quote',
-    link: '/billing', group: 'admin',
+    link: '/billing', group: 'platform',
     permission: 'PLATFORM.BILLING.VIEW',
     platform: true,
   },
   {
     label: 'Online payments',
     icon: 'bolt',
-    link: '/platform-payments', group: 'admin',
+    link: '/platform-payments', group: 'platform',
+    permission: 'PLATFORM.BILLING.VIEW',
+    platform: true,
+  },
+  {
+    label: 'Modules',
+    icon: 'widgets',
+    link: '/modules', group: 'platform',
     permission: 'PLATFORM.BILLING.VIEW',
     platform: true,
   },
   {
     label: 'Registrations',
     icon: 'how_to_reg',
-    link: '/registrations', group: 'admin',
+    link: '/registrations', group: 'platform',
     permission: 'SOCIETY.APPLICATION.VIEW',
     platform: true,
   },
   {
     label: 'Roles',
     icon: 'admin_panel_settings',
-    link: '/roles', group: 'admin',
+    link: '/roles', group: 'platform',
     permission: 'SYSTEM.ROLE.VIEW',
     platform: true,
   },

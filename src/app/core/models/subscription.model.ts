@@ -1,14 +1,59 @@
 /** Platform billing: what the platform charges a society (not maintenance, which a society charges residents). */
 
 /** Paid modules a plan may include; core modules are in every plan. ALL covers everything. */
-export type PlanModule =
-  | 'MAINTENANCE'
-  | 'FINANCE'
-  | 'POLICIES'
-  | 'GOVERNANCE'
-  | 'PARKING'
-  | 'ONLINE_PAYMENTS'
-  | 'ALL';
+/**
+ * A paid module's code from the module catalog (GET /api/modules), e.g. MAINTENANCE, or ALL for "every
+ * paid module, including later ones" on a plan. A string, not a fixed list: modules are added on the backend.
+ */
+export type PlanModule = string;
+
+/** A module of the product, from the backend's catalog (table app_module). */
+export interface AppModule {
+  number: number;
+  code: string;
+  name: string;
+  /** e.g. MONEY; `categoryLabel` is how it reads ("Money"). */
+  category: string;
+  categoryLabel: string;
+  status: 'BUILT' | 'PARTIAL' | 'NOT_STARTED';
+  /** Paid modules work only when the society's plan includes them; the rest are in every plan. */
+  paid: boolean;
+  description: string | null;
+  /** Platform only: the first part of the module's permission codes (MAINTENANCE.BILL.VIEW → MAINTENANCE). */
+  permissionPrefix?: string | null;
+  sortOrder?: number | null;
+  updatedAt?: string | null;
+}
+
+export type ModuleStatus = AppModule['status'];
+
+/** The module categories, in display order (the backend's ModuleCategory). */
+export const MODULE_CATEGORIES: { value: string; label: string }[] = [
+  { value: 'FOUNDATION', label: 'Foundation' },
+  { value: 'SOCIETY_SETUP', label: 'Society setup' },
+  { value: 'GATE_SECURITY', label: 'Gate & security' },
+  { value: 'COMMUNITY', label: 'Community' },
+  { value: 'MONEY', label: 'Money' },
+  { value: 'FACILITIES_OPERATIONS', label: 'Facilities & operations' },
+  { value: 'INSIGHTS', label: 'Insights' },
+  { value: 'PLATFORM', label: 'Platform' },
+];
+
+export interface ModuleRequest {
+  name: string;
+  category: string;
+  status: ModuleStatus;
+  paid: boolean;
+  permissionPrefix: string | null;
+  description: string | null;
+  sortOrder: number;
+}
+
+export interface NewModuleRequest {
+  number: number;
+  code: string;
+  module: ModuleRequest;
+}
 
 export type SubscriptionCycle = 'MONTHLY' | 'YEARLY';
 

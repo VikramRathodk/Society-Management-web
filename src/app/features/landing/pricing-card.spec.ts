@@ -1,4 +1,4 @@
-import { Plan, PlanQuote } from '../../core/models';
+import { AppModule, Plan, PlanQuote } from '../../core/models';
 import { cardQuote, compareRows, pricingCard, whatsAppNumber } from './landing';
 
 const STANDARD: Plan = {
@@ -20,6 +20,26 @@ const STANDARD: Plan = {
   onlinePaymentCommissionPercent: 0,
 };
 
+const mod = (code: string, name: string, status: AppModule['status'] = 'BUILT'): AppModule => ({
+  number: 1,
+  code,
+  name,
+  category: 'MONEY',
+  categoryLabel: 'Money',
+  status,
+  paid: true,
+  description: null,
+});
+
+/** The catalog as the landing page gets it: paid modules in order, one not built yet. */
+const CATALOG: AppModule[] = [
+  mod('MAINTENANCE', 'Maintenance billing'),
+  mod('FINANCE', 'Finance & accounts'),
+  mod('POLICIES', 'Rules & policies'),
+  mod('GOVERNANCE', 'Meetings & governance'),
+  mod('FACILITY', 'Facilities & amenities', 'NOT_STARTED'),
+];
+
 const FREE: Plan = {
   ...STANDARD,
   id: 1,
@@ -38,7 +58,7 @@ const FREE: Plan = {
 
 describe('pricingCard', () => {
   it('shows the society price a month, the flats included, extra flats, the yearly saving and GST', () => {
-    const card = pricingCard(STANDARD);
+    const card = pricingCard(STANDARD, 'MONTHLY', CATALOG);
     expect(card.name).toBe('Standard');
     expect(card.price).toBe('₹699');
     expect(card.per).toBe('/ month');
@@ -46,8 +66,8 @@ describe('pricingCard', () => {
     expect(card.blurb).toBe('Plus 18% GST.');
     expect(card.points[0]).toBe('Up to 50 flats included');
     expect(card.points).toContain('₹12 a month for each extra flat');
-    expect(card.points).toContain('Accounts, approvals, reports and bank reconciliation');
-    expect(card.points).not.toContain('Meetings, e-voting and minutes');
+    expect(card.points).toContain('Finance & accounts');
+    expect(card.points).not.toContain('Meetings & governance');
     expect(card.points).toContain('Yearly: ₹6,990 (2 months free)');
   });
 
@@ -77,14 +97,28 @@ describe('pricingCard', () => {
   });
 
   it('ALL includes every module and the ones added later', () => {
-    const points = pricingCard({ ...STANDARD, modules: ['ALL'] }).points;
-    expect(points).toContain('Meetings, e-voting and minutes');
+    const points = pricingCard({ ...STANDARD, modules: ['ALL'] }, 'MONTHLY', CATALOG).points;
+    expect(points).toContain('Meetings & governance');
     expect(points).toContain('Every module we add later');
+    // Not built yet: never promised on a card.
+    expect(points).not.toContain('Facilities & amenities');
+  });
+
+  it('lists what the plan includes on the card, by the module names in the catalog', () => {
+    expect(pricingCard(STANDARD, 'MONTHLY', CATALOG).modules).toEqual([
+      'Visitors, notices, complaints and residents',
+      'Maintenance billing',
+      'Finance & accounts',
+      'Rules & policies',
+    ]);
+    expect(pricingCard(FREE, 'MONTHLY', CATALOG).modules).toEqual(['Visitors, notices, complaints and residents']);
+    // Without the catalog, the plan's codes stand in, readably.
+    expect(pricingCard({ ...STANDARD, modules: ['ONLINE_PAYMENTS'] }).modules).toContain('Online payments');
   });
 });
 
 describe('pricing card key points', () => {
-  it('shows flats and the yearly saving on the card, and leaves modules to the compare table', () => {
+  it('shows flats and the yearly saving as the key points', () => {
     const card = pricingCard(STANDARD);
     expect(card.keyPoints).toEqual([
       'Up to 50 flats included',
@@ -98,14 +132,15 @@ describe('pricing card key points', () => {
 describe('compareRows', () => {
   it('ticks each module for the plans that include it, in plan order', () => {
     const premium: Plan = { ...STANDARD, id: 3, name: 'Premium', modules: ['ALL'], maxFlats: null, includedFlats: 75 };
-    const rows = compareRows([FREE, STANDARD, premium]);
+    const rows = compareRows([FREE, STANDARD, premium], CATALOG);
     expect(rows[0]).toEqual({ label: 'Flats', cells: ['Up to 15', '50 included', '75 included'] });
     expect(rows[1].cells).toEqual([true, true, true]);
-    const finance = rows.find((r) => r.label.startsWith('Accounts'))!;
+    const finance = rows.find((r) => r.label.startsWith('Finance'))!;
     expect(finance.cells).toEqual([false, true, true]);
     const meetings = rows.find((r) => r.label.startsWith('Meetings'))!;
     expect(meetings.cells).toEqual([false, false, true]);
     expect(rows.at(-1)).toEqual({ label: 'Every module we add later', cells: [false, false, true] });
+    expect(rows.some((r) => r.label.startsWith('Facilities'))).toBe(false);
   });
 });
 

@@ -8,9 +8,10 @@ import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
 import { ThemeStore } from '../../core/theme';
+import { ModuleApi } from '../../core/api/module.api';
 import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SubscriptionApi } from '../../core/api/subscription.api';
-import { Plan, PlanQuote, PlanRecommendation } from '../../core/models';
+import { AppModule, Plan, PlanQuote, PlanRecommendation } from '../../core/models';
 import { Avatar, Logo, StatusPill, motionAllowed } from '../../shared/ui';
 import { LandingRoles } from './landing-roles';
 import { LandingVideo } from './landing-video';
@@ -60,8 +61,10 @@ export interface PricingCard {
   per: string;
   blurb: string;
   points: string[];
-  /** What the card itself shows: flats, extra flats and the yearly saving. Modules go in the compare table. */
+  /** What the card itself shows: flats, extra flats and the yearly saving. */
   keyPoints: string[];
+  /** What the plan includes, for the card: the core every plan has, then its paid modules by name. */
+  modules: string[];
   /** "Most popular". */
   featured: boolean;
 }
@@ -75,14 +78,20 @@ export interface CompareRow {
 
 export type PricingCycle = 'MONTHLY' | 'YEARLY';
 
-const PAID_MODULE_POINTS: Record<string, string> = {
-  MAINTENANCE: 'Maintenance billing, receipts and dues',
-  FINANCE: 'Accounts, approvals, reports and bank reconciliation',
-  POLICIES: 'Rules and policies with acceptance tracking',
-  GOVERNANCE: 'Meetings, e-voting and minutes',
-  PARKING: 'Parking slots, vehicles and stickers',
-  ONLINE_PAYMENTS: 'Online maintenance payments to the society’s account',
-};
+/**
+ * The paid modules a plan can sell, in catalog order, by name (GET /api/public/modules). Modules not built yet
+ * are left out, so a card never promises one. Without the catalog (it failed to load), the plans' own codes
+ * stand in, readably ("ONLINE_PAYMENTS" → "Online payments").
+ */
+function sellableModules(plans: Plan[], catalog: AppModule[]): { code: string; name: string }[] {
+  if (catalog.length) {
+    return catalog.filter((m) => m.paid && m.status !== 'NOT_STARTED').map((m) => ({ code: m.code, name: m.name }));
+  }
+  const codes = [...new Set(plans.flatMap((p) => p.modules).filter((c) => c !== 'ALL'))];
+  return codes.map((code) => ({ code, name: code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ') }));
+}
+
+const includes = (plan: Plan, code: string) => plan.modules.includes('ALL') || plan.modules.includes(code);
 
 /** "+91 99211 20829" → "919921120829" for wa.me links; a 10-digit number gets India's 91 in front. */
 export function whatsAppNumber(phone: string): string {
@@ -104,16 +113,17 @@ function rupees(amount: number): string {
  * A plan as the landing page shows it: the society's price a month (or a year), the flats it covers
  * and what each one beyond costs, what's included, and the fine print.
  */
-export function pricingCard(plan: Plan, cycle: PricingCycle = 'MONTHLY'): PricingCard {
+export function pricingCard(plan: Plan, cycle: PricingCycle = 'MONTHLY', catalog: AppModule[] = []): PricingCard {
   const yearly = cycle === 'YEARLY';
   const price = yearly ? plan.priceYearly : plan.priceMonthly;
   const extra = yearly ? plan.extraFlatYearly : plan.extraFlatMonthly;
   const free = plan.priceMonthly === 0 && plan.priceYearly === 0;
-  const modules = plan.modules.includes('ALL')
-    ? [...Object.values(PAID_MODULE_POINTS), 'Every module we add later']
-    : Object.entries(PAID_MODULE_POINTS)
-        .filter(([m]) => plan.modules.includes(m as Plan['modules'][number]))
-        .map(([, label]) => label);
+  const modules = [
+    ...sellableModules([plan], catalog)
+      .filter((m) => includes(plan, m.code))
+      .map((m) => m.name),
+    ...(plan.modules.includes('ALL') ? ['Every module we add later'] : []),
+  ];
 
   const flatPoints: string[] = [];
   const stopsAtIncluded =
@@ -151,6 +161,7 @@ export function pricingCard(plan: Plan, cycle: PricingCycle = 'MONTHLY'): Pricin
     blurb: description ? `${description} ${fine}` : fine,
     points,
     keyPoints: [...flatPoints, ...yearlyPoints],
+    modules: [CORE_POINT, ...modules],
     featured: plan.featured,
   };
 }
@@ -162,8 +173,7 @@ const CORE_POINT = 'Visitors, notices, complaints and residents';
  * The "Compare all features" table: the flats each plan covers, the core every plan has, then one row
  * per paid module, ticked where the plan includes it (ALL = every module, and the ones added later).
  */
-export function compareRows(plans: Plan[]): CompareRow[] {
-  const has = (p: Plan, m: string) => p.modules.includes('ALL') || p.modules.includes(m as Plan['modules'][number]);
+export function compareRows(plans: Plan[], catalog: AppModule[] = []): CompareRow[] {
   return [
     {
       label: 'Flats',
@@ -176,7 +186,7 @@ export function compareRows(plans: Plan[]): CompareRow[] {
       ),
     },
     { label: 'Gate, visitors, staff, notices, complaints and residents', cells: plans.map(() => true) },
-    ...Object.entries(PAID_MODULE_POINTS).map(([m, label]) => ({ label, cells: plans.map((p) => has(p, m)) })),
+    ...sellableModules(plans, catalog).map((m) => ({ label: m.name, cells: plans.map((p) => includes(p, m.code)) })),
     { label: 'Every module we add later', cells: plans.map((p) => p.modules.includes('ALL')) },
   ];
 }
@@ -876,15 +886,22 @@ export class Landing {
   private readonly subscriptionApi = inject(SubscriptionApi);
 
   /** The plans on offer; the pricing section and its nav link show once there is one. */
+  /** Module names for the cards and the comparison (empty if they can't load: the plans' codes stand in). */
+  private readonly catalog = toSignal(
+    inject(ModuleApi)
+      .publicList()
+      .pipe(catchError(() => of([] as AppModule[]))),
+    { initialValue: [] as AppModule[] },
+  );
   private readonly offered = toSignal(
     this.subscriptionApi.publicPlans().pipe(catchError(() => of([] as Plan[]))),
     { initialValue: [] as Plan[] },
   );
   /** Prices a month or a year. */
   protected readonly cycle = signal<PricingCycle>('MONTHLY');
-  protected readonly plans = computed(() => this.offered().map((p) => pricingCard(p, this.cycle())));
+  protected readonly plans = computed(() => this.offered().map((p) => pricingCard(p, this.cycle(), this.catalog())));
   /** "Compare all features", one column per plan in the same order as the cards. */
-  protected readonly compare = computed(() => compareRows(this.offered()));
+  protected readonly compare = computed(() => compareRows(this.offered(), this.catalog()));
   protected readonly compareOpen = signal(false);
 
   /** "How many flats?": what each plan costs for that many, and the one recommended. */

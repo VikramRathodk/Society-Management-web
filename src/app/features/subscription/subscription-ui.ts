@@ -3,7 +3,7 @@
  * platform's Billing page: labels and tones, paying through Razorpay Checkout, and the dialogs.
  */
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Injectable, inject, signal } from '@angular/core';
+import { Component, Injectable, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -21,6 +21,7 @@ import { Observable, filter, firstValueFrom } from 'rxjs';
 
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { AuthStore } from '../../core/auth/auth.store';
+import { ModuleCatalogStore } from '../../core/catalog/module-catalog.store';
 import { RazorpayConstructor, RazorpayResponse, loadRazorpay } from '../../core/razorpay';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import {
@@ -64,20 +65,16 @@ export function cycleLabel(cycle: SubscriptionCycle): string {
   return cycle === 'YEARLY' ? 'Yearly' : 'Monthly';
 }
 
-export const PLAN_MODULES: { value: PlanModule; label: string }[] = [
-  { value: 'MAINTENANCE', label: 'Maintenance billing' },
-  { value: 'FINANCE', label: 'Finance and accounts' },
-  { value: 'POLICIES', label: 'Rules and policies' },
-  { value: 'GOVERNANCE', label: 'Meetings and governance' },
-  { value: 'PARKING', label: 'Parking' },
-  { value: 'ONLINE_PAYMENTS', label: 'Online maintenance payments' },
-  { value: 'ALL', label: 'Everything (including future modules)' },
-];
+/** On a plan: every paid module, including ones added later. */
+export const ALL_MODULES: PlanModule = 'ALL';
 
-/** "Maintenance billing, Finance and accounts" (core modules are always included). */
-export function modulesLabel(modules: PlanModule[]): string {
-  if (modules.includes('ALL')) return 'Everything';
-  const labels = PLAN_MODULES.filter((m) => modules.includes(m.value)).map((m) => m.label);
+/**
+ * "Maintenance billing, Finance & accounts" (core modules are always included). Names come from the module
+ * catalog (ModuleCatalogStore.names()); a code not loaded yet shows as itself.
+ */
+export function modulesLabel(modules: PlanModule[], names: Map<string, string>): string {
+  if (modules.includes(ALL_MODULES)) return 'Everything';
+  const labels = modules.map((code) => names.get(code) ?? code);
   return labels.length ? labels.join(', ') : 'Core modules only';
 }
 
@@ -344,7 +341,7 @@ function optionalNumber(value: number | string | null): number | null {
         </div>
         <div class="field-label">Paid modules included</div>
         <div class="modules">
-          @for (m of modules; track m.value) {
+          @for (m of modules(); track m.value) {
             <mat-checkbox [checked]="selected().has(m.value)" (change)="toggle(m.value, $event.checked)">
               {{ m.label }}
             </mat-checkbox>
@@ -377,7 +374,13 @@ export class PlanDialog {
   private readonly ref = inject<MatDialogRef<PlanDialog, Plan>>(MatDialogRef);
   private readonly api = inject(SubscriptionApi);
 
-  protected readonly modules = PLAN_MODULES;
+  // The paid modules plans can include, from the module catalog, plus "everything".
+  private readonly catalog = inject(ModuleCatalogStore);
+  private readonly loadCatalog = this.catalog.load();
+  protected readonly modules = computed(() => [
+    ...this.catalog.paid().map((m) => ({ value: m.code, label: m.name })),
+    { value: ALL_MODULES, label: 'Everything (including future modules)' },
+  ]);
   protected readonly selected = signal(new Set<PlanModule>(this.data?.modules ?? []));
   protected readonly form = inject(NonNullableFormBuilder).group({
     code: [this.data?.code ?? '', [Validators.required, Validators.pattern(/^[A-Za-z][A-Za-z0-9_]{1,29}$/)]],

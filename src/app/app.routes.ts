@@ -570,6 +570,13 @@ export const routes: Routes = [
           import('./features/payments/platform-payments').then((m) => m.PlatformPayments),
       },
       {
+        path: 'modules',
+        title: 'Modules',
+        canMatch: [permissionGuard],
+        data: { permission: 'PLATFORM.BILLING.VIEW', platform: true },
+        loadComponent: () => import('./features/modules/module-list').then((m) => m.ModuleList),
+      },
+      {
         path: 'registrations',
         title: 'Registrations',
         canMatch: [permissionGuard],

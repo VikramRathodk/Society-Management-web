@@ -10,7 +10,8 @@ import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { Notifier } from '../../core/notifier';
-import { Plan, PlatformInvoiceSummary, SocietySubscription } from '../../core/models';
+import { ModuleCatalogStore } from '../../core/catalog/module-catalog.store';
+import { Plan, PlanModule, PlatformInvoiceSummary, SocietySubscription } from '../../core/models';
 import { confirmDialog } from '../../shared/confirm-dialog';
 import { nameDialog } from '../../shared/name-dialog';
 import { EmptyState, PageHeader, Section, Skeleton, StatCard, StatusPill } from '../../shared/ui';
@@ -63,7 +64,10 @@ export class PlatformBilling {
   protected readonly dayLabel = dayLabel;
   protected readonly periodLabel = periodLabel;
   protected readonly cycleLabel = cycleLabel;
-  protected readonly modulesLabel = modulesLabel;
+  // Module names come from the module catalog, loaded once for the whole app.
+  private readonly catalog = inject(ModuleCatalogStore);
+  private readonly loadCatalog = this.catalog.load();
+  protected readonly modulesLabel = (modules: PlanModule[]) => modulesLabel(modules, this.catalog.names());
   protected readonly priceLabel = priceLabel;
   protected readonly subscriptionStatus = SUBSCRIPTION_STATUS;
   protected readonly invoiceStatus = INVOICE_STATUS;

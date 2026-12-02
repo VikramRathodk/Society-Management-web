@@ -324,6 +324,13 @@
                   <li><mat-icon aria-hidden="true">check_circle</mat-icon>{{ point }}</li>
                 }
               </ul>
+              <!-- What the plan includes: the core every plan has, then its paid modules (module catalog). -->
+              <p class="plan-includes">Includes</p>
+              <ul class="ticks plan-modules">
+                @for (m of plan.modules; track m) {
+                  <li><mat-icon aria-hidden="true">check</mat-icon>{{ m }}</li>
+                }
+              </ul>
               @if (registerOpen()) {
                 @if (highlighted) {
                   <a class="plan-cta" mat-flat-button routerLink="/register-society">Get started</a>

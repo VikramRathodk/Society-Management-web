@@ -9,7 +9,8 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { UserApi } from '../../core/api/user.api';
 import { Notifier } from '../../core/notifier';
-import { Plan, PlanRecommendation, PlatformInvoiceSummary, SocietySubscription } from '../../core/models';
+import { ModuleCatalogStore } from '../../core/catalog/module-catalog.store';
+import { Plan, PlanModule, PlanRecommendation, PlatformInvoiceSummary, SocietySubscription } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { SubscriptionAccessStore } from '../../core/subscription/subscription-access.store';
 import { EmptyState, PageHeader, Section, Skeleton, StatusPill } from '../../shared/ui';
@@ -54,7 +55,10 @@ export class SocietySubscriptionPage {
   protected readonly dayLabel = dayLabel;
   protected readonly periodLabel = periodLabel;
   protected readonly cycleLabel = cycleLabel;
-  protected readonly modulesLabel = modulesLabel;
+  // Module names come from the module catalog, loaded once for the whole app.
+  private readonly catalog = inject(ModuleCatalogStore);
+  private readonly loadCatalog = this.catalog.load();
+  protected readonly modulesLabel = (modules: PlanModule[]) => modulesLabel(modules, this.catalog.names());
   protected readonly eventLabel = eventLabel;
   protected readonly chargeBreakdown = chargeBreakdown;
   protected readonly invoiceStatus = INVOICE_STATUS;

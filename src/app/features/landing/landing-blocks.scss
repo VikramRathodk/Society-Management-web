@@ -378,3 +378,18 @@
   pointer-events: none;
 }
 
+
+// Pricing card: what the plan includes, a quieter list under the flats and price points.
+.plan-includes {
+  margin: 12px 0 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.plan-modules li {
+  font: var(--mat-sys-body-small);
+
+  mat-icon {
+    color: var(--app-highlight);
+  }
+}
