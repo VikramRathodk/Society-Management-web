@@ -70,9 +70,17 @@
 	# (index.html, the push service worker, images in public/) is revalidated on every load.
 	handle {
 		root * /srv
-		@hashed path_regexp -[A-Z0-9]{8}\.(js|css)$
+		# Only a bundle that exists is cached for a year: a 404 (or anything else) for that name must never be
+		# kept, or the browser would reuse it until it expires.
+		@hashed {
+			path_regexp -[A-Z0-9]{8}\.(js|css)$
+			file
+		}
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		@nothashed not path_regexp -[A-Z0-9]{8}\.(js|css)$
+		@nothashed not {
+			path_regexp -[A-Z0-9]{8}\.(js|css)$
+			file
+		}
 		header @nothashed Cache-Control "no-cache"
 		# Only the public pages may appear in search; every app page (dashboard, invite links, sign-in)
 		# answers noindex, which also works for crawlers that don't run the app's JavaScript.
@@ -86,6 +94,7 @@
 				path_regexp \.(js|mjs|css|map|png|jpe?g|webp|gif|svg|ico|mp4|webm|woff2?|webmanifest|json)$
 				not file
 			}
+			header @missingAsset Cache-Control "no-store"
 			respond @missingAsset 404
 			try_files {path} {path}/index.html /index.html
 			file_server
