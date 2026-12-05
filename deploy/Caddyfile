@@ -47,6 +47,7 @@
 			Allow: /*.mp4$
 			Allow: /*.webmanifest$
 			Allow: /google*.html$
+			Allow: /sitemap.xml$
 			Disallow: /
 
 			Sitemap: https://{$DOMAIN}/sitemap.xml
