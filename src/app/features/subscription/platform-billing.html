@@ -1,5 +1,9 @@
 <app-page-header title="Billing" subtitle="What the platform charges societies">
   @if (access.platformUpdate()) {
+    <button mat-stroked-button (click)="sendTestEmail()">
+      <mat-icon>forward_to_inbox</mat-icon>
+      Send test email
+    </button>
     <button mat-stroked-button (click)="startAll()">
       <mat-icon>rocket_launch</mat-icon>
       Start subscriptions

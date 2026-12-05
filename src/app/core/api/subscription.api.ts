@@ -73,6 +73,13 @@ export class SubscriptionApi {
     return this.http.post<{ started: number }>(`${this.api}/platform/subscriptions/start-all`, {});
   }
 
+  /** Sends one test email now with the server's mail settings; a failure (400) carries the mail server's error. */
+  sendTestEmail(to: string) {
+    return this.http.post<{ to: string; provider: string }>(`${this.api}/platform/mail/test`, { to }, {
+      context: inlineErrors(),
+    });
+  }
+
   /** The society's own (SECRETARY and above, or the platform). */
   get(societyId: number) {
     return this.http.get<SocietySubscription>(`${this.api}/societies/${societyId}/subscription`);

@@ -123,6 +123,24 @@ export class PlatformBilling {
 
   // ---- Platform-wide ----
 
+  /** Checks the server's mail settings: one email now, or the mail server's error in the dialog. */
+  protected sendTestEmail(): void {
+    nameDialog(this.dialog, {
+      title: 'Send a test email',
+      label: 'Email address',
+      confirmText: 'Send',
+      save: (to) => this.api.sendTestEmail(to),
+    }).subscribe((r) =>
+      this.notifier.show(
+        r.provider === 'smtp'
+          ? `Test email sent to ${r.to}. Check the inbox and spam folder.`
+          : `Email is off on the server (MAIL_PROVIDER=${r.provider}): it was only written to the log.`,
+        undefined,
+        8000,
+      ),
+    );
+  }
+
   protected async runBilling(): Promise<void> {
     const ok = await firstValueFrom(
       confirmDialog(this.dialog, {
