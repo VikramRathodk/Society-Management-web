@@ -1,5 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -92,6 +92,18 @@ function sellableModules(plans: Plan[], catalog: AppModule[]): { code: string; n
 }
 
 const includes = (plan: Plan, code: string) => plan.modules.includes('ALL') || plan.modules.includes(code);
+
+/**
+ * The FAQ as schema.org FAQPage structured data, so search results can show the questions and answers. Built
+ * from the questions the page shows (they depend on the plans), never from anything else.
+ */
+export function faqJsonLd(faqs: { q: string; a: string }[]): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  });
+}
 
 /** "+91 99211 20829" → "919921120829" for wa.me links; a 10-digit number gets India's 91 in front. */
 export function whatsAppNumber(phone: string): string {
@@ -1189,6 +1201,15 @@ export class Landing {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+
+    // The FAQ as structured data in <head> while this page is open (search engines run the page's script).
+    const faqData = this.document.createElement('script');
+    faqData.type = 'application/ld+json';
+    faqData.id = 'faq-structured-data';
+    this.document.head.appendChild(faqData);
+    effect(() => (faqData.textContent = faqJsonLd(this.faqs())));
+    destroyRef.onDestroy(() => faqData.remove());
+
     afterNextRender(() => {
       // The page's motion (landing-motion.ts): nothing moves when the device asks for reduced motion.
       if (motionAllowed()) {

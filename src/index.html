@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="utf-8" />
-    <title>Sahvasa</title>
+    <!-- What search engines and link previews read before the app runs. The landing page keeps the same title
+         and description (AppTitleStrategy, route data in app.routes.ts); other pages set their own. -->
+    <title>Sahvasa – Housing Society Management Software in India | Start Free</title>
     <meta
       name="description"
-      content="Your whole society, all in one place. Visitors, maintenance dues, accounts and AGMs for housing societies in India. Start free."
+      content="Run your housing society in one place: visitor approvals at the gate, maintenance billing and online dues, accounts, notices and AGMs with e-voting. Free to start."
     />
-    <!-- Link previews (WhatsApp, Facebook, LinkedIn, X). Image URLs must be absolute: change the domain
-         here when the site moves. -->
+    <!-- Link previews (WhatsApp, Facebook, LinkedIn, X) and the structured data below. URLs must be
+         absolute: change the domain here when the site moves (robots.txt and sitemap.xml follow DOMAIN). -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sahvasa" />
     <meta property="og:title" content="Sahvasa — Your whole society. All in one place." />
@@ -25,6 +27,42 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="application-name" content="Sahvasa" />
     <meta name="apple-mobile-web-app-title" content="Sahvasa" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <!-- Structured data: what the site is, for search results. Only claims the page itself shows. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://sahvasa.duckdns.org/#organization",
+            "name": "Sahvasa",
+            "url": "https://sahvasa.duckdns.org/",
+            "logo": "https://sahvasa.duckdns.org/icon-512.png",
+            "areaServed": "IN"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Sahvasa",
+            "url": "https://sahvasa.duckdns.org/",
+            "applicationCategory": "BusinessApplication",
+            "applicationSubCategory": "Housing society management",
+            "operatingSystem": "Web browser",
+            "description": "Housing society management for India: visitor approvals at the gate, maintenance billing and online dues, double-entry accounts, notices, complaints and AGMs with e-voting.",
+            "inLanguage": "en-IN",
+            "areaServed": "IN",
+            "publisher": { "@id": "https://sahvasa.duckdns.org/#organization" },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR",
+              "description": "Free plan for small societies; paid plans per society"
+            }
+          }
+        ]
+      }
+    </script>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />

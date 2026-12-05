@@ -25,6 +25,46 @@
 		reverse_proxy backend:8080
 	}
 
+	# Search engines. Written here rather than as files in public/ so they always name the current DOMAIN.
+	# Only the public pages are listed; the app itself is kept out of search (X-Robots-Tag below). The
+	# pages are built by JavaScript, so crawlers must still fetch the scripts, styles, images and the public
+	# API (plans, modules, locations) to render them.
+	handle /robots.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond <<TXT
+			User-agent: *
+			Allow: /$
+			Allow: /register-society
+			Allow: /privacy
+			Allow: /terms
+			Allow: /api/public/
+			Allow: /*.js$
+			Allow: /*.css$
+			Allow: /*.png$
+			Allow: /*.svg$
+			Allow: /*.ico$
+			Allow: /*.jpg$
+			Allow: /*.mp4$
+			Allow: /*.webmanifest$
+			Allow: /google*.html$
+			Disallow: /
+
+			Sitemap: https://{$DOMAIN}/sitemap.xml
+			TXT 200
+	}
+	handle /sitemap.xml {
+		header Content-Type "application/xml; charset=utf-8"
+		respond <<XML
+			<?xml version="1.0" encoding="UTF-8"?>
+			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+			  <url><loc>https://{$DOMAIN}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+			  <url><loc>https://{$DOMAIN}/register-society</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+			  <url><loc>https://{$DOMAIN}/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+			  <url><loc>https://{$DOMAIN}/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+			</urlset>
+			XML 200
+	}
+
 	# The Angular app. Hashed bundles never change, so cache them for a year; everything else
 	# (index.html, the push service worker, images in public/) is revalidated on every load.
 	handle {
@@ -33,6 +73,10 @@
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
 		@nothashed not path_regexp -[A-Z0-9]{8}\.(js|css)$
 		header @nothashed Cache-Control "no-cache"
+		# Only the public pages may appear in search; every app page (dashboard, invite links, sign-in)
+		# answers noindex, which also works for crawlers that don't run the app's JavaScript.
+		@private not path / /register-society /privacy /terms /og-image.png /hero/* /landing/* /favicon.* /apple-touch-icon.png /icon-*.png /site.webmanifest
+		header @private X-Robots-Tag "noindex, nofollow"
 		try_files {path} {path}/index.html /index.html
 		file_server
 	}

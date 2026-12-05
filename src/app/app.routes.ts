@@ -4,6 +4,7 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { AuthStore } from './core/auth/auth.store';
 import { permissionGuard, societyPermissionGuard } from './core/auth/permission.guard';
+import { RouteSeo } from './core/title-strategy';
 import { unsavedChangesGuard } from './core/unsaved-changes.guard';
 import { meetingsGuard } from './features/governance/governance-ui';
 import { invitationsGuard } from './features/invitations/invitation-ui';
@@ -12,7 +13,8 @@ import { myParkingGuard } from './features/parking/parking-access';
 import { onlinePaymentsGuard, paymentSetupGuard } from './features/payments/payments-access';
 import { planModuleGuard } from './core/subscription/subscription-access.store';
 
-// `title` is shown in the browser tab as "<title> · Sahvasa" (see AppTitleStrategy).
+// `title` is shown in the browser tab as "<title> · Sahvasa" (see AppTitleStrategy). Public pages that may
+// appear in search carry `data.seo`; every other page is marked noindex.
 export const routes: Routes = [
   {
     path: 'login',
@@ -26,6 +28,12 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Society management platform',
+    // The same title and description as index.html, so search results match what crawlers read first.
+    data: {
+      seo: {
+        title: 'Sahvasa – Housing Society Management Software in India | Start Free',
+      } satisfies RouteSeo,
+    },
     canMatch: [() => !inject(AuthStore).isAuthenticated()],
     loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
   },
@@ -40,6 +48,13 @@ export const routes: Routes = [
   {
     path: 'register-society',
     title: 'Register your society',
+    data: {
+      seo: {
+        title: 'Register your housing society free · Sahvasa',
+        description:
+          'Register your housing society on Sahvasa in a few minutes: set up wings and flats, invite residents by link or QR code, and start free.',
+      } satisfies RouteSeo,
+    },
     loadComponent: () =>
       import('./features/onboarding/register-society').then((m) => m.RegisterSociety),
   },
@@ -47,11 +62,13 @@ export const routes: Routes = [
   {
     path: 'privacy',
     title: 'Privacy policy',
+    data: { seo: { description: 'How Sahvasa collects, uses and protects the data of housing societies and their residents.' } satisfies RouteSeo },
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.PrivacyPage),
   },
   {
     path: 'terms',
     title: 'Terms of service',
+    data: { seo: { description: 'The terms for using Sahvasa, the housing society management platform.' } satisfies RouteSeo },
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.TermsPage),
   },
   {

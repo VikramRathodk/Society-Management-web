@@ -1,0 +1,14 @@
+{
+  "name": "Sahvasa – Housing Society Management",
+  "short_name": "Sahvasa",
+  "description": "Visitors, maintenance dues, accounts and AGMs for housing societies in India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#13294b",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
