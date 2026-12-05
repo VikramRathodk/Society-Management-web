@@ -78,7 +78,17 @@
 		# answers noindex, which also works for crawlers that don't run the app's JavaScript.
 		@private not path / /register-society /privacy /terms /og-image.png /hero/* /landing/* /favicon.* /apple-touch-icon.png /icon-*.png /site.webmanifest
 		header @private X-Robots-Tag "noindex, nofollow"
-		try_files {path} {path}/index.html /index.html
-		file_server
+		# A missing script, style or image is a real 404, not the app page: a tab opened before a deploy asks for
+		# the old bundles, and getting HTML back made the page it was opening fail silently. The app reloads
+		# itself on that 404 (core/stale-bundle.ts). `route` keeps this order (try_files would run first).
+		route {
+			@missingAsset {
+				path_regexp \.(js|mjs|css|map|png|jpe?g|webp|gif|svg|ico|mp4|webm|woff2?|webmanifest|json)$
+				not file
+			}
+			respond @missingAsset 404
+			try_files {path} {path}/index.html /index.html
+			file_server
+		}
 	}
 }

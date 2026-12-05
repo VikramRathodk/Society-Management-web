@@ -10,6 +10,7 @@ import {
   TitleStrategy,
   provideRouter,
   withComponentInputBinding,
+  withNavigationErrorHandler,
   withViewTransitions,
 } from '@angular/router';
 import { switchMap } from 'rxjs';
@@ -19,6 +20,7 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthStore } from './core/auth/auth.store';
 import { errorInterceptor } from './core/auth/error.interceptor';
 import { SocietyContextStore } from './core/society-context/society-context.store';
+import { reloadOnStaleBundle } from './core/stale-bundle';
 import { AppTitleStrategy } from './core/title-strategy';
 
 /** The matched path, ignoring query params and fragment (e.g. `finance/accounts/12/`). */
@@ -32,6 +34,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      // After a deploy, a page whose script is gone loads fresh instead of doing nothing.
+      withNavigationErrorHandler((error) => reloadOnStaleBundle(error)),
       // Soft cross-fade between pages (styles.scss). Filter and tab changes only touch the query
       // string, so those stay instant.
       withViewTransitions({
