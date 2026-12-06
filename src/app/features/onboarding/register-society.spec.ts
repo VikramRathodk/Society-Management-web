@@ -147,7 +147,7 @@ describe('RegisterSociety', () => {
     http.expectNone('/api/society-applications/public');
   });
 
-  it('signs a new society in and opens its setup when it is approved at once', async () => {
+  it('shows a society approved at once as registered, and sends the applicant to sign in', async () => {
     await setup(null);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fillSociety('Lake View', 'Pune');
@@ -166,8 +166,15 @@ describe('RegisterSociety', () => {
       societyId: 7,
     });
     await fixture.whenStable();
-    expect(TestBed.inject(AuthStore).login).toHaveBeenCalledWith({ phone: '9876543210', password: 'chosen-pass' });
-    expect(navigate).toHaveBeenCalledWith(['/societies', 7, 'setup']);
+    fixture.detectChanges();
+    // Not signed in automatically: they see the result and sign in themselves (then land on the dashboard).
+    expect(TestBed.inject(AuthStore).login).not.toHaveBeenCalled();
+    expect(el().textContent).toContain('Your society is registered');
+    expect(el().textContent).toContain('9876543210');
+    expect(el().querySelector('[data-testid="application-number"]')?.textContent).toBe('#43');
+    const signIn = [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Sign in')!;
+    signIn.click();
+    expect(navigate).toHaveBeenCalledWith(['/login'], { state: { phone: '9876543210' } });
   });
 
   it('a signed-in user registers with their account, without applicant fields', async () => {

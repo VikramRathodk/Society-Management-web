@@ -44,7 +44,11 @@ export class Login {
   readonly returnUrl = input<string>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    phone: ['', [Validators.required, Validators.maxLength(15)]],
+    // Filled in when arriving from a just-finished registration (navigation state, never the address).
+    phone: [
+      ((history.state as { phone?: unknown } | null)?.phone as string | undefined) ?? '',
+      [Validators.required, Validators.maxLength(15)],
+    ],
     password: ['', Validators.required],
   });
   protected readonly submitting = signal(false);

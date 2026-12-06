@@ -21,21 +21,38 @@
 
       @if (submitted(); as s) {
         <span class="done-mark" aria-hidden="true"><mat-icon>check</mat-icon></span>
-        <h1>Thanks! We'll call you.</h1>
-        <p class="lead">
-          We've got your registration for <strong>{{ s.view.societyName }}</strong
-          >. Someone from our team will call you on <strong>{{ s.phone }}</strong> to confirm, then
-          set it up for you.
-        </p>
-        <div class="number">
-          <span>Registration number</span>
-          <strong data-testid="application-number">#{{ s.view.number }}</strong>
-        </div>
-        <p class="muted">Keep it to check on your registration here.</p>
-        <div class="actions">
-          <button mat-flat-button class="amber" type="button" (click)="showStatus()">Check status</button>
-          <a mat-button routerLink="/">Back to home</a>
-        </div>
+        @if (s.view.status === 'APPROVED') {
+          <h1>Your society is registered</h1>
+          <p class="lead">
+            <strong>{{ s.view.societyName }}</strong> is ready to set up, and you are its Secretary.
+            We've emailed you the next steps. Sign in with your mobile number
+            <strong>{{ s.phone }}</strong> and the password you chose.
+          </p>
+          <div class="number">
+            <span>Registration number</span>
+            <strong data-testid="application-number">#{{ s.view.number }}</strong>
+          </div>
+          <div class="actions">
+            <button mat-flat-button class="amber" type="button" (click)="signIn(s.phone)">Sign in</button>
+            <a mat-button routerLink="/">Back to home</a>
+          </div>
+        } @else {
+          <h1>Thanks! We'll call you.</h1>
+          <p class="lead">
+            We've got your registration for <strong>{{ s.view.societyName }}</strong
+            >. Someone from our team will call you on <strong>{{ s.phone }}</strong> to confirm, then
+            set it up for you.
+          </p>
+          <div class="number">
+            <span>Registration number</span>
+            <strong data-testid="application-number">#{{ s.view.number }}</strong>
+          </div>
+          <p class="muted">Keep it to check on your registration here.</p>
+          <div class="actions">
+            <button mat-flat-button class="amber" type="button" (click)="showStatus()">Check status</button>
+            <a mat-button routerLink="/">Back to home</a>
+          </div>
+        }
       } @else {
         <mat-button-toggle-group
           class="modes"
@@ -58,7 +75,7 @@
           } @else {
             <h1>Bring your society on board</h1>
             <p class="lead">
-              Takes a few minutes. You're signed in as soon as you register, and set it up yourself:
+              Takes a few minutes. Your account is ready as soon as you register: sign in and set it up yourself,
               wings and flats, residents from a sheet, and the committee.
             </p>
             <form [formGroup]="form" (ngSubmit)="submit()">

@@ -35,9 +35,9 @@ type Mode = 'register' | 'status';
 
 /**
  * Public: a secretary registers their society, in two steps (the society, then themselves). With the
- * backend's auto-approve on (the default) the society and account exist the moment they submit, so they are
- * signed in and taken to its setup; otherwise the registration waits for the platform and they see its
- * number. The same page looks up a registration by its number and phone. A signed-in user registers with
+ * backend's auto-approve on (the default) the society and account exist the moment they submit: they see
+ * that it is registered and sign in themselves (landing on the dashboard); otherwise the registration waits
+ * for the platform and they see its number. The same page looks up a registration by its number and phone. A signed-in user registers with
  * their own account.
  */
 @Component({
@@ -84,7 +84,7 @@ export class RegisterSociety {
   /** What happens after this form, on the picture side: the landing page's "How it starts". */
   protected readonly steps: AuthPanelItem[] = [
     { icon: 'app_registration', text: 'Register your society', detail: 'This form. Takes a few minutes.' },
-    { icon: 'login', text: "You're in straight away", detail: 'Your account is ready the moment you register.' },
+    { icon: 'login', text: 'Your account is ready at once', detail: 'Sign in the moment you register.' },
     { icon: 'apartment', text: 'Add wings, flats and residents', detail: 'From a pattern and a spreadsheet.' },
     { icon: 'qr_code_2', text: 'Invite everyone', detail: 'Residents join by link or QR code.' },
   ];
@@ -212,9 +212,10 @@ export class RegisterSociety {
       .subscribe({
         next: (view) => {
           const phone = signedIn ? (this.auth.user()?.phone ?? '') : v.applicantPhone.trim();
-          // Approved at once (auto-approve): sign in and open the society's setup.
-          if (view.status === 'APPROVED' && view.societyId) {
-            this.openSetup(view, phone, signedIn ? null : v.password);
+          // Approved at once (auto-approve) for someone already signed in: load the new role and open the
+          // dashboard. Everyone else sees the result and signs in themselves.
+          if (signedIn && view.status === 'APPROVED' && view.societyId) {
+            this.openSociety();
           } else {
             this.saving.set(false);
             this.submitted.set({ view, phone });
@@ -225,21 +226,6 @@ export class RegisterSociety {
           this.error.set(errorMessage(err));
         },
       });
-  }
-
-  /**
-   * The society exists already: sign in (or reload a signed-in applicant's roles) and go to its setup.
-   * If that fails, show the thank-you page instead, which offers "Sign in".
-   */
-  private openSetup(view: ApplicationStatusView, phone: string, password: string | null): void {
-    const signIn$ = password === null ? this.auth.restore() : this.auth.login({ phone, password });
-    signIn$.pipe(switchMap(() => this.ctx.load())).subscribe({
-      next: () => void this.router.navigate(['/societies', view.societyId, 'setup']),
-      error: () => {
-        this.saving.set(false);
-        this.submitted.set({ view, phone });
-      },
-    });
   }
 
   private findState(name: string): IndiaState | undefined {
@@ -277,7 +263,12 @@ export class RegisterSociety {
     this.check();
   }
 
-  /** A signed-in applicant who was just approved: load the new role and open the setup. */
+  /** To the sign-in page with the mobile number filled in (passed in the navigation, not the address). */
+  protected signIn(phone: string): void {
+    void this.router.navigate(['/login'], { state: { phone } });
+  }
+
+  /** A signed-in applicant who was just approved: load the new role and open the dashboard. */
   protected openSociety(): void {
     this.auth
       .restore()
