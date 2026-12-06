@@ -44,6 +44,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/invitations/accept-invitation').then((m) => m.AcceptInvitation),
   },
+  // Public: where the "Confirm your email" link lands, signed in or not.
+  {
+    path: 'confirm-email/:token',
+    title: 'Confirm your email',
+    loadComponent: () => import('./features/auth/confirm-email').then((m) => m.ConfirmEmail),
+  },
   // Public: a society registers itself (signed in or not), and checks on its registration.
   {
     path: 'register-society',

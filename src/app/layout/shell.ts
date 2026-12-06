@@ -26,6 +26,7 @@ import { canOpenMyParking, canOpenParkingGate } from '../features/parking/parkin
 import { canOpenStats } from '../features/stats/stats-ui';
 import { PendingInvitations } from '../features/invitations/pending-invitations';
 import { SetupBanner } from '../features/onboarding/setup-banner';
+import { EmailBanner } from '../features/auth/email-banner';
 import { SubscriptionBanner } from '../features/subscription/subscription-banner';
 import { PlanModule } from '../core/models';
 import { SubscriptionAccessStore } from '../core/subscription/subscription-access.store';
@@ -219,6 +220,7 @@ const NAV_ITEMS: NavItem[] = [
     MatTooltipModule,
     PendingInvitations,
     SetupBanner,
+    EmailBanner,
     SubscriptionBanner,
     Logo,
   ],

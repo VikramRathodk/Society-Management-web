@@ -46,6 +46,11 @@ export class AuthStore {
     );
   }
 
+  /** The signed-in user as the server just returned it (e.g. after changing their email). */
+  setUser(user: User): void {
+    if (this._user()?.id === user.id) this._user.set(user);
+  }
+
   logout(): void {
     this.setToken(null);
     this._user.set(null);

@@ -41,8 +41,19 @@ export interface User {
   name: string;
   phone: string;
   email: string | null;
+  /** Whether the person has opened the confirmation link sent to `email`. */
+  emailConfirmed?: boolean;
+  /** A new address waiting for its link (changing a confirmed email); only on one's own account. */
+  pendingEmail?: string | null;
   isActive: boolean;
   roles: RoleAssignment[];
+}
+
+/** The answer to opening a confirmation link. */
+export interface EmailStatus {
+  email: string | null;
+  confirmed: boolean;
+  pendingEmail: string | null;
 }
 
 export interface MeResponse {

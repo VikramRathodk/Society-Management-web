@@ -8,6 +8,7 @@ import {
   AssignRoleRequest,
   ChangePasswordRequest,
   CreateUserRequest,
+  EmailStatus,
   MeResponse,
   ResetPasswordRequest,
   RoleAssignment,
@@ -53,6 +54,33 @@ export class UserApi {
     return this.http.post<void>(`${this.baseUrl}/${id}/password`, body, {
       context: inlineErrors(),
     });
+  }
+
+  /**
+   * A new email for one's own account; it is mailed a link to confirm it. An invalid address (400) is shown
+   * in the dialog; one already taken (409) or too many links (429) as a snackbar.
+   */
+  changeEmail(email: string) {
+    return this.http.put<User>(`${this.baseUrl}/me/email`, { email });
+  }
+
+  /** Mails the confirmation link again (at most 3 an hour). */
+  resendEmailConfirmation() {
+    return this.http.post<User>(`${this.baseUrl}/me/email-confirmation`, {});
+  }
+
+  /** Platform only: vouches for someone's email when they cannot open the link. */
+  markEmailConfirmed(id: number) {
+    return this.http.post<User>(`${this.baseUrl}/${id}/email-confirmation/confirmed`, {});
+  }
+
+  /** Opening a confirmation link; works signed out. Errors are shown on the page. */
+  confirmEmail(token: string) {
+    return this.http.post<EmailStatus>(
+      `${environment.apiBaseUrl}/api/email-confirmations/confirm`,
+      { token },
+      { context: inlineErrors() },
+    );
   }
 
   deactivate(id: number) {
