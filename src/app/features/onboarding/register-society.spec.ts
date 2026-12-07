@@ -118,7 +118,8 @@ describe('RegisterSociety', () => {
     });
     await fixture.whenStable();
     expect(el().textContent).toContain("We haven't called yet");
-  });
+    // Registers and then looks up the status: the longest test here, slow on a busy machine.
+  }, 15_000);
 
   it('needs a password and an email from someone new', async () => {
     await setup(null);

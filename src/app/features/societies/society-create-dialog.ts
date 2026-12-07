@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -16,7 +18,6 @@ import { Complex, NewSocietyResponse, Society } from '../../core/models';
 import { sortBy } from '../../shared/sort';
 import { InviteShare } from '../invitations/invite-share';
 
-export const PHONE_PATTERN = /^\s*\+?[0-9]{10,14}\s*$/;
 
 /**
  * Platform-led onboarding: the society (in Setup, unless it is already running) and its secretary's
@@ -94,7 +95,7 @@ export const PHONE_PATTERN = /^\s*\+?[0-9]{10,14}\s*$/;
               <mat-label>Secretary's phone</mat-label>
               <input matInput formControlName="secretaryPhone" inputmode="tel" autocomplete="off" />
               @if (form.controls.secretaryPhone.invalid) {
-                <mat-error>A phone number of 10 to 14 digits</mat-error>
+                <mat-error>{{ mobileMessage }}</mat-error>
               }
             </mat-form-field>
           </div>
@@ -141,6 +142,7 @@ export const PHONE_PATTERN = /^\s*\+?[0-9]{10,14}\s*$/;
   `,
 })
 export class SocietyCreateDialog {
+  protected readonly mobileMessage = MOBILE_MESSAGE;
   private readonly api = inject(SocietyApi);
   private readonly onboarding = inject(OnboardingApi);
   private readonly ref = inject<MatDialogRef<SocietyCreateDialog, Society>>(MatDialogRef);
@@ -153,7 +155,7 @@ export class SocietyCreateDialog {
     address: [''],
     complexId: this.fb.control<number | null>(null),
     secretaryName: ['', [Validators.required, Validators.pattern(/\S/)]],
-    secretaryPhone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+    secretaryPhone: ['', [Validators.required, mobileValidator]],
     startLive: [false],
   });
   protected readonly saving = signal(false);

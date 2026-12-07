@@ -21,8 +21,8 @@
         <input matInput formControlName="phone" type="tel" />
         @if (form.controls.phone.hasError('required')) {
           <mat-error>Phone is required</mat-error>
-        } @else if (form.controls.phone.hasError('maxlength')) {
-          <mat-error>At most 15 characters</mat-error>
+        } @else if (form.controls.phone.hasError('mobile')) {
+          <mat-error>{{ mobileMessage }}</mat-error>
         }
       </mat-form-field>
 

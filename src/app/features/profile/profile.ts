@@ -116,10 +116,16 @@ export class Profile {
     this.passwordError.set(null);
     this.api.changePassword({ currentPassword, newPassword }).subscribe({
       next: () => {
-        this.changingPassword.set(false);
-        // Through the directive, so the "submitted" state that shows errors is cleared too.
-        formDir.resetForm();
-        this.snack.open('Password changed', undefined, { duration: 3000 });
+        // A password change signs out every session, this one too: sign straight back in with the new one.
+        const phone = this.auth.user()?.phone;
+        const done = () => {
+          this.changingPassword.set(false);
+          // Through the directive, so the "submitted" state that shows errors is cleared too.
+          formDir.resetForm();
+          this.snack.open('Password changed. Other devices were signed out.', undefined, { duration: 4000 });
+        };
+        if (!phone) return done();
+        this.auth.login({ phone, password: newPassword }).subscribe({ next: done, error: done });
       },
       error: (err: HttpErrorResponse) => {
         this.changingPassword.set(false);

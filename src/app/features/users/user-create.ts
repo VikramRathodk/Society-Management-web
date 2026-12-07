@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -38,6 +40,7 @@ function presetFrom(params: ParamMap): FlatPreset | null {
   styleUrl: './user-create.scss',
 })
 export class UserCreate {
+  protected readonly mobileMessage = MOBILE_MESSAGE;
   private readonly api = inject(UserApi);
   private readonly router = inject(Router);
   /** `?wingId=&flatId=` from "Add resident" on the Structure page. */
@@ -53,7 +56,7 @@ export class UserCreate {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
-    phone: ['', [Validators.required, Validators.maxLength(15)]],
+    phone: ['', [Validators.required, mobileValidator]],
     email: ['', Validators.email],
     password: ['', Validators.required],
   });

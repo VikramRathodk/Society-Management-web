@@ -28,7 +28,7 @@ import { SocietyContextStore } from '../../core/society-context/society-context.
 import { AuthPanel, AuthPanelItem } from '../../shared/auth-panel';
 import { ThemeToggle } from '../../shared/theme-toggle';
 import { Logo, StatusPill } from '../../shared/ui';
-import { PHONE_PATTERN } from '../societies/society-create-dialog';
+import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
 import { APPLICATION_STATUS } from './onboarding-ui';
 
 type Mode = 'register' | 'status';
@@ -62,6 +62,7 @@ type Mode = 'register' | 'status';
   styleUrl: './register-society.scss',
 })
 export class RegisterSociety {
+  protected readonly mobileMessage = MOBILE_MESSAGE;
   private readonly api = inject(OnboardingApi);
   private readonly locations = inject(LocationApi);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -105,7 +106,7 @@ export class RegisterSociety {
     city: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     address: ['', Validators.maxLength(500)],
     applicantName: ['', Validators.maxLength(255)],
-    applicantPhone: ['', Validators.pattern(PHONE_PATTERN)],
+    applicantPhone: ['', mobileValidator],
     applicantEmail: ['', [Validators.email, Validators.maxLength(255)]],
     password: ['', [Validators.minLength(8), Validators.maxLength(72)]],
     message: ['', Validators.maxLength(1000)],
@@ -147,7 +148,7 @@ export class RegisterSociety {
 
   protected readonly lookup = this.fb.group({
     number: this.fb.control<number | null>(null, Validators.required),
-    phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+    phone: ['', [Validators.required, mobileValidator]],
   });
 
   constructor() {

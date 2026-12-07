@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -73,7 +75,7 @@ export interface InviteDialogData {
             <input matInput formControlName="phone" type="tel" autocomplete="off" />
             <mat-hint>The invitation can only be accepted with this number.</mat-hint>
             @if (form.controls.phone.invalid) {
-              <mat-error>10 to 14 digits, optionally starting with +</mat-error>
+              <mat-error>{{ mobileMessage }}</mat-error>
             }
           </mat-form-field>
           @if (flatOptions.length) {
@@ -131,6 +133,7 @@ export interface InviteDialogData {
   `,
 })
 export class InviteDialog {
+  protected readonly mobileMessage = MOBILE_MESSAGE;
   private readonly api = inject(InvitationApi);
   private readonly ref = inject<MatDialogRef<InviteDialog, IssuedInvitation>>(MatDialogRef);
   private readonly roleFields = viewChild(RoleFields);
@@ -142,7 +145,7 @@ export class InviteDialog {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
-    phone: ['', [Validators.required, Validators.pattern(/^\s*\+?[0-9]{10,14}\s*$/)]],
+    phone: ['', [Validators.required, mobileValidator]],
     // Resident mode only.
     flat: this.fb.control<FlatInviteOption | null>(this.flatOptions[0] ?? null),
     residentType: this.fb.control<ResidentType | null>(

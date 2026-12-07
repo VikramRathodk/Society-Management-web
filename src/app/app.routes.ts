@@ -44,6 +44,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/invitations/accept-invitation').then((m) => m.AcceptInvitation),
   },
+  // Public: "Forgot password?" and where its emailed link lands.
+  {
+    path: 'forgot-password',
+    title: 'Forgot password',
+    loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    path: 'reset-password/:token',
+    title: 'Choose a new password',
+    loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPassword),
+  },
   // Public: where the "Confirm your email" link lands, signed in or not.
   {
     path: 'confirm-email/:token',

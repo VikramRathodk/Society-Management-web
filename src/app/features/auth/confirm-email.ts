@@ -25,7 +25,7 @@ type State =
   selector: 'app-confirm-email',
   imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, Logo],
   template: `
-    <main class="confirm-page">
+    <main class="auth-page">
       <section class="card">
         <div class="brand-mark" aria-hidden="true"><app-logo /></div>
         @switch (state().kind) {
@@ -74,65 +74,7 @@ type State =
       </section>
     </main>
   `,
-  styles: `
-    .confirm-page {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 100%;
-      padding: 32px 16px;
-      background: var(--mat-sys-surface-container-low);
-    }
-    .card {
-      width: 100%;
-      max-width: 440px;
-      padding: 28px 24px;
-      border: 1px solid var(--app-card-border);
-      border-radius: var(--app-radius);
-      background: var(--mat-sys-surface-container-lowest);
-      box-shadow: var(--app-card-shadow);
-    }
-    .brand-mark {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      margin-bottom: 20px;
-      border-radius: 14px;
-      background: var(--mat-sys-primary);
-      color: var(--mat-sys-on-primary);
-    }
-    .loading {
-      display: flex;
-      justify-content: center;
-      padding: 40px 0;
-    }
-    .icon {
-      width: 40px;
-      height: 40px;
-      font-size: 40px;
-      color: var(--mat-sys-error);
-    }
-    .icon.ok {
-      color: var(--mat-sys-primary);
-    }
-    h1 {
-      margin: 8px 0;
-      font: var(--mat-sys-headline-small);
-    }
-    .lead {
-      margin: 0 0 20px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .hint {
-      margin: 0 0 12px;
-      font: var(--mat-sys-body-small);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .wide {
-      width: 100%;
-    }
-  `,
+  styleUrl: './auth-card.scss',
 })
 export class ConfirmEmail implements OnInit {
   private readonly api = inject(UserApi);
