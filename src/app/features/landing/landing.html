@@ -27,25 +27,11 @@
       }
     </nav>
     <div class="nav-actions">
-      <button
-        mat-icon-button
-        class="nav-theme"
-        (click)="toggleTheme()"
-        [attr.aria-label]="isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
-        [attr.title]="isDark() ? 'Light mode' : 'Dark mode'"
-      >
-        <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-      </button>
       <a mat-button routerLink="/login" class="nav-login">Log in</a>
       @if (cta().label !== 'Log in') {
         <span class="nav-cta"><ng-container *ngTemplateOutlet="ctaButton" /></span>
       }
-      <button
-        mat-icon-button
-        class="nav-menu"
-        [matMenuTriggerFor]="sectionsMenu"
-        aria-label="Sections of this page"
-      >
+      <button mat-icon-button class="nav-menu" [matMenuTriggerFor]="sectionsMenu" aria-label="Sections of this page">
         <mat-icon>menu</mat-icon>
       </button>
       <mat-menu #sectionsMenu="matMenu" xPosition="before">
@@ -58,201 +44,120 @@
 </header>
 
 <main id="main" tabindex="-1">
-  <!-- 1. Hero: the outcome and one action -->
+  <!-- Hero: what it is, one action, and the real app under it -->
   <section class="hero">
-    <!-- Full-bleed background: the Mumbai skyline at sunset under a navy wash (landing-video.ts). -->
-    <app-landing-video />
-    <div class="wrap hero-grid">
+    <div class="wrap">
       <div class="hero-text">
-        @if (hasFreePlan() && plans().length) {
-          <!-- What's-new pill: the one offer worth leading with, linking to the prices. -->
-          <a class="announce" href="#pricing" (click)="scrollTo('pricing', $event)">
-            <span class="announce-tag">Free plan</span>
-            <span>{{ freePlanFlats() ? 'For societies up to ' + freePlanFlats() + ' flats, at no cost' : 'Gate, notices and complaints at no cost' }}</span>
-          </a>
-        } @else {
-          <ul class="hero-tags" aria-label="Made for">
-            <li>Housing societies</li>
-            <li>Committees</li>
-            <li>Gate &amp; guards</li>
-          </ul>
-        }
-        <h1>
-          Your whole society.<br /><span class="accent">All in one place.</span>
-        </h1>
+        <h1>Maintenance, visitors and accounts for your housing society, in one app</h1>
         <p class="lead">
-          Raise every flat’s bill in one go, let residents pay online and watch the books update
-          themselves — with the gate, notices and AGMs in the same place.
+          Bill every flat each month and see who has paid. Log visitors at the gate. Keep the society’s books
+          ready for the auditor. Made for committees of housing societies in India.
         </p>
         <div class="hero-ctas">
-          <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big amber' }" />
+          <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
           @if (talkLink) {
-            <a mat-stroked-button class="big outline-btn" [href]="talkLink" target="_blank" rel="noopener">
-              <mat-icon aria-hidden="true">chat</mat-icon>{{ talkLabel }}
-            </a>
+            <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{ talkLabel }}</a>
           } @else if (plans().length) {
-            <a mat-stroked-button class="big outline-btn" href="#pricing" (click)="scrollTo('pricing', $event)">
-              See pricing
-            </a>
+            <a mat-stroked-button class="big" href="#pricing" (click)="scrollTo('pricing', $event)">See pricing</a>
           }
         </div>
-        <!-- What happens after the click, said before it: the account is ready at once. -->
         @if (registerOpen()) {
-          <p class="after-cta">Register in a few minutes and start setting up straight away.</p>
+          <p class="after-cta">{{ ctaTerms() }}</p>
         }
-        <ul class="assurances">
-          @if (hasFreePlan()) {
-            <li><mat-icon aria-hidden="true">savings</mat-icon>Free plan, no card</li>
-          }
-          <li><mat-icon aria-hidden="true">apartment</mat-icon>One bill for the whole society</li>
-        </ul>
         <!-- Residents and guards don't sign up here: their society invites them. -->
         <p class="resident-path">
           Resident or guard? Your society invites you by link or QR code.
-          <a routerLink="/login">Already invited? Log in</a>
+          <a routerLink="/login">Log in</a>
         </p>
       </div>
+
     </div>
-  </section>
-
-  <!-- Trust: four things a committee can check for itself -->
-  <div class="trust-strip">
-    <ul class="wrap trust-list" aria-label="Why committees trust it">
-      @for (f of trustFacts; track f.label) {
-        <li><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.label }}</li>
-      }
-    </ul>
-  </div>
-
-  <!-- 2. The pain it removes: one switch flips six tiles from the old way to Sahvasa's (it flips once on its
-       own when it comes into view, landing-motion.ts). -->
-  <section class="section ba-section" aria-labelledby="ba-title">
-    <div class="wrap">
-      <h2 id="ba-title" class="ba-title">Less chasing. <span class="hl">More living together.</span></h2>
-      <div class="ba-switch" role="group" aria-label="Compare">
-        <button type="button" [attr.aria-pressed]="!baNew()" (click)="setBa(false)">The old way</button>
-        <button type="button" [attr.aria-pressed]="baNew()" (click)="setBa(true)">
-          <mat-icon aria-hidden="true">auto_awesome</mat-icon>With Sahvasa
-        </button>
-        <span class="ba-thumb" aria-hidden="true"></span>
-      </div>
-      <ul class="ba" [class.new]="baNew()" aria-live="polite">
-        @for (item of beforeAfter; track item.before; let i = $index) {
-          <li [style.--i]="i">
-            <span class="ba-icon"><mat-icon aria-hidden="true">{{ item.icon }}</mat-icon></span>
-            <span class="ba-texts">
-              <span class="ba-before" [attr.aria-hidden]="baNew()">{{ item.before }}</span>
-              <span class="ba-after" [attr.aria-hidden]="!baNew()">{{ item.after }}</span>
-            </span>
-          </li>
+    <!-- The real app on a navy band that runs on into the page: the screenshot is the hero's picture. -->
+    <div class="hero-stage">
+      <figure class="wrap shot hero-shot">
+        <!-- The committee's screen, with a resident's phone in front of it: one society, both sides. -->
+        <div class="hero-frame">
+          <img
+            [src]="shots.hero.src"
+            [alt]="shots.hero.alt"
+            width="1360"
+            height="540"
+            fetchpriority="high"
+            decoding="async"
+          />
+          <img
+            class="hero-phone"
+            [src]="shots.phone.src"
+            [alt]="shots.phone.alt"
+            width="390"
+            height="760"
+            decoding="async"
+          />
+        </div>
+        <figcaption>{{ shots.caption }}</figcaption>
+      </figure>
+      <ul class="wrap hero-facts" aria-label="At a glance">
+        @for (f of heroFacts; track f.label) {
+          <li><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.label }}</li>
         }
       </ul>
     </div>
   </section>
 
-  <!-- 3. Who it is for: one column per person who uses it -->
-  <section id="who" class="section tinted" aria-labelledby="who-title">
+  <!-- What it does, each next to the real screen -->
+  <section id="features" class="section" aria-labelledby="features-title">
     <div class="wrap">
-      <div class="section-head">
-        <h2 id="who-title">Three people. <span class="hl">One society, in sync.</span></h2>
-      </div>
-      <app-landing-roles />
-    </div>
-  </section>
+      <h2 id="features-title" class="sr-only">What Sahvasa does</h2>
+      @for (f of features; track f.id; let i = $index) {
+        <article class="feature" [class.flip]="i % 2 === 1" [class.phone]="f.phone">
+          <div class="feature-text">
+            <p class="kicker"><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.kicker }}</p>
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.text }}</p>
+            <ul>
+              @for (point of f.points; track point) {
+                <li><mat-icon aria-hidden="true">check</mat-icon>{{ point }}</li>
+              }
+            </ul>
+          </div>
+          <figure class="shot panel" [class]="'tone-' + f.id">
+            <img
+              [src]="f.shot.src"
+              [alt]="f.shot.alt"
+              [attr.width]="f.phone ? 390 : 1360"
+              [attr.height]="760"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </article>
+      }
 
-  <!-- 3. What sets it apart -->
-  <section id="why" class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Built for the way <span class="hl">Indian societies actually work.</span></h2>
-      </div>
-      <app-landing-why />
-    </div>
-  </section>
-
-  <!-- See it in action: real screenshots of the app, shown only once they are added (LANDING.screenshots) -->
-  @if (config.screenshots.length) {
-    <section id="screens" class="section tinted" aria-labelledby="screens-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="screens-title">The real app, <span class="hl">not a mock-up.</span></h2>
-        </div>
-        <ul class="screens">
-          @for (s of config.screenshots; track s.src) {
+      <div class="also">
+        <h3>Also in Sahvasa</h3>
+        <ul>
+          @for (a of alsoIncluded; track a.title) {
             <li>
-              <figure>
-                <img [src]="s.src" [alt]="s.alt" loading="lazy" decoding="async" />
-                <figcaption>{{ s.caption }}</figcaption>
-              </figure>
+              <span class="also-icon"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon></span>
+              <strong>{{ a.title }}</strong>
+              <span>{{ a.text }}</span>
             </li>
           }
         </ul>
       </div>
-    </section>
-  }
-
-  <!-- Proof: shown only once real quotes or figures are filled in (LANDING.proof) -->
-  @if (showProof) {
-    <section class="section proof" aria-label="What societies say">
-      <div class="wrap proof-inner">
-        @if (proof.figures.length) {
-          <dl class="figures">
-            @for (f of proof.figures; track f.label) {
-              <div>
-                <dt>{{ f.label }}</dt>
-                <dd>{{ f.value }}</dd>
-              </div>
-            }
-          </dl>
-        }
-        @if (proof.quote) {
-          <figure class="quote-card">
-            <blockquote>“{{ proof.quote }}”</blockquote>
-            @if (proof.name) {
-              <figcaption>
-                <strong>{{ proof.name }}</strong>
-                @if (proof.role) {
-                  <span>{{ proof.role }}</span>
-                }
-              </figcaption>
-            }
-          </figure>
-        }
-      </div>
-    </section>
-  }
-
-  <!-- 4. Everything included, at a glance -->
-  <section id="included" class="section tinted">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>Every part of the society, <span class="hl">connected.</span></h2>
-        <p class="lead">Each part works with the others: a payment shows up in the dues, the books and the bank match.</p>
-      </div>
-      <ul class="bento">
-        @for (b of bento; track b.title) {
-          <li [class.wide]="b.wide">
-            <span class="bento-icon"><mat-icon aria-hidden="true">{{ b.icon }}</mat-icon></span>
-            <h3>{{ b.title }}</h3>
-            <p>{{ b.text }}</p>
-          </li>
-        }
-      </ul>
-      <p class="also">{{ alsoIncluded }}</p>
     </div>
   </section>
 
-  <!-- 5. How a society goes live: the setup fear, answered -->
-  <section id="start" class="section" aria-labelledby="start-title">
+  <!-- How a society goes live: the three steps of the setup wizard -->
+  <section id="start" class="section tinted" aria-labelledby="start-title">
     <div class="wrap">
-      <div class="section-head">
-        <h2 id="start-title">Live in days, <span class="hl">not months.</span></h2>
-      </div>
+      <h2 id="start-title">Getting started</h2>
+      <p class="lead section-lead">The secretary or any committee member can set it up from a browser. Most of it is one spreadsheet.</p>
       <ol class="steps">
         @for (s of steps; track s.title; let i = $index) {
           <li>
             <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
-            <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>
+            <span class="step-label">Step {{ i + 1 }}</span>
             <h3>{{ s.title }}</h3>
             <p>{{ s.text }}</p>
           </li>
@@ -261,14 +166,12 @@
     </div>
   </section>
 
-  <!-- 6. Pricing: the active plans from the backend (hidden while there are none) -->
+  <!-- Pricing: the active plans from the backend (hidden while there are none) -->
   @if (plans().length) {
-    <section id="pricing" class="section tinted">
+    <section id="pricing" class="section" aria-labelledby="pricing-title">
       <div class="wrap">
-        <div class="section-head">
-          <h2>One clear price <span class="hl">for the whole society.</span></h2>
-          <p class="lead">No per-flat fees for residents. Start free and upgrade when the committee is ready.</p>
-        </div>
+        <h2 id="pricing-title">Pricing</h2>
+        <p class="lead section-lead">One price for the whole society, not per resident. Prices are before 18% GST.</p>
         <div class="pricing-controls">
           <label class="flats-box">
             <span>How many flats in your society?</span>
@@ -283,9 +186,7 @@
             />
           </label>
           <div class="cycle-toggle" role="group" aria-label="Billing cycle">
-            <button type="button" [attr.aria-pressed]="cycle() === 'MONTHLY'" (click)="setCycle('MONTHLY')">
-              Monthly
-            </button>
+            <button type="button" [attr.aria-pressed]="cycle() === 'MONTHLY'" (click)="setCycle('MONTHLY')">Monthly</button>
             <button type="button" [attr.aria-pressed]="cycle() === 'YEARLY'" (click)="setCycle('YEARLY')">
               Yearly <small>2 months free</small>
             </button>
@@ -302,13 +203,13 @@
               [class.too-small]="q && !q.fits"
             >
               @if (q?.recommended) {
-                <span class="plan-tag recommended-tag"><mat-icon aria-hidden="true">recommend</mat-icon>Recommended for you</span>
+                <span class="plan-tag recommended-tag">Recommended for you</span>
               } @else if (plan.featured) {
-                <span class="plan-tag"><mat-icon aria-hidden="true">star</mat-icon>Most popular</span>
+                <span class="plan-tag">Most popular</span>
               }
               <h3>{{ plan.name }}</h3>
               <p class="price">
-                <span class="price-num" [attr.data-plan]="plan.id">{{ plan.price }}</span> <small>{{ plan.per }}</small>
+                <span class="price-num">{{ plan.price }}</span> <small>{{ plan.per }}</small>
               </p>
               @if (q) {
                 <p class="quote" aria-live="polite">
@@ -318,17 +219,16 @@
                   }
                 </p>
               }
-              <p>{{ plan.blurb }}</p>
-              <ul class="ticks">
+              <p class="plan-blurb">{{ plan.blurb }}</p>
+              <ul class="plan-list">
                 @for (point of plan.keyPoints; track point) {
-                  <li><mat-icon aria-hidden="true">check_circle</mat-icon>{{ point }}</li>
+                  <li>{{ point }}</li>
                 }
               </ul>
-              <!-- What the plan includes: the core every plan has, then its paid modules (module catalog). -->
               <p class="plan-includes">Includes</p>
-              <ul class="ticks plan-modules">
+              <ul class="plan-list plan-modules">
                 @for (m of plan.modules; track m) {
-                  <li><mat-icon aria-hidden="true">check</mat-icon>{{ m }}</li>
+                  <li>{{ m }}</li>
                 }
               </ul>
               @if (registerOpen()) {
@@ -343,12 +243,9 @@
             </article>
           }
         </div>
-        <p class="pricing-note">
-          Prices are per society, before 18% GST.
-          @if (registerOpen()) {
-            Your plan starts when your society goes live, chosen by its number of flats.
-          }
-        </p>
+        @if (registerOpen()) {
+          <p class="pricing-note">You choose your plan when your society goes live, and can change it later.</p>
+        }
 
         <div class="compare">
           <button
@@ -380,7 +277,7 @@
                       @for (cell of row.cells; track $index) {
                         <td>
                           @if (cell === true) {
-                            <mat-icon class="yes" aria-hidden="true">check_circle</mat-icon><span class="sr-only">Included</span>
+                            <mat-icon class="yes" aria-hidden="true">check</mat-icon><span class="sr-only">Included</span>
                           } @else if (cell === false) {
                             <span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span>
                           } @else {
@@ -399,12 +296,83 @@
     </section>
   }
 
-  <!-- 7. Objections, then the action again -->
-  <section id="faq" class="section">
-    <div class="wrap faq-grid">
-      <div class="section-head">
-        <h2>Questions committees ask <span class="hl">before they switch.</span></h2>
+  <!-- Who builds it: shown only once real details are filled in (LANDING.about) -->
+  @if (about) {
+    <section id="about" class="section tinted" aria-labelledby="about-title">
+      <div class="wrap about">
+        <div class="about-text">
+          <h2 id="about-title">Who builds Sahvasa</h2>
+          @for (para of about.note; track $index) {
+            <p class="about-note">{{ para }}</p>
+          }
+        </div>
+
+        <!-- The person behind it, and how to reach them directly. -->
+        <aside class="about-card" aria-label="Founder">
+          @if (about.photo) {
+            <img class="about-photo" [src]="about.photo" [alt]="about.name" width="72" height="72" loading="lazy" />
+          } @else {
+            <span class="about-initials" aria-hidden="true">{{ initials(about.name) }}</span>
+          }
+          <p class="about-name">{{ about.name }}</p>
+          @if (about.role) {
+            <p class="about-role">{{ about.role }}, Sahvasa</p>
+          }
+          @if (config.business.address) {
+            <p class="about-place"><mat-icon aria-hidden="true">location_on</mat-icon>{{ config.business.address }}</p>
+          }
+          <div class="about-actions">
+            @if (config.contactPhone && talkLink) {
+              <a mat-flat-button [href]="talkLink" target="_blank" rel="noopener">
+                <mat-icon aria-hidden="true">chat</mat-icon>WhatsApp
+              </a>
+            }
+            @if (config.contactEmail) {
+              <a mat-stroked-button [href]="'mailto:' + config.contactEmail">
+                <mat-icon aria-hidden="true">mail</mat-icon>Email
+              </a>
+            }
+          </div>
+        </aside>
       </div>
+    </section>
+  }
+
+  <!-- Proof: shown only once real quotes or figures are filled in (LANDING.proof) -->
+  @if (showProof) {
+    <section class="section" aria-label="What societies say">
+      <div class="wrap proof">
+        @if (proof.figures.length) {
+          <dl class="figures">
+            @for (f of proof.figures; track f.label) {
+              <div>
+                <dt>{{ f.label }}</dt>
+                <dd>{{ f.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        @if (proof.quote) {
+          <figure class="quote-card">
+            <blockquote>“{{ proof.quote }}”</blockquote>
+            @if (proof.name) {
+              <figcaption>
+                <strong>{{ proof.name }}</strong>
+                @if (proof.role) {
+                  <span>{{ proof.role }}</span>
+                }
+              </figcaption>
+            }
+          </figure>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Questions, then the action again -->
+  <section id="faq" class="section" [class.tinted]="!about" aria-labelledby="faq-title">
+    <div class="wrap faq-grid">
+      <h2 id="faq-title">Questions</h2>
       <div class="faqs">
         @for (f of faqs(); track f.q) {
           <details>
@@ -416,52 +384,23 @@
     </div>
   </section>
 
-  <section class="section">
-    <div class="wrap">
-      <div class="closing">
-        <div class="closing-copy">
-        <p class="closing-tagline">Living together, managed well.</p>
-        <h2>Your committee can be live this week.</h2>
-        <p>Wings and flats from a pattern, residents from a spreadsheet, invitations by link or QR.</p>
-        <div class="hero-ctas">
-          @if (cta().label !== 'Log in') {
-            <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big amber' }" />
-          }
-          @if (talkLink) {
-            <a mat-stroked-button class="big outline-on-dark" [href]="talkLink" target="_blank" rel="noopener">
-              <mat-icon aria-hidden="true">chat</mat-icon>{{ talkLabel }}
-            </a>
-          } @else {
-            <a mat-stroked-button class="big outline-on-dark" routerLink="/login">Log in</a>
-          }
-          @if (phoneLink) {
-            <a class="phone" [href]="phoneLink"
-              ><mat-icon aria-hidden="true">call</mat-icon>{{ config.contactPhone }}</a
-            >
-          }
-        </div>
-        </div>
-
-        <!-- The page closes on the paper every resident knows: a maintenance receipt, for starting. -->
-        <figure class="receipt" aria-label="What it costs to start: nothing">
-          <div class="receipt-head">
-            <span class="receipt-brand"><app-logo /> Sahvasa</span>
-            <span>Receipt #0001</span>
-          </div>
-          <p class="receipt-to">Your society · first month</p>
-          <dl class="receipt-lines">
-            <div><dt>Registration</dt><dd>₹0</dd></div>
-            @if (hasFreePlan()) {
-              <div>
-                <dt>Free plan{{ freePlanFlats() ? ', up to ' + freePlanFlats() + ' flats' : '' }}</dt>
-                <dd>₹0</dd>
-              </div>
-            }
-            <div><dt>Setup help when you need it</dt><dd>₹0</dd></div>
-          </dl>
-          <div class="receipt-total"><span>Total</span><strong>₹0</strong></div>
-          <span class="stamp" aria-hidden="true">Free to start</span>
-        </figure>
+  <section class="closing">
+    <div class="wrap closing-inner">
+      <div>
+        <h2>Set up your society</h2>
+        @if (registerOpen()) {
+          <p>{{ ctaTerms() }}</p>
+        }
+      </div>
+      <div class="hero-ctas">
+        @if (cta().label !== 'Log in') {
+          <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
+        }
+        @if (talkLink) {
+          <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{ talkLabel }}</a>
+        } @else {
+          <a mat-stroked-button class="big" routerLink="/login">Log in</a>
+        }
       </div>
     </div>
   </section>
@@ -475,35 +414,26 @@
 }
 
 <footer class="footer">
-  <span class="footer-mark" aria-hidden="true" lang="hi">सहवास</span>
   <div class="wrap">
-    <ul class="footer-facts" aria-label="Built in">
-      @for (f of footerFacts; track f.label) {
-        <li><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.label }}</li>
-      }
-    </ul>
-
     <div class="footer-grid">
       <div class="footer-brand">
         <span class="brand">
           <span class="brand-mark"><app-logo /></span>
           <span class="brand-name">Sahvasa</span>
         </span>
-        <p class="footer-pitch">The gate, dues, accounts and AGMs of a housing society, in one place.</p>
+        <p>Software for housing society committees in India.</p>
         @if (config.contactEmail || phoneLink) {
-          <div class="footer-contact">
+          <p class="footer-contact">
             @if (config.contactEmail) {
-              <a [href]="'mailto:' + config.contactEmail"
-                ><mat-icon aria-hidden="true">mail</mat-icon>{{ config.contactEmail }}</a
-              >
+              <a [href]="'mailto:' + config.contactEmail">{{ config.contactEmail }}</a>
             }
             @if (phoneLink) {
-              <a [href]="phoneLink"><mat-icon aria-hidden="true">call</mat-icon>{{ config.contactPhone }}</a>
+              <a [href]="phoneLink">{{ config.contactPhone }}</a>
             }
             @if (config.contactPhone && talkLink) {
-              <a [href]="talkLink" target="_blank" rel="noopener"><mat-icon aria-hidden="true">chat</mat-icon>WhatsApp</a>
+              <a [href]="talkLink" target="_blank" rel="noopener">WhatsApp</a>
             }
-          </div>
+          </p>
         }
       </div>
 
@@ -514,15 +444,12 @@
         }
       </nav>
 
-      <nav aria-label="Get started">
-        <h3>Get started</h3>
+      <nav aria-label="Account">
+        <h3>Account</h3>
         @if (registerOpen()) {
-          <a routerLink="/register-society">{{ cta().label }}</a>
+          <a routerLink="/register-society">Register your society</a>
         }
         <a routerLink="/login">Log in</a>
-        @if (demoLink) {
-          <a [href]="demoLink" target="_blank" rel="noopener">Request a demo</a>
-        }
       </nav>
 
       @if (config.privacyUrl || config.termsUrl) {
@@ -539,14 +466,13 @@
     </div>
 
     <div class="footer-base">
-      <span
-        >© {{ year }} Sahvasa · Made for housing societies in India{{
-          config.builtIn ? ' · Built in ' + config.builtIn : ''
-        }}</span
-      >
-      <button mat-button class="to-top" type="button" (click)="toTop()">
-        <mat-icon aria-hidden="true">arrow_upward</mat-icon>Back to top
-      </button>
+      <span>© {{ year }} {{ config.business.legalName ?? 'Sahvasa' }}</span>
+      @if (config.business.address) {
+        <span>{{ config.business.address }}</span>
+      }
+      @if (config.business.gstin) {
+        <span>GSTIN {{ config.business.gstin }}</span>
+      }
     </div>
   </div>
 </footer>

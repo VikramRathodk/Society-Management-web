@@ -22,10 +22,12 @@ const row = (id: number, over: Partial<ImportRow> = {}): ImportRow => ({
   residentType: 'OWNER',
   error: null,
   invitationId: null,
+  newFlat: null,
+  committeeRole: null,
   ...over,
 });
 
-const sheet = (rows: ImportRow[]): ResidentImport => ({
+const sheet = (rows: ImportRow[], over: Partial<ResidentImport> = {}): ResidentImport => ({
   id: 1,
   fileName: 'residents.csv',
   status: 'OPEN',
@@ -37,6 +39,9 @@ const sheet = (rows: ImportRow[]): ResidentImport => ({
   withErrors: rows.filter((r) => r.error).length,
   sent: 0,
   rows,
+  newFlats: [],
+  newFlatCount: 0,
+  ...over,
 });
 
 describe('ResidentImporter', () => {
@@ -100,6 +105,41 @@ describe('ResidentImporter', () => {
     );
   });
 
+  it('offers to create the flats the sheet names, then shows the rows ready', async () => {
+    const waiting = row(2, {
+      flatId: null,
+      flatLabel: null,
+      newFlat: 'C-301',
+      error: "C-301 doesn't exist yet",
+    });
+    await setup(
+      false,
+      sheet([row(1), waiting], {
+        newFlats: [{ wing: 'C', wingExists: false, flats: ['301'] }],
+        newFlatCount: 1,
+      }),
+    );
+    expect(el().textContent).toContain("This sheet names 1 flat that doesn't exist yet");
+    expect(el().textContent).toContain('Wing C (new wing): 301');
+    expect(el().textContent).toContain('New flat: created with the others');
+    expect(el().textContent).toContain('1 waiting for new flats');
+    expect(el().textContent).not.toContain('with problems');
+    expect(el().querySelector('tr.problem')).toBeNull();
+
+    [...el().querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Create this flat'))!
+      .click();
+    http
+      .expectOne(
+        (r) =>
+          r.method === 'POST' && r.url === '/api/societies/7/resident-imports/current/create-flats',
+      )
+      .flush(sheet([row(1), row(2, { flatLabel: 'C-301' })]));
+    await fixture.whenStable();
+    expect(el().textContent).not.toContain("doesn't exist yet");
+    expect(el().textContent).toContain('2 ready');
+  });
+
   it('leaves a row out', async () => {
     await setup(false, sheet([row(1), row(2)]));
     el().querySelector<HTMLButtonElement>('[aria-label="Leave out row 3"]')!.click();
@@ -128,6 +168,7 @@ describe('ResidentImporter', () => {
           invitationId: 5,
           token: 't',
           inviteUrl: 'http://app/invite/t',
+          role: 'Resident',
         },
       ],
       skipped: [row(2, { error: 'A-102 is full (2 people allowed per flat)' })],

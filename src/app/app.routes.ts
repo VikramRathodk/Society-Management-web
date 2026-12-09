@@ -31,7 +31,7 @@ export const routes: Routes = [
     // The same title and description as index.html, so search results match what crawlers read first.
     data: {
       seo: {
-        title: 'Sahvasa – Housing Society Management Software in India | Start Free',
+        title: 'Sahvasa – Housing Society Management Software in India | Free Plan',
       } satisfies RouteSeo,
     },
     canMatch: [() => !inject(AuthStore).isAuthenticated()],

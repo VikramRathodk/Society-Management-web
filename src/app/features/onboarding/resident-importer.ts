@@ -91,8 +91,9 @@ const TEMPLATE =
         }
       </div>
       <p class="hint">
-        A CSV with a header row: flat, name and phone, optionally wing and owner/tenant/family. From
-        Excel or Google Sheets, save or download as CSV.
+        A CSV with a header row: wing, flat, name and phone, optionally owner/tenant/family. Flats
+        that don't exist yet can be created from the sheet. From Excel or Google Sheets, save or
+        download as CSV.
       </p>
 
       @if (error(); as message) {
@@ -127,8 +128,13 @@ const TEMPLATE =
       @if (sheet(); as s) {
         <div class="summary">
           <app-status-pill tone="success">{{ s.ready }} ready</app-status-pill>
-          @if (s.withErrors) {
-            <app-status-pill tone="danger">{{ s.withErrors }} with problems</app-status-pill>
+          @if (waiting()) {
+            <app-status-pill tone="primary">{{ waiting() }} waiting for new flats</app-status-pill>
+          }
+          @if (s.withErrors - waiting()) {
+            <app-status-pill tone="danger"
+              >{{ s.withErrors - waiting() }} with problems</app-status-pill
+            >
           }
           <span class="muted">{{ s.fileName ?? 'Sheet' }} · {{ s.total }} rows</span>
           <span class="spacer"></span>
@@ -143,6 +149,30 @@ const TEMPLATE =
             <mat-button-toggle value="problems">Problems</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
+
+        @if (s.newFlatCount) {
+          <section class="new-flats" aria-label="New flats">
+            <mat-icon aria-hidden="true">add_home_work</mat-icon>
+            <div class="new-flats-text">
+              <strong>
+                This sheet names {{ s.newFlatCount }}
+                {{ s.newFlatCount === 1 ? 'flat' : 'flats' }} that
+                {{ s.newFlatCount === 1 ? "doesn't" : "don't" }} exist yet
+              </strong>
+              <ul>
+                @for (w of s.newFlats; track w.wing) {
+                  <li>
+                    Wing {{ w.wing }}{{ w.wingExists ? '' : ' (new wing)' }}:
+                    {{ flatList(w.flats) }}
+                  </li>
+                }
+              </ul>
+            </div>
+            <button mat-flat-button type="button" (click)="createFlats()" [disabled]="busy()">
+              Create {{ s.newFlatCount === 1 ? 'this flat' : 'these flats' }}
+            </button>
+          </section>
+        }
 
         <div class="table-scroll">
           <table class="rows">
@@ -159,14 +189,16 @@ const TEMPLATE =
             </thead>
             <tbody>
               @for (r of shown(); track r.id) {
-                <tr [class.problem]="r.error">
+                <tr [class.problem]="r.error && !waitsForFlat(r)" [class.waiting]="waitsForFlat(r)">
                   <td class="num">{{ r.row }}</td>
-                  <td>{{ r.flatLabel ?? flatText(r) }}</td>
+                  <td>{{ r.flatLabel ?? r.newFlat ?? flatText(r) }}</td>
                   <td>{{ r.name ?? '—' }}</td>
                   <td>{{ r.phone ?? r.phoneText ?? '—' }}</td>
                   <td>{{ r.residentType ? typeLabel(r.residentType) : (r.typeText ?? '—') }}</td>
                   <td class="status">
-                    @if (r.error) {
+                    @if (waitsForFlat(r)) {
+                      <span class="muted">New flat: created with the others</span>
+                    } @else if (r.error) {
                       <span class="error-text">{{ r.error }}</span>
                     } @else {
                       Ready
@@ -287,6 +319,28 @@ const TEMPLATE =
     .send {
       margin-top: 12px;
     }
+    .new-flats {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      margin: 8px 0 12px;
+      border-radius: 12px;
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+    .new-flats-text {
+      flex: 1 1 240px;
+    }
+    .new-flats ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font: var(--mat-sys-body-small);
+    }
+    .rows tr.waiting td {
+      color: var(--mat-sys-on-surface-variant);
+    }
   `,
 })
 export class ResidentImporter {
@@ -327,9 +381,14 @@ export class ResidentImporter {
     const rows = this.sheet()?.rows ?? [];
     const show = this.rowFilter();
     if (show === 'ready') return rows.filter((r) => !r.error);
-    if (show === 'problems') return rows.filter((r) => r.error);
+    if (show === 'problems') return rows.filter((r) => r.error && !this.waitsForFlat(r));
     return rows;
   });
+
+  /** Rows whose only problem is a flat the sheet will create. */
+  protected readonly waiting = computed(
+    () => this.sheet()?.rows.filter((r) => this.waitsForFlat(r)).length ?? 0,
+  );
 
   protected readonly typeLabel = residentTypeLabel;
 
@@ -363,6 +422,29 @@ export class ResidentImporter {
   protected reread(): void {
     const file = this.file();
     if (file) this.upload(file, { ...this.columns() });
+  }
+
+  /** The row's only problem is a flat the sheet will create. */
+  protected waitsForFlat(r: ImportRow): boolean {
+    return !!r.newFlat && r.error === `${r.newFlat} doesn't exist yet`;
+  }
+
+  /** "101, 102, 103 … and 37 more": the first few numbers. */
+  protected flatList(flats: string[]): string {
+    const shown = flats.slice(0, 8).join(', ');
+    return flats.length > 8 ? `${shown} … and ${flats.length - 8} more` : shown;
+  }
+
+  protected createFlats(): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.api.createSheetFlats(this.societyId()).subscribe({
+      next: (sheet) => this.staged(sheet),
+      error: (err: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.error.set(errorMessage(err));
+      },
+    });
   }
 
   protected remove(row: ImportRow): void {

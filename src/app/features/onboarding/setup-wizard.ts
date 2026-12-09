@@ -9,26 +9,31 @@ import { catchError, filter, forkJoin, of, switchMap, tap } from 'rxjs';
 
 import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SocietyApi } from '../../core/api/society.api';
-import { OnboardingChecklist, SendResult, Society } from '../../core/models';
+import { OnboardingChecklist, ResidentImport, SendResult, Society } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { confirmDialog } from '../../shared/confirm-dialog';
 import { EmptyState, PageHeader, Section, Skeleton, StatusPill } from '../../shared/ui';
 import { inviteDialog } from '../invitations/invite-dialog';
 import { SocietyProfileForm } from '../societies/society-profile-form';
-import { SocietyRules } from '../societies/society-rules';
+import { CommitteePicker } from './committee-picker';
 import { missingProfileText, setupProgress } from './onboarding-ui';
+import { PlanPicker, PlanSelection } from './plan-picker';
 import { ResidentImporter } from './resident-importer';
 import { SentInvitations } from './sent-invitations';
 import { StructureGenerator } from './structure-generator';
 
-export type SetupStep = 'profile' | 'structure' | 'residents' | 'committee' | 'live';
+export type SetupStep = 'profile' | 'residents' | 'live';
 
-const STEPS: SetupStep[] = ['profile', 'structure', 'residents', 'committee', 'live'];
+const STEPS: SetupStep[] = ['profile', 'residents', 'live'];
+
+/** Old links (?step=structure, ?step=committee) open the step that now holds them. */
+const OLD_STEPS: Record<string, SetupStep> = { structure: 'residents', committee: 'live' };
 
 /**
- * The setup wizard: profile (required), wings and flats, residents from a sheet, committee and key
- * rules, then go live. Every step but the profile can be skipped and finished later from here, and the
- * page stays useful after go-live (bulk flats, another residents sheet).
+ * The setup wizard, three steps: the society's profile (required); flats and residents from one sheet
+ * (or flats built from floors); then review, pick the committee from the sheet, and go live. Rules keep
+ * their defaults and are changed later in Settings. The page stays useful after go-live (bulk flats,
+ * another residents sheet).
  */
 @Component({
   selector: 'app-setup-wizard',
@@ -42,7 +47,8 @@ const STEPS: SetupStep[] = ['profile', 'structure', 'residents', 'committee', 'l
     Skeleton,
     StatusPill,
     SocietyProfileForm,
-    SocietyRules,
+    CommitteePicker,
+    PlanPicker,
     StructureGenerator,
     ResidentImporter,
     SentInvitations,
@@ -68,6 +74,12 @@ export class SetupWizard {
   protected readonly goingLive = signal(false);
   protected readonly wentLive = signal<SendResult | null | undefined>(undefined);
   protected readonly step = signal<SetupStep>('profile');
+  /** "No sheet? Build from floors" opens the generator inside the flats & residents step. */
+  protected readonly floors = signal(false);
+  /** The open residents sheet, as the review step last loaded it. */
+  protected readonly sheet = signal<ResidentImport | null>(null);
+  /** With billing on: the plan picked to start on at go-live. */
+  protected readonly plan = signal<PlanSelection | null>(null);
 
   protected readonly live = computed(() => this.society()?.status === 'LIVE');
   protected readonly progress = computed(() => {
@@ -87,31 +99,15 @@ export class SetupWizard {
           : `Missing ${missingProfileText(c?.profile.missing ?? [])}`,
       },
       {
-        key: 'structure' as const,
-        label: 'Wings & flats',
-        required: false,
-        done: !!c?.structure.done,
-        detail: c ? `${c.structure.wings} wings · ${c.structure.flats} flats` : '',
-      },
-      {
         key: 'residents' as const,
-        label: 'Residents',
+        label: 'Flats & residents',
         required: false,
         done: !!c?.residents.done,
-        detail: c ? residentsDetail(c) : '',
-      },
-      {
-        key: 'committee' as const,
-        label: 'Committee & rules',
-        required: false,
-        done: !!c?.committee.done,
-        detail: c
-          ? `${c.committee.members} members · ${c.committee.openInvitations} invited · ${c.settings.customized} rules changed`
-          : '',
+        detail: c ? `${c.structure.wings} wings · ${c.structure.flats} flats · ${residentsDetail(c)}` : '',
       },
       {
         key: 'live' as const,
-        label: 'Go live',
+        label: 'Review & go live',
         required: false,
         done: c?.status === 'LIVE',
         detail: c?.status === 'LIVE' ? 'Live' : c?.canGoLive ? 'Ready' : 'Needs the profile',
@@ -119,9 +115,53 @@ export class SetupWizard {
     ];
   });
 
+  /** What going live will do, for the review step. */
+  protected readonly review = computed(() => {
+    const c = this.checklist();
+    if (!c) return [];
+    const sheet = this.sheet();
+    const toFix = sheet?.withErrors ?? 0;
+    return [
+      {
+        key: 'profile' as const,
+        done: c.profile.done,
+        required: true,
+        label: c.profile.done ? 'Society profile complete' : 'Society profile',
+        detail: c.profile.done ? '' : `Missing ${missingProfileText(c.profile.missing)}`,
+      },
+      {
+        key: 'residents' as const,
+        done: c.structure.done,
+        required: false,
+        label: `${c.structure.wings} wings · ${c.structure.flats} flats`,
+        detail: c.structure.done ? '' : 'No flats yet: residents can’t join without one',
+      },
+      {
+        key: 'residents' as const,
+        done: c.residents.done && !toFix,
+        required: false,
+        label: `${c.residents.staged} ${c.residents.staged === 1 ? 'resident' : 'residents'} ready to invite`,
+        detail: toFix
+          ? `${toFix} ${toFix === 1 ? 'row' : 'rows'} to fix: left out until fixed`
+          : c.residents.staged
+            ? ''
+            : 'No residents sheet yet',
+      },
+      {
+        key: 'live' as const,
+        done: c.committee.done,
+        required: false,
+        label: committeeLine(c),
+        detail: c.committee.done ? '' : 'Optional: pick them below, or later',
+      },
+    ];
+  });
+
   constructor() {
-    const asked = this.route.snapshot.queryParamMap.get('step') as SetupStep | null;
+    const param = this.route.snapshot.queryParamMap.get('step');
+    const asked = param ? (OLD_STEPS[param] ?? (param as SetupStep)) : null;
     if (asked && STEPS.includes(asked)) this.step.set(asked);
+    if (param === 'structure') this.floors.set(true);
 
     toObservable(this.id)
       .pipe(
@@ -143,7 +183,7 @@ export class SetupWizard {
         this.society.set(loaded?.society ?? null);
         this.checklist.set(loaded?.checklist ?? null);
         // A society that is live opens on the tools rather than the profile.
-        if (!asked && loaded?.society.status === 'LIVE') this.step.set('structure');
+        if (!asked && loaded?.society.status === 'LIVE') this.step.set('residents');
       });
   }
 
@@ -182,20 +222,26 @@ export class SetupWizard {
   protected goLive(): void {
     const c = this.checklist();
     if (!c?.canGoLive || this.goingLive()) return;
+    const plan = c.billingEnabled ? this.plan() : null;
+    if (c.billingEnabled && !plan) return;
     const staged = c.residents.staged;
+    const committee = c.committee.staged;
     confirmDialog(this.dialog, {
       title: `Make ${c.name} live`,
       message:
         (staged
-          ? `The ${staged} residents in your sheet get their invitations now. `
-          : 'Residents can be invited once it is live. ') + 'This can’t be undone.',
+          ? `The ${staged} residents in your sheet get their invitations now` +
+            (committee ? `, and the ${committee} you picked for the committee get theirs too. ` : '. ')
+          : 'Residents can be invited once it is live. ') +
+        (plan ? `It starts on ${plan.label}. ` : '') +
+        'This can’t be undone.',
       confirmText: 'Go live',
     })
       .pipe(
         filter(Boolean),
         switchMap(() => {
           this.goingLive.set(true);
-          return this.api.goLive(this.id());
+          return this.api.goLive(this.id(), plan ?? undefined);
         }),
       )
       .subscribe({
@@ -212,6 +258,14 @@ export class SetupWizard {
         error: () => this.goingLive.set(false),
       });
   }
+}
+
+function committeeLine(c: OnboardingChecklist): string {
+  const { members, openInvitations, staged } = c.committee;
+  const parts = [`Committee: ${members} ${members === 1 ? 'member' : 'members'}`];
+  if (openInvitations) parts.push(`${openInvitations} invited`);
+  if (staged) parts.push(`${staged} picked from the sheet`);
+  return parts.join(' · ');
 }
 
 function residentsDetail(c: OnboardingChecklist): string {

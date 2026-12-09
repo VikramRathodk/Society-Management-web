@@ -21,6 +21,8 @@ export interface OnboardingChecklist {
   stepsDone: number;
   stepsTotal: number;
   canGoLive: boolean;
+  /** Societies are billed: going live starts a plan, chosen in the wizard. */
+  billingEnabled: boolean;
 }
 
 // ---- Platform-led: society + secretary invitation ----
@@ -126,6 +128,21 @@ export interface ImportRow {
   /** Why it can't be sent; null when it's ready. */
   error: string | null;
   invitationId: number | null;
+  /** "A-101" when the row names a flat that doesn't exist yet and the sheet can create it. */
+  newFlat: string | null;
+  /** Picked for the committee: also invited to this role at go-live. */
+  committeeRole: CommitteeRole | null;
+}
+
+/** Roles a sheet row can be picked for during setup. */
+export type CommitteeRole = 'CHAIRMAN' | 'COMMITTEE';
+
+/** Flats a sheet names that don't exist yet, in one wing. */
+export interface NewFlatsInWing {
+  wing: string;
+  /** The wing is there already; only its flats are new. */
+  wingExists: boolean;
+  flats: string[];
 }
 
 export interface ResidentImport {
@@ -140,6 +157,9 @@ export interface ResidentImport {
   withErrors: number;
   sent: number;
   rows: ImportRow[];
+  /** What "Create these flats" would make. */
+  newFlats: NewFlatsInWing[];
+  newFlatCount: number;
 }
 
 /** 1-based columns. */
@@ -166,6 +186,8 @@ export interface SentInvitation {
   invitationId: number;
   token: string;
   inviteUrl: string;
+  /** "Resident", or the committee role ("Chairman") of a row's second invitation. */
+  role: string;
 }
 
 export interface SendResult {

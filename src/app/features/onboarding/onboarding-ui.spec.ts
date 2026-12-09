@@ -18,6 +18,7 @@ const sent = (row: number, flatLabel: string, name: string): SentInvitation => (
   invitationId: row,
   token: 't' + row,
   inviteUrl: 'http://app/invite/t' + row,
+  role: 'Resident',
 });
 
 describe('onboarding-ui', () => {
@@ -50,14 +51,18 @@ describe('onboarding-ui', () => {
     );
   });
 
-  it('counts the four setup steps', () => {
+  it('counts the three setup steps: flats & residents need both', () => {
     const c = {
       profile: { done: true },
       structure: { done: true },
       residents: { done: false },
-      committee: { done: false },
+      committee: { done: true },
     } as OnboardingChecklist;
-    expect(setupProgress(c)).toEqual({ done: 2, total: 4 });
+    expect(setupProgress(c)).toEqual({ done: 2, total: 3 });
+    expect(setupProgress({ ...c, residents: { done: true } } as OnboardingChecklist)).toEqual({
+      done: 3,
+      total: 3,
+    });
   });
 
   it('writes the links CSV by flat, quoting where needed and defusing formulas', () => {
@@ -67,10 +72,10 @@ describe('onboarding-ui', () => {
       sent(4, 'A-101', '=cmd'),
     ]);
     expect(csv.split('\r\n')).toEqual([
-      'Flat,Name,Phone,Link',
-      "A-101,'=cmd,9876543204,http://app/invite/t4",
-      'A-102,"Rao, Jr.",9876543202,http://app/invite/t2',
-      'B-101,Kiran,9876543203,http://app/invite/t3',
+      'Flat,Name,Phone,Invited as,Link',
+      "A-101,'=cmd,9876543204,Resident,http://app/invite/t4",
+      'A-102,"Rao, Jr.",9876543202,Resident,http://app/invite/t2',
+      'B-101,Kiran,9876543203,Resident,http://app/invite/t3',
       '',
     ]);
   });

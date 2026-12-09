@@ -45,7 +45,10 @@ import { downloadLinksCsv, qrCardsHtml, sortedByFlat } from './onboarding-ui';
           @for (s of sent(); track s.invitationId) {
             <li>
               <span class="flat">{{ s.flatLabel }}</span>
-              <span>{{ s.name }} · {{ s.phone }}</span>
+              <span
+                >{{ s.name }} · {{ s.phone
+                }}{{ s.role && s.role !== 'Resident' ? ' · ' + s.role : '' }}</span
+              >
               <a [href]="s.inviteUrl" target="_blank" rel="noopener" class="link">{{
                 s.inviteUrl
               }}</a>

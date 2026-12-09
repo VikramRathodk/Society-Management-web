@@ -21,9 +21,12 @@ export function missingProfileText(missing: string[]): string {
   return missing.map((m) => PROFILE_FIELDS[m] ?? m).join(', ');
 }
 
-/** The four steps that count towards "n of 4 done" in the banner (go live is the fifth). */
+/**
+ * What counts towards "n of 3 steps done" in the banner: the profile, flats & residents, and the
+ * committee (picked on the review step, where going live is the last action).
+ */
 export function setupProgress(c: OnboardingChecklist): { done: number; total: number } {
-  const steps = [c.profile.done, c.structure.done, c.residents.done, c.committee.done];
+  const steps = [c.profile.done, c.structure.done && c.residents.done, c.committee.done];
   return { done: steps.filter(Boolean).length, total: steps.length };
 }
 
@@ -66,15 +69,18 @@ export function listOf(text: string): string[] {
 
 const BOM = String.fromCharCode(0xfeff);
 
-/** For a WhatsApp broadcast or mail merge. Cells a spreadsheet would run as a formula are quoted. */
+/**
+ * For a WhatsApp broadcast or mail merge. Someone picked for the committee has two rows: their flat's
+ * link and the committee one. Cells a spreadsheet would run as a formula are quoted.
+ */
 export function linksCsv(sent: SentInvitation[]): string {
   const cell = (v: string) => {
     const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
     return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
   };
   const rows = [
-    ['Flat', 'Name', 'Phone', 'Link'],
-    ...sortedByFlat(sent).map((s) => [s.flatLabel, s.name, s.phone, s.inviteUrl]),
+    ['Flat', 'Name', 'Phone', 'Invited as', 'Link'],
+    ...sortedByFlat(sent).map((s) => [s.flatLabel, s.name, s.phone, s.role, s.inviteUrl]),
   ];
   return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }

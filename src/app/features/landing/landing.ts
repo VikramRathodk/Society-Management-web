@@ -1,5 +1,5 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,37 +7,47 @@ import { MatMenuModule } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
-import { ThemeStore } from '../../core/theme';
 import { ModuleApi } from '../../core/api/module.api';
 import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { AppModule, Plan, PlanQuote, PlanRecommendation } from '../../core/models';
-import { Avatar, Logo, StatusPill, motionAllowed } from '../../shared/ui';
-import { LandingRoles } from './landing-roles';
-import { LandingVideo } from './landing-video';
-import { countPrices, startLandingMotion } from './landing-motion';
+import { Logo, motionAllowed } from '../../shared/ui';
 
 /**
- * Sales details. Sections that need them stay hidden until they're filled in, so the page never
- * shows a dead contact link. Prices come from the plans the platform offers (Billing → Plans).
+ * Sales and business details. Anything that needs a real fact stays hidden until it is filled in, so the
+ * page never shows a dead link or a made-up claim. Prices come from the plans the platform offers.
  */
 export const LANDING = {
-  /** e.g. 'hello@yourdomain.in' — the demo request and the footer's contact. */
+  /** e.g. 'hello@yourdomain.in': the footer's contact. */
   contactEmail: 'rathodvikramk382@gmail.com' as string | null,
-  /** e.g. '+91 98xxx xxxxx' — call and WhatsApp links (an Indian mobile number). */
+  /** e.g. '+91 98xxx xxxxx': call and WhatsApp links (an Indian mobile number). */
   contactPhone: '+91 99211 20829' as string | null,
-  /**
-   * Real screenshots of the app (sample data only, no real residents). Put the files in
-   * public/landing/screens/ and list them here, e.g.
-   * { src: 'landing/screens/dues.png', alt: 'Dues list with paid and pending flats', caption: 'Dues at a glance' }.
-   * The "See it in action" section stays hidden while this is empty.
-   */
-  screenshots: [] as { src: string; alt: string; caption: string }[],
-  /** e.g. 'Pune, Maharashtra' — shown in the footer as "Built in …" (local trust). Hidden while empty. */
-  builtIn: null as string | null,
   /** Links in the footer's Legal column; each one shows once it is filled in. */
   privacyUrl: '/privacy' as string | null,
   termsUrl: '/terms' as string | null,
+  /**
+   * Who runs the business, for the footer's last line: the registered name (else "Sahvasa"), the city or
+   * address, and the GSTIN once there is one. Each part shows only when filled in.
+   */
+  business: {
+    legalName: null as string | null,
+    address: 'Maharashtra' as string | null,
+    gstin: null as string | null,
+  },
+  /**
+   * "Who builds Sahvasa": a real person and a few lines in their own words. The section stays hidden until
+   * a name and a note are filled in. photo: a file in public/landing/, e.g. 'landing/founder.jpg'.
+   */
+  about: {
+    name: 'Vikram Rathod' as string | null,
+    role: 'Founder' as string | null,
+    note: [
+      'I build Sahvasa so that a housing society’s committee can run maintenance, the gate and the accounts from one place, instead of notebooks, spreadsheets and WhatsApp groups.',
+      'It’s built in Maharashtra, for the way societies here work: monthly maintenance with sinking and repair funds, a visitor register at the gate, AGMs with quorum and voting, and books an auditor can check.',
+      'If you’re on a committee and want to try it, message me on WhatsApp or email. I’ll help you set it up.',
+    ] as string[],
+    photo: null as string | null,
+  },
   /**
    * Real social proof only, never made up. The section stays hidden until a quote or a figure is
    * filled in, e.g. quote: '…', name: 'R. Sharma', role: 'Secretary, Green Acres CHS, Pune',
@@ -50,6 +60,12 @@ export const LANDING = {
     figures: [] as { value: string; label: string }[],
   },
 };
+
+/**
+ * Screenshots of the real app (public/landing/screens/), taken from a made-up demo society: Green Valley CHS,
+ * 56 flats, fictional names and numbers.
+ */
+const SHOT = (file: string, alt: string) => ({ src: `landing/screens/${file}`, alt });
 
 /** One pricing card. */
 export interface PricingCard {
@@ -235,657 +251,18 @@ export function cardQuote(q: PlanQuote, cycle: PricingCycle): CardQuote {
 }
 
 /**
- * Runs `tick` every `ms` once the page has rendered, unless motion is reduced or the tab is hidden;
- * stops on destroy. Call from a constructor or field initializer (it injects).
- */
-function liveTicker(ms: number, tick: () => void): void {
-  const destroyRef = inject(DestroyRef);
-  afterNextRender(() => {
-    if (!motionAllowed()) return;
-    const id = setInterval(() => {
-      if (document.visibilityState === 'visible') tick();
-    }, ms);
-    destroyRef.onDestroy(() => clearInterval(id));
-  });
-}
-
-interface GateRow {
-  id: number;
-  name: string;
-  meta: string;
-  status: 'Waiting' | 'Approved' | 'Inside';
-  tone: 'warning' | 'success' | 'primary';
-}
-
-interface WhyRow {
-  id: 'dues' | 'books' | 'gate' | 'vote';
-  kicker: string;
-  title: string;
-  text: string;
-  points: string[];
-}
-
-/**
- * "Why Sahvasa": maintenance first (the feature committees buy it for), then the books, the gate and meetings, each next to a live miniature of the real screen
- * (sample data, hidden from assistive tech). Rows alternate sides on wide screens.
- */
-@Component({
-  selector: 'app-landing-why',
-  imports: [MatIconModule, Avatar, StatusPill],
-  template: `
-    @for (r of rows; track r.id; let i = $index) {
-      <article class="row" [class.flip]="i % 2 === 1">
-        <div class="text">
-          <p class="kicker">{{ r.kicker }}</p>
-          <h3>{{ r.title }}</h3>
-          <p class="body">{{ r.text }}</p>
-          <ul>
-            @for (point of r.points; track point) {
-              <li><mat-icon aria-hidden="true">check_circle</mat-icon>{{ point }}</li>
-            }
-          </ul>
-        </div>
-
-        <div class="stage" aria-hidden="true">
-          @switch (r.id) {
-            @case ('dues') {
-              <div class="card">
-                <div class="card-head">
-                  <span>November maintenance · Wing A</span>
-                  <app-status-pill tone="primary">Issued</app-status-pill>
-                </div>
-                <div class="collected">
-                  <span><strong>31 of 36</strong> flats paid</span>
-                  <span class="meter"><span style="width: 86%"></span></span>
-                </div>
-                @for (d of dues; track d.flat) {
-                  <div class="gate-row">
-                    <span class="flat">{{ d.flat }}</span>
-                    <span class="who"
-                      ><strong>{{ d.amount }}</strong
-                      ><small>{{ d.note }}</small></span
-                    >
-                    <app-status-pill [tone]="d.tone">{{ d.status }}</app-status-pill>
-                  </div>
-                }
-                <div class="card-foot"><mat-icon>notifications_active</mat-icon>Reminder sent to 5 flats with dues</div>
-              </div>
-            }
-            @case ('books') {
-              <div class="card">
-                <div class="card-head">
-                  <span>Bank reconciliation · November</span>
-                  <app-status-pill tone="success">Matched</app-status-pill>
-                </div>
-                <div class="match">
-                  <span class="side"><small>Bank</small>NEFT · 18 Nov<strong>₹12,000</strong></span>
-                  <span class="link"><mat-icon>link</mat-icon></span>
-                  <span class="side"><small>Books</small>Lift maintenance<strong>₹12,000</strong></span>
-                </div>
-                <ol class="trail">
-                  @for (t of trail; track t.text) {
-                    <li>
-                      <mat-icon>{{ t.icon }}</mat-icon>
-                      <span
-                        ><strong>{{ t.who }}</strong> {{ t.text }}</span
-                      >
-                      <small>{{ t.at }}</small>
-                    </li>
-                  }
-                </ol>
-                <div class="card-foot"><mat-icon>lock</mat-icon>Books locked up to 30 Nov</div>
-              </div>
-            }
-            @case ('gate') {
-              <div class="card">
-                <div class="card-head">
-                  <span class="live"><span class="live-dot"></span>Live gate board</span>
-                  <span>{{ insideCount() }} inside</span>
-                </div>
-                @for (v of gateRows(); track v.id) {
-                  <div class="gate-row enter">
-                    <app-avatar [name]="v.name" [size]="32" />
-                    <span class="who"
-                      ><strong>{{ v.name }}</strong
-                      ><small>{{ v.meta }}</small></span
-                    >
-                    <app-status-pill [tone]="v.tone">{{ v.status }}</app-status-pill>
-                  </div>
-                }
-              </div>
-            }
-            @case ('vote') {
-              <div class="card">
-                <div class="card-head">
-                  <span>Resolution 4 · AGM 2026</span>
-                  <app-status-pill tone="primary">Voting open</app-status-pill>
-                </div>
-                <p class="motion">Repaint the building exterior, ₹18.5 lakh from the sinking fund</p>
-                @for (o of ballot; track o.label) {
-                  <div class="bar">
-                    <span class="label">{{ o.label }}</span>
-                    <span class="track"><span class="fill" [class]="o.tone" [style.width.%]="o.pct"></span></span>
-                    <strong>{{ o.pct }}%</strong>
-                  </div>
-                }
-                <div class="card-foot"><mat-icon>how_to_vote</mat-icon>Secret ballot · 81 of 96 flats voted</div>
-              </div>
-            }
-          }
-        </div>
-      </article>
-    }
-  `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      gap: 72px;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-      align-items: center;
-      gap: 56px;
-
-      &.flip .text {
-        order: 2;
-      }
-    }
-
-    .num {
-      display: block;
-      margin-bottom: 4px;
-      // Brand teal, not amber: amber is kept for the main button.
-      color: var(--app-highlight);
-      font-family: var(--app-font-display);
-      font-size: 2.5rem;
-      font-weight: 600;
-      line-height: 1;
-    }
-
-    .kicker {
-      margin: 0 0 6px;
-      color: var(--mat-sys-primary);
-      font: var(--mat-sys-label-large);
-    }
-
-    h3 {
-      margin: 0 0 12px;
-      color: var(--app-heading);
-      font-family: var(--app-font-display);
-      font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-      text-wrap: balance;
-    }
-
-    .body {
-      margin: 0 0 18px;
-      max-width: 52ch;
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-large);
-      line-height: 1.6;
-    }
-
-    ul {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    li {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font: var(--mat-sys-body-large);
-
-      mat-icon {
-        flex: none;
-        color: var(--app-success);
-      }
-    }
-
-    // The miniature sits on a soft teal stage, like a product shot.
-    .stage {
-      display: grid;
-      place-items: center;
-      padding: clamp(20px, 4vw, 44px);
-      border-radius: 28px;
-      background:
-        radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--app-accent) 22%, transparent), transparent 70%),
-        radial-gradient(80% 100% at 0% 100%, color-mix(in srgb, var(--mat-sys-primary) 26%, transparent), transparent 70%),
-        var(--mat-sys-surface-container);
-    }
-
-    .card {
-      width: min(100%, 440px);
-      overflow: hidden;
-      border: 1px solid var(--app-card-border);
-      border-radius: 18px;
-      background: var(--mat-sys-surface-container-lowest);
-      box-shadow: 0 24px 48px -24px rgb(10 22 40 / 0.35);
-    }
-
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--mat-sys-surface-container-high);
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-label-large);
-    }
-
-    .card-foot {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 16px;
-      border-top: 1px solid var(--mat-sys-surface-container-high);
-      background: var(--mat-sys-surface-container-low);
-      color: var(--app-heading);
-      font: var(--mat-sys-label-large);
-
-      mat-icon {
-        width: 18px;
-        height: 18px;
-        font-size: 18px;
-      }
-    }
-
-    // Books
-    .match {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-      padding: 14px 16px;
-    }
-
-    .side {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      min-width: 0;
-      font: var(--mat-sys-body-small);
-
-      small {
-        color: var(--mat-sys-on-surface-variant);
-        font: var(--mat-sys-label-small);
-      }
-
-      strong {
-        font: var(--mat-sys-title-medium);
-        font-variant-numeric: tabular-nums;
-      }
-    }
-
-    .link {
-      color: var(--app-success);
-    }
-
-    .trail {
-      margin: 0;
-      padding: 0 16px 8px;
-      list-style: none;
-
-      li {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 0;
-        font: var(--mat-sys-body-medium);
-
-        & + li {
-          border-top: 1px dashed var(--mat-sys-outline-variant);
-        }
-
-        mat-icon {
-          width: 18px;
-          height: 18px;
-          font-size: 18px;
-          color: var(--mat-sys-primary);
-        }
-
-        small {
-          color: var(--mat-sys-on-surface-variant);
-          font: var(--mat-sys-label-small);
-          white-space: nowrap;
-        }
-      }
-    }
-
-    // Gate
-    .live {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--app-heading);
-    }
-
-    .live-dot {
-      position: relative;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--app-success);
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -4px;
-        border-radius: 50%;
-        background: var(--app-success);
-        opacity: 0.45;
-        animation: ping 1.6s ease-out infinite;
-      }
-    }
-
-    // The maintenance miniature: collected so far, then one row per flat.
-    .collected {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 16px 14px;
-      border-bottom: 1px solid var(--mat-sys-surface-container-high);
-      font: var(--mat-sys-body-medium);
-
-      strong {
-        color: var(--app-heading);
-      }
-    }
-
-    .meter {
-      display: block;
-      height: 8px;
-      overflow: hidden;
-      border-radius: 4px;
-      background: var(--mat-sys-surface-container-high);
-
-      span {
-        display: block;
-        height: 100%;
-        border-radius: 4px;
-        background: var(--mat-sys-primary);
-      }
-    }
-
-    .flat {
-      flex: none;
-      min-width: 52px;
-      color: var(--app-heading);
-      font: var(--mat-sys-title-small);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .gate-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 16px;
-
-      & + .gate-row {
-        border-top: 1px solid var(--mat-sys-surface-container-high);
-      }
-    }
-
-    .who {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-width: 0;
-      font: var(--mat-sys-body-medium);
-
-      small {
-        color: var(--mat-sys-on-surface-variant);
-        font: var(--mat-sys-body-small);
-      }
-    }
-
-    .enter {
-      animation: row-in 500ms var(--app-ease-out) both;
-    }
-
-    @keyframes row-in {
-      from {
-        opacity: 0;
-        transform: translateY(-10px);
-      }
-    }
-
-    @keyframes ping {
-      to {
-        opacity: 0;
-        transform: scale(2.2);
-      }
-    }
-
-    // Vote
-    .motion {
-      margin: 0;
-      padding: 14px 16px 6px;
-      font: var(--mat-sys-title-small);
-    }
-
-    .bar {
-      display: grid;
-      grid-template-columns: 64px 1fr 40px;
-      align-items: center;
-      gap: 10px;
-      padding: 7px 16px;
-      font: var(--mat-sys-body-medium);
-      font-variant-numeric: tabular-nums;
-
-      strong {
-        text-align: right;
-      }
-    }
-
-    .track {
-      height: 10px;
-      overflow: hidden;
-      border-radius: 999px;
-      background: var(--mat-sys-surface-container-high);
-    }
-
-    .fill {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-
-      &.for {
-        background: var(--app-success);
-      }
-
-      &.against {
-        background: var(--app-warning);
-      }
-
-      &.abstain {
-        background: var(--mat-sys-outline);
-      }
-    }
-
-    .bar:last-of-type {
-      padding-bottom: 14px;
-    }
-
-    @media (max-width: 959.98px) {
-      :host {
-        gap: 56px;
-      }
-
-      .row {
-        grid-template-columns: 1fr;
-        gap: 28px;
-
-        &.flip .text {
-          order: 0;
-        }
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .enter,
-      .live-dot::after {
-        animation: none;
-      }
-    }
-  `,
-})
-export class LandingWhy {
-  protected readonly rows: WhyRow[] = [
-    {
-      id: 'dues',
-      kicker: 'Maintenance',
-      title: 'Maintenance, billed and collected without the chasing.',
-      text: 'Set your charge heads once. Each month, preview and issue every flat’s bill in one go; late fees, advance credit and parking charges are worked out for you. Residents pay online, or you record cash and cheques, and a receipt goes out either way.',
-      points: [
-        'Every flat’s bill in one go, with a preview before you issue',
-        'Late fees, advance credit and parking charges added for you',
-        'A defaulters list, and reminders sent in one click',
-      ],
-    },
-    {
-      id: 'books',
-      kicker: 'Accounts',
-      title: 'Audit-ready books, all year round.',
-      text: 'Real double-entry accounts, not a spreadsheet. Maintenance posts itself, large expenses need a second person’s approval, and the bank statement is matched line by line, so year-end is a report, not a rescue.',
-      points: [
-        'Maker–checker approval above the limit you set',
-        'Bank reconciliation and lock dates for closed periods',
-        'Trial balance, I&E, R&P and balance sheet, ready for your auditor',
-      ],
-    },
-    {
-      id: 'gate',
-      kicker: 'Gate & security',
-      title: 'A gate without the intercom.',
-      text: 'The guard logs the visitor with a photo; the resident approves on their phone in seconds. Domestic help check in with their own code.',
-      points: [
-        'Approve or turn away visitors from anywhere',
-        'Maids, cooks and drivers verified by the committee',
-      ],
-    },
-    {
-      id: 'vote',
-      kicker: 'Meetings',
-      title: 'AGMs members can vote in from home.',
-      text: 'Send the notice, track RSVPs and quorum, and let every flat vote by secret ballot. The minutes and the resolutions register follow on their own.',
-      points: [
-        'One secret vote per flat',
-        'Quorum and attendance worked out for you',
-        'Minutes approved by someone other than the drafter',
-      ],
-    },
-  ];
-
-  protected readonly trail = [
-    { icon: 'add_circle', who: 'Treasurer', text: 'recorded ₹12,000 for lift maintenance', at: '18 Nov' },
-    { icon: 'task_alt', who: 'Secretary', text: 'approved the entry', at: '18 Nov' },
-    { icon: 'sync_alt', who: 'Treasurer', text: 'matched it to the bank', at: '2 Dec' },
-  ];
-
-  /** Sample dues for the maintenance miniature (made-up flats, hidden from assistive tech). */
-  protected readonly dues = [
-    { flat: 'A-101', amount: '₹3,200', note: 'Paid online by UPI', status: 'Paid', tone: 'success' as const },
-    { flat: 'A-102', amount: '₹3,200', note: 'Cash, receipt issued', status: 'Paid', tone: 'success' as const },
-    { flat: 'A-103', amount: '₹3,450', note: 'Includes ₹250 late fee', status: 'Due', tone: 'warning' as const },
-    { flat: 'A-104', amount: '₹2,700', note: '₹500 advance credit used', status: 'Paid', tone: 'success' as const },
-  ];
-
-  protected readonly ballot = [
-    { label: 'For', pct: 68, tone: 'for' },
-    { label: 'Against', pct: 22, tone: 'against' },
-    { label: 'Abstain', pct: 10, tone: 'abstain' },
-  ];
-
-  /** Visitors who walk up to the gate in turn on the live board. */
-  private readonly arrivals = [
-    { name: 'Sanjay Patil', meta: 'Courier · B-101' },
-    { name: 'Lakshmi Nair', meta: 'Guest · A-603' },
-    { name: 'Imran Shaikh', meta: 'Electrician · C-204' },
-    { name: 'Priya Desai', meta: 'Tutor · B-502' },
-    { name: 'Ravi Kumar', meta: 'Delivery · A-101' },
-    { name: 'Meera Iyer', meta: 'Guest · B-204' },
-  ];
-  private nextId = 4;
-  private nextArrival = 0;
-
-  protected readonly gateRows = signal<GateRow[]>([
-    { id: 3, name: 'Anil Shah', meta: 'Plumber · C-302', status: 'Waiting', tone: 'warning' },
-    { id: 2, name: 'Meera Iyer', meta: 'Guest · B-204', status: 'Approved', tone: 'success' },
-    { id: 1, name: 'Ravi Kumar', meta: 'Delivery · A-101', status: 'Inside', tone: 'primary' },
-    { id: 0, name: 'Farah Khan', meta: 'Cab · A-404', status: 'Inside', tone: 'primary' },
-  ]);
-  protected readonly insideCount = computed(
-    () => 12 + this.gateRows().filter((r) => r.status === 'Inside').length,
-  );
-
-  constructor() {
-    // Every beat the board moves on: waiting → approved → inside, and the next visitor arrives.
-    liveTicker(1800, () => {
-      this.gateRows.update((rows) => {
-        const moved = rows.map((r): GateRow =>
-          r.status === 'Waiting'
-            ? { ...r, status: 'Approved', tone: 'success' }
-            : r.status === 'Approved'
-              ? { ...r, status: 'Inside', tone: 'primary' }
-              : r,
-        );
-        const a = this.arrivals[this.nextArrival++ % this.arrivals.length];
-        const fresh: GateRow = { id: this.nextId++, ...a, status: 'Waiting', tone: 'warning' };
-        return [fresh, ...moved].slice(0, 4);
-      });
-    });
-  }
-}
-
-/**
- * Public home page for signed-out visitors, built to convert: the outcome and one action first, the
- * pain it removes, three differentiators, everything included at a glance, pricing, objections, and the
- * action again (sticky on phones).
+ * Public home page for signed-out visitors: what it is with the real app under it, three things it does
+ * (each next to its real screen), how a society starts, pricing, questions, and the action again. Light,
+ * whatever theme the app was last left in: a sales page reads as a document.
  */
 @Component({
   selector: 'app-landing',
-  imports: [
-    RouterLink,
-    NgTemplateOutlet,
-    MatButtonModule,
-    MatIconModule,
-    MatMenuModule,
-    LandingWhy,
-    LandingVideo,
-    LandingRoles,
-    Logo,
-  ],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, Logo],
   templateUrl: './landing.html',
-  styleUrls: ['./landing.scss', './landing-blocks.scss', './landing-sections.scss'],
+  styleUrls: ['./landing.scss', './landing-sections.scss'],
 })
 export class Landing {
   private readonly document = inject(DOCUMENT);
-
-  /** One-tap light/dark switch in the header. "System" (the default) follows the device; the first tap pins the
-   *  opposite of what is showing, and the choice is shared with the app (ThemeStore). */
-  private readonly theme = inject(ThemeStore);
-  private readonly systemDark = signal(
-    typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches,
-  );
-  protected readonly isDark = computed(() => {
-    const mode = this.theme.mode();
-    return mode === 'system' ? this.systemDark() : mode === 'dark';
-  });
-  protected toggleTheme(): void {
-    this.theme.set(this.isDark() ? 'light' : 'dark');
-  }
 
   /** "Register your society" shows only while self-signup is open. */
   protected readonly registerOpen = toSignal(
@@ -897,7 +274,6 @@ export class Landing {
 
   private readonly subscriptionApi = inject(SubscriptionApi);
 
-  /** The plans on offer; the pricing section and its nav link show once there is one. */
   /** Module names for the cards and the comparison (empty if they can't load: the plans' codes stand in). */
   private readonly catalog = toSignal(
     inject(ModuleApi)
@@ -905,6 +281,7 @@ export class Landing {
       .pipe(catchError(() => of([] as AppModule[]))),
     { initialValue: [] as AppModule[] },
   );
+  /** The plans on offer; the pricing section and its nav link show once there is one. */
   private readonly offered = toSignal(
     this.subscriptionApi.publicPlans().pipe(catchError(() => of([] as Plan[]))),
     { initialValue: [] as Plan[] },
@@ -940,13 +317,15 @@ export class Landing {
     return byPlan;
   });
   /** A plan is recommended for the flats entered, so it (not the featured one) gets the filled button. */
-  protected readonly anyRecommended = computed(() =>
-    [...this.quotes().values()].some((q) => q.recommended),
-  );
+  protected readonly anyRecommended = computed(() => [...this.quotes().values()].some((q) => q.recommended));
 
   protected setFlats(value: string): void {
     const n = Math.floor(Number(value));
     this.flats.set(value.trim() !== '' && Number.isFinite(n) && n >= 1 && n <= 100_000 ? n : null);
+  }
+
+  protected setCycle(next: PricingCycle): void {
+    this.cycle.set(next);
   }
 
   protected readonly config = LANDING;
@@ -961,11 +340,11 @@ export class Landing {
       ? `mailto:${LANDING.contactEmail}?subject=${encodeURIComponent('Demo request')}`
       : null;
 
-  /** A plan that costs nothing is on offer: the page can honestly say "Start free". */
+  /** A plan that costs nothing is on offer: the page can honestly say "Get started free". */
   protected readonly hasFreePlan = computed(() =>
     this.offered().some((p) => p.priceMonthly === 0 && p.priceYearly === 0),
   );
-  /** How many flats the free plan covers, so the pill never over-promises; null when it has no limit. */
+  /** How many flats the free plan covers, so the page never over-promises; null when it has no limit. */
   protected readonly freePlanFlats = computed(() => {
     const free = this.offered().find((p) => p.priceMonthly === 0 && p.priceYearly === 0);
     return free?.maxFlats ?? free?.includedFlats ?? null;
@@ -977,10 +356,25 @@ export class Landing {
    */
   protected readonly cta = computed(() => {
     if (this.registerOpen()) {
-      return { label: this.hasFreePlan() ? 'Start free' : 'Register your society', link: '/register-society', href: null };
+      return { label: this.hasFreePlan() ? 'Get started free' : 'Register your society', link: '/register-society', href: null };
     }
     if (this.demoLink) return { label: 'Request a demo', link: null, href: this.demoLink };
     return { label: 'Log in', link: '/login', href: null };
+  });
+
+  /**
+   * The terms, said right under the main button (as SaaS sign-up buttons do): who it's free for, that no
+   * card is asked for, and how long setup takes. Only what is true: the flat limit comes from the plan.
+   */
+  protected readonly ctaTerms = computed(() => {
+    const parts: string[] = [];
+    if (this.hasFreePlan()) {
+      const flats = this.freePlanFlats();
+      parts.push(flats ? `Free for societies up to ${flats} flats` : 'Free plan');
+      parts.push('No card needed');
+    }
+    parts.push('Set up in minutes');
+    return parts.join(' · ');
   });
 
   /**
@@ -992,38 +386,86 @@ export class Landing {
     : this.demoLink;
   protected readonly talkLabel = LANDING.contactPhone ? 'Talk to us on WhatsApp' : 'Request a demo';
 
-  /** Four things a committee can check for itself; all true of the product today. */
-  protected readonly trustFacts = [
-    { icon: 'account_balance', label: 'Every rupee traceable in the books' },
-    { icon: 'fact_check', label: 'Large expenses need a second approval' },
-    { icon: 'download', label: 'Export your records as CSV anytime' },
+  /** The real app: the hero's dashboard, and one screen per feature below. */
+  protected readonly shots = {
+    hero: SHOT(
+      'dashboard.jpg',
+      'The committee dashboard: December bills, 46 of 56 flats paid, ₹34,000 outstanding, and maintenance collected by month',
+    ),
+    phone: SHOT('bill.jpg', 'A resident’s December bill on a phone, paid by UPI'),
+    caption: 'The committee’s dashboard and a resident’s phone. Screenshots use a sample society.',
+  };
+
+  /** Four plain facts under the hero screenshot; all true of the product today. */
+  protected readonly heroFacts = [
     { icon: 'devices', label: 'Works on any phone or computer' },
+    { icon: 'upload_file', label: 'Set up from your residents sheet' },
+    { icon: 'lock', label: 'Each role sees only what it should' },
+    { icon: 'download', label: 'Export your records anytime' },
   ];
 
-  /** One column per person who uses it, so each reader finds their part at a glance. */
-  /** How a society goes live: what the setup wizard does, in the order it does it. */
-  protected readonly steps = [
+  /** Three things a committee does every month, each next to its real screen. */
+  protected readonly features = [
     {
-      icon: 'app_registration',
-      title: 'Register your society',
-      text: 'Your society’s name, state and city, then your own details. Takes a few minutes.',
+      id: 'dues',
+      kicker: 'Maintenance',
+      icon: 'receipt_long',
+      title: 'Bill every flat and see who has paid',
+      text: 'Set your charges once: maintenance, sinking fund, repair fund. Each month the bills for every flat go out together, with late fees worked out for you. Record cash, cheque and UPI payments, and a receipt goes to the resident.',
+      points: ['Outstanding and overdue dues for each flat', 'Reminders to defaulters in one click', 'Export to Excel for the auditor'],
+      shot: SHOT('dues.jpg', 'Maintenance dues: ₹34,000 outstanding, and each flat with an open bill and its amount'),
+      phone: false,
     },
     {
-      icon: 'login',
-      title: 'You’re in straight away',
-      text: 'Your account is ready the moment you register. Need a hand? We’re a WhatsApp message away.',
+      id: 'gate',
+      kicker: 'Gate and visitors',
+      icon: 'door_front',
+      title: 'A visitor register that’s kept for you',
+      text: 'The guard logs each visitor with the flat and the reason. The resident approves from their phone, and the register shows who is inside and when they left.',
+      points: ['Approve or turn away visitors from anywhere', 'Domestic help check in with their own code', 'Search past visitors by name, flat or phone'],
+      shot: SHOT('visitors.jpg', 'Today’s visitors: deliveries, a plumber and a guest, with who is waiting, inside or gone'),
+      phone: false,
     },
     {
-      icon: 'apartment',
-      title: 'Add wings, flats and residents',
-      text: 'Create all flats from a pattern like A-101 to A-1204, and import residents from a spreadsheet.',
-    },
-    {
-      icon: 'qr_code_2',
-      title: 'Invite everyone',
-      text: 'Residents join by link or QR code. Guards and the committee get their own logins.',
+      id: 'residents',
+      kicker: 'For residents',
+      icon: 'smartphone',
+      title: 'Residents see their own bills on their phone',
+      text: 'Each resident sees what their flat owes, what the charges are made of and the receipts for what they paid. They don’t see anyone else’s dues.',
+      points: ['Bills and receipts for their own flat only', 'Raise a complaint and follow it to closed', 'Notices from the committee in one place'],
+      shot: SHOT('bill.jpg', 'A resident’s December bill on a phone: maintenance, sinking fund and repair fund, paid by UPI'),
+      phone: true,
     },
   ];
+
+  /** The rest, as a plain list under the three. */
+  protected readonly alsoIncluded = [
+    { icon: 'account_balance', title: 'Accounts', text: 'Double-entry books, bank reconciliation, and the trial balance and balance sheet.' },
+    { icon: 'how_to_vote', title: 'Meetings', text: 'AGM notices, attendance and quorum, secret e-voting and minutes.' },
+    { icon: 'campaign', title: 'Notices and complaints', text: 'One notice board, and complaints tracked until they’re closed.' },
+    { icon: 'badge', title: 'Staff', text: 'Domestic help and society staff, with ID and attendance.' },
+    { icon: 'local_parking', title: 'Parking', text: 'Slots, stickers and visitor parking.' },
+    { icon: 'admin_panel_settings', title: 'Roles', text: 'Everyone sees only what their role allows, from the secretary to the guard.' },
+  ];
+
+  /** How a society goes live: the setup wizard's three steps, in its own words. */
+  protected readonly steps = [
+    {
+      title: 'Society profile',
+      text: 'Register with the society’s name, city and your details. Your account is ready straight away.',
+    },
+    {
+      title: 'Flats and residents',
+      text: 'Upload the residents sheet you already keep. Sahvasa creates the wings and flats from it and shows any rows to fix.',
+    },
+    {
+      title: 'Review and go live',
+      text: 'Pick the chairman and committee from the sheet, check the list, and go live. Everyone gets their invitation.',
+    },
+  ];
+
+  /** "Who builds Sahvasa", only once a real name and note are filled in. */
+  protected readonly about = LANDING.about.name && LANDING.about.note.length ? LANDING.about : null;
 
   /** Real social proof only; the section stays hidden until something is filled in. */
   protected readonly proof = LANDING.proof;
@@ -1031,94 +473,14 @@ export class Landing {
 
   /** The header and footer menu, in page order; Pricing only while plans are on offer. */
   protected readonly navLinks = computed(() => [
-    { id: 'who', label: 'Who it’s for' },
-    { id: 'included', label: 'What’s included' },
-    { id: 'start', label: 'How it starts' },
+    { id: 'features', label: 'Features' },
+    { id: 'start', label: 'Getting started' },
     ...(this.plans().length ? [{ id: 'pricing', label: 'Pricing' }] : []),
-    { id: 'faq', label: 'FAQ' },
+    ...(this.about ? [{ id: 'about', label: 'About' }] : []),
+    { id: 'faq', label: 'Questions' },
   ]);
 
-  /** The everyday pain the committee knows, and what replaces it. */
-  /** The old-way/new-way switch: false shows the old way, true Sahvasa's. Reduced motion starts on Sahvasa's
-   *  way, since it never flips on its own. */
-  protected readonly baNew = signal(!motionAllowed());
-  private baTouched = false;
-  protected setBa(value: boolean): void {
-    this.baTouched = true;
-    this.baNew.set(value);
-  }
-
-  protected readonly beforeAfter = [
-    {
-      icon: 'menu_book',
-      before: 'Maintenance kept in notebooks and Excel files',
-      after: 'Every flat’s bills and payments in one place, and the history stays when the committee changes',
-    },
-    {
-      icon: 'chat',
-      before: 'Payment screenshots lost in WhatsApp groups',
-      after: 'Residents pay online and each payment is recorded against their flat automatically',
-    },
-    {
-      icon: 'sync_alt',
-      before: 'Matching the bank statement line by line at month-end',
-      after: 'Import the statement and Sahvasa matches bank lines to the books for you',
-    },
-    {
-      icon: 'notifications_active',
-      before: 'Pending dues nobody follows up',
-      after: 'A defaulters list, and reminders sent from the app in one click',
-    },
-    {
-      icon: 'door_front',
-      before: 'A paper register at the gate nobody reads',
-      after: 'Every visitor logged with a photo, approved from the resident’s phone and searchable later',
-    },
-    {
-      icon: 'how_to_vote',
-      before: 'AGM records on someone’s laptop',
-      after: 'Notices, attendance, secret e-voting and approved minutes, all kept in the app',
-    },
-  ];
-
-  /**
-   * "What's included" as a bento grid: the modules a committee uses most get the big tiles, each with one
-   * line on what it does today. `wide` spans two columns on desktop.
-   */
-  protected readonly bento = [
-    {
-      icon: 'door_front',
-      title: 'Visitor gate',
-      text: 'Guards log visitors with a photo; residents approve or turn them away from their phone.',
-      wide: true,
-    },
-    {
-      icon: 'receipt_long',
-      title: 'Maintenance billing',
-      text: 'Bills for every flat, late fees, receipts and reminders. Residents can pay online.',
-      wide: true,
-    },
-    {
-      icon: 'account_balance',
-      title: 'Accounts & bank reconciliation',
-      text: 'Double-entry books with approvals, trial balance and balance sheet, and bank lines matched.',
-      wide: true,
-    },
-    { icon: 'how_to_vote', title: 'Meetings & e-voting', text: 'Notice, quorum, secret ballot and minutes.' },
-    { icon: 'campaign', title: 'Notices & complaints', text: 'One notice board; complaints tracked to closed.' },
-    { icon: 'cleaning_services', title: 'Staff & domestic help', text: 'ID cards, code check-in and attendance.' },
-    { icon: 'local_parking', title: 'Parking', text: 'Slots, stickers, visitor parking and fines.' },
-    {
-      icon: 'admin_panel_settings',
-      title: 'Roles & permissions',
-      text: 'Everyone sees only what their role allows, from the secretary to the guard.',
-      wide: true,
-    },
-  ];
-  /** The rest, named under the grid. */
-  protected readonly alsoIncluded = 'Also included: rules and policies, reports and graphs, guided setup and invitations.';
-
-  /** The objections a committee raises before signing up. */
+  /** The questions a committee asks before signing up. */
   protected readonly faqs = computed(() => {
     const freeFlats = this.freePlanFlats();
     return [
@@ -1146,7 +508,7 @@ export class Landing {
       },
       {
         q: 'We keep everything in Excel today. How hard is it to move?',
-        a: 'Not hard. Create your flats from a pattern like A-101 to A-1204, import residents from your spreadsheet, and add opening balances so nothing starts from zero.',
+        a: 'Not hard. Upload your residents sheet and Sahvasa creates the flats from it, then add opening balances so nothing starts from zero.',
       },
       {
         q: 'We’re halfway through the financial year. Can we still start?',
@@ -1182,25 +544,20 @@ export class Landing {
   protected readonly heroCtaVisible = signal(true);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly injector = inject(Injector);
-  private stopPriceCount: (() => void) | null = null;
-
-  /** Monthly ↔ yearly. With motion allowed, each price counts from its old amount to its new one. */
-  protected setCycle(next: PricingCycle): void {
-    if (next === this.cycle()) return;
-    const amounts = (c: PricingCycle) =>
-      new Map(this.offered().map((p) => [p.id, c === 'YEARLY' ? p.priceYearly : p.priceMonthly]));
-    const from = amounts(this.cycle());
-    this.cycle.set(next);
-    if (!motionAllowed()) return;
-    this.stopPriceCount?.();
-    afterNextRender(() => (this.stopPriceCount = countPrices(this.host, from, amounts(next), rupees)), {
-      injector: this.injector,
-    });
-  }
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+
+    // Light while this page is open, whatever the app's theme; the app's own choice comes back on leaving.
+    const root = this.document.documentElement;
+    const wasDark = root.classList.contains('theme-dark');
+    const wasLight = root.classList.contains('theme-light');
+    root.classList.remove('theme-dark');
+    root.classList.add('theme-light');
+    destroyRef.onDestroy(() => {
+      root.classList.toggle('theme-dark', wasDark);
+      root.classList.toggle('theme-light', wasLight);
+    });
 
     // The FAQ as structured data in <head> while this page is open (search engines run the page's script).
     const faqData = this.document.createElement('script');
@@ -1211,17 +568,6 @@ export class Landing {
     destroyRef.onDestroy(() => faqData.remove());
 
     afterNextRender(() => {
-      // The page's motion (landing-motion.ts): nothing moves when the device asks for reduced motion.
-      if (motionAllowed()) {
-        const stopMotion = startLandingMotion(this.host, () => {
-          if (!this.baTouched) this.baNew.set(true);
-        });
-        destroyRef.onDestroy(() => {
-          stopMotion();
-          this.stopPriceCount?.();
-        });
-      }
-
       const view = this.document.defaultView;
       if (!view || !('IntersectionObserver' in view)) return;
 
@@ -1240,7 +586,23 @@ export class Landing {
         if (el) spy.observe(el);
       });
 
-      const heroCta = this.document.querySelector('.hero .hero-ctas');
+      // The feature rows rise into place as they come into view, once each; never with reduced motion.
+      if (motionAllowed()) {
+        this.host.classList.add('reveal-ready');
+        const reveal = new IntersectionObserver(
+          (entries) =>
+            entries.forEach((e) => {
+              if (!e.isIntersecting) return;
+              e.target.classList.add('in');
+              reveal.unobserve(e.target);
+            }),
+          { rootMargin: '0px 0px -10% 0px' },
+        );
+        this.host.querySelectorAll('.feature').forEach((el) => reveal.observe(el));
+        destroyRef.onDestroy(() => reveal.disconnect());
+      }
+
+      const heroCta = this.host.querySelector('.hero .hero-ctas');
       const bar = new IntersectionObserver(([e]) => this.heroCtaVisible.set(e.isIntersecting));
       if (heroCta) bar.observe(heroCta);
 
@@ -1266,27 +628,25 @@ export class Landing {
 
   /** Sections the header menu links to, in page order (pricing only when shown). */
   private get sectionIds(): string[] {
-    return this.navLinks().map((l) => l.id).sort(
-      (a, b) =>
-        (this.document.getElementById(a)?.offsetTop ?? 0) - (this.document.getElementById(b)?.offsetTop ?? 0),
-    );
+    return this.navLinks()
+      .map((l) => l.id)
+      .sort(
+        (a, b) =>
+          (this.document.getElementById(a)?.offsetTop ?? 0) - (this.document.getElementById(b)?.offsetTop ?? 0),
+      );
   }
-
-  /** Footer facts: only what the product does today. */
-  protected readonly footerFacts = [
-    { icon: 'verified_user', label: 'Role-based access' },
-    { icon: 'fact_check', label: 'Maker–checker approvals' },
-    { icon: 'history', label: 'Complete audit trail' },
-    { icon: 'receipt', label: 'GST invoices' },
-  ];
 
   /** The contact number as a tel: link (spaces dropped). */
   protected readonly phoneLink = LANDING.contactPhone ? 'tel:' + LANDING.contactPhone.replace(/\s+/g, '') : null;
 
-  /** Back to top: scroll up and move keyboard focus to the start of the page. */
-  protected toTop(): void {
-    this.document.defaultView?.scrollTo({ top: 0, behavior: 'smooth' });
-    this.document.getElementById('main')?.focus({ preventScroll: true });
+  /** "Vikram Rathod" → "VR", for the founder card when there's no photo. */
+  protected initials(name: string | null): string {
+    return (name ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('');
   }
 
   /** Skip link: move keyboard focus to the page content, past the header. */

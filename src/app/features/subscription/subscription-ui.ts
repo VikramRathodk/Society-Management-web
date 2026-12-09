@@ -179,6 +179,8 @@ export class RazorpayCheckout {
     }
     const user = this.auth.user();
     return new Promise<PayOutcome>((resolve) => {
+      // A failed attempt leaves Checkout open to try again: remember why, and finish only on success or close.
+      let lastFailure: string | null = null;
       const checkout = new Razorpay({
         key: order.keyId,
         amount: order.amount,
@@ -202,11 +204,14 @@ export class RazorpayCheckout {
               error: (err: HttpErrorResponse) => resolve({ kind: 'failed', message: errorMessage(err) }),
             });
         },
-        modal: { ondismiss: () => resolve({ kind: 'dismissed' }) },
+        modal: {
+          ondismiss: () =>
+            resolve(lastFailure ? { kind: 'failed', message: lastFailure } : { kind: 'dismissed' }),
+        },
       });
-      checkout.on('payment.failed', (response) =>
-        resolve({ kind: 'failed', message: response.error?.description ?? 'The payment failed' }),
-      );
+      checkout.on('payment.failed', (response) => {
+        lastFailure = response.error?.description ?? 'The payment failed';
+      });
       checkout.open();
     });
   }

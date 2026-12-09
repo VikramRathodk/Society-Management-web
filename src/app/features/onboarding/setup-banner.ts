@@ -13,7 +13,7 @@ import { setupProgress } from './onboarding-ui';
 
 /**
  * On every page while the selected society is being set up, for whoever runs the setup:
- * "Your society is being set up — 2 of 4 steps done · Continue". Hidden on the setup page itself.
+ * "Your society is being set up — 2 of 3 steps done · Continue". Hidden on the setup page itself.
  */
 @Component({
   selector: 'app-setup-banner',

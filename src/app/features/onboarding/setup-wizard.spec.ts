@@ -44,6 +44,7 @@ function checklist(over: Partial<OnboardingChecklist> = {}): OnboardingChecklist
     stepsDone: 2,
     stepsTotal: 5,
     canGoLive: false,
+    billingEnabled: false,
     ...over,
   };
 }
@@ -90,26 +91,53 @@ describe('SetupWizard', () => {
     await fixture.whenStable();
   }
 
-  it('lists the steps with what is done and opens on the profile', async () => {
+  /** Opens the review step and answers the committee picker's sheet request. */
+  async function openReview(): Promise<void> {
+    el().querySelectorAll<HTMLButtonElement>('.step')[2].click();
+    await fixture.whenStable();
+    http.expectOne('/api/societies/7/resident-imports/current').flush(null);
+    await fixture.whenStable();
+  }
+
+  it('lists the three steps with what is done and opens on the profile', async () => {
     await load();
-    expect(steps()).toEqual([
-      'Society profile Required',
-      'Wings & flats',
-      'Residents',
-      'Committee & rules',
-      'Go live',
-    ]);
+    expect(steps()).toEqual(['Society profile Required', 'Flats & residents', 'Review & go live']);
     expect(el().querySelector('.step.active .label')?.textContent).toContain('Society profile');
-    expect(el().querySelectorAll('.step.done').length).toBe(2);
+    expect(el().querySelectorAll('.step.done').length).toBe(1);
     expect(el().textContent).toContain('Missing address, state, PIN code');
-    expect(el().textContent).toContain('3 in the sheet');
+    expect(el().textContent).toContain('2 wings · 48 flats · 0 residents · 3 in the sheet');
     expect(el().querySelector('app-society-profile-form')).not.toBeNull();
+  });
+
+  it('offers to build the flats from floors in the flats & residents step', async () => {
+    await load();
+    el().querySelectorAll<HTMLButtonElement>('.step')[1].click();
+    await fixture.whenStable();
+    expect(el().querySelector('app-resident-importer')).not.toBeNull();
+    expect(el().querySelector('app-structure-generator')).toBeNull();
+    [...el().querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Build the flats from floors'))!
+      .click();
+    await fixture.whenStable();
+    expect(el().querySelector('app-structure-generator')).not.toBeNull();
+  });
+
+  it('reviews what going live does, with the committee and no rules step', async () => {
+    await load(checklist({ committee: { done: true, members: 1, openInvitations: 0, staged: 2 } }));
+    await openReview();
+    const text = el().textContent ?? '';
+    expect(text).toContain('2 wings · 48 flats');
+    expect(text).toContain('3 residents ready to invite');
+    expect(text).toContain('Committee: 1 member · 2 picked from the sheet');
+    expect(text).toContain('Upload your residents sheet in the previous step');
+    expect(text).toContain('Invite someone not in the sheet');
+    expect(text).toContain('Society settings');
+    expect(el().querySelector('app-society-rules')).toBeNull();
   });
 
   it('keeps go live disabled until the profile is complete', async () => {
     await load();
-    el().querySelectorAll<HTMLButtonElement>('.step')[4].click();
-    await fixture.whenStable();
+    await openReview();
     const button = [...el().querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent?.includes('Go live') && !b.classList.contains('step'),
     );
@@ -117,10 +145,64 @@ describe('SetupWizard', () => {
     expect(el().textContent).toContain('(required)');
   });
 
-  it('goes live after confirming and hands out the sheet links', async () => {
-    await load(checklist({ canGoLive: true, profile: { done: true, missing: [] } }));
-    el().querySelectorAll<HTMLButtonElement>('.step')[4].click();
+  it('with billing on, asks for the plan, priced for the flats, and goes live on the one picked', async () => {
+    await load(checklist({ canGoLive: true, billingEnabled: true, profile: { done: true, missing: [] } }));
+    await openReview();
+    const plan = (id: number, name: string, monthly: number, fits: boolean, recommended: boolean) => ({
+      plan: { id, name, description: null },
+      flats: 48,
+      extraFlats: 0,
+      fits,
+      monthly,
+      yearly: monthly * 10,
+      recommended,
+    });
+    http.expectOne((r) => r.url === '/api/public/plans/quote' && r.params.get('flats') === '48').flush({
+      flats: 48,
+      recommendedPlanId: 2,
+      quotes: [plan(1, 'Free', 0, false, false), plan(2, 'Basic', 499, true, true), plan(3, 'Standard', 699, true, false)],
+    });
     await fixture.whenStable();
+
+    expect(el().textContent).toContain('Priced for your 48 flats');
+    expect(el().textContent).toContain('Too small for 48 flats');
+    expect(el().querySelector('.cycle')?.textContent).toContain('2 months free'); // yearly is 10 × monthly
+    const choices = [...el().querySelectorAll<HTMLButtonElement>('.plans button')];
+    expect(choices[0].disabled).toBe(true);
+    expect(choices[1].getAttribute('aria-checked')).toBe('true'); // recommended to begin with
+    choices[2].click(); // Standard
+    [...el().querySelectorAll<HTMLButtonElement>('.cycle button')][1].click(); // yearly
+    await fixture.whenStable();
+    expect(el().textContent).toContain('₹6,990 a year + GST');
+
+    [...el().querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Go live') && !b.classList.contains('step'))!
+      .click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('It starts on Standard, ₹6,990 a year + GST.');
+    [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button')]
+      .find((b) => b.textContent?.includes('Go live'))!
+      .click();
+    await fixture.whenStable();
+    expect(http.expectOne('/api/societies/7/go-live').request.body).toEqual({ planId: 3, cycle: 'YEARLY' });
+  });
+
+  it('with billing off, shows no plan and goes live without one', async () => {
+    await load(checklist({ canGoLive: true, profile: { done: true, missing: [] } }));
+    await openReview();
+    expect(el().querySelector('app-plan-picker')).toBeNull();
+    http.expectNone('/api/public/plans/quote');
+  });
+
+  it('goes live after confirming and hands out the sheet links', async () => {
+    await load(
+      checklist({
+        canGoLive: true,
+        profile: { done: true, missing: [] },
+        committee: { done: true, members: 1, openInvitations: 0, staged: 1 },
+      }),
+    );
+    await openReview();
     expect(el().textContent).toContain('The 3 residents in your sheet are invited straight away');
     [...el().querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => b.textContent?.includes('Go live') && !b.classList.contains('step'))!
@@ -131,7 +213,7 @@ describe('SetupWizard', () => {
       ...document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button'),
     ].find((b) => b.textContent?.includes('Go live'));
     expect(document.body.textContent).toContain(
-      'The 3 residents in your sheet get their invitations now',
+      'The 3 residents in your sheet get their invitations now, and the 1 you picked for the committee get theirs too.',
     );
     confirm!.click();
     await fixture.whenStable();
@@ -152,6 +234,7 @@ describe('SetupWizard', () => {
             invitationId: 1,
             token: 'tok',
             inviteUrl: 'http://app/invite/tok',
+            role: 'Resident',
           },
         ],
         skipped: [],

@@ -60,33 +60,16 @@
             <app-society-profile-form [society]="s" (saved)="profileSaved($event)" />
           </app-section>
         }
-        @case ('structure') {
-          <app-section
-            title="Wings & flats"
-            subtitle="Describe each wing once; flats that already exist are skipped"
-            padded
-          >
-            <app-structure-generator [societyId]="s.id" (generated)="refresh()" />
-            <p class="aside">
-              To add, rename or remove a few flats, use the
-              <a routerLink="/structure">Structure</a> page.
-            </p>
-          </app-section>
-        }
         @case ('residents') {
           <app-section
-            title="Residents from a sheet"
+            title="Flats & residents"
             [subtitle]="
-              live() ? 'Each row becomes an invitation' : 'Staged now, invited when you go live'
+              live()
+                ? 'Each row becomes an invitation'
+                : 'One sheet builds the wings and flats and lists who lives where; invited when you go live'
             "
             padded
           >
-            @if ((checklist()?.structure?.flats ?? 0) === 0) {
-              <p class="aside" role="note">
-                Add wings and flats first: each row is matched to a flat.
-                <button mat-button type="button" (click)="go('structure')">Wings & flats</button>
-              </p>
-            }
             <app-resident-importer
               [societyId]="s.id"
               [societyName]="s.name"
@@ -94,37 +77,34 @@
               (changed)="refresh()"
             />
           </app-section>
-        }
-        @case ('committee') {
-          <app-section
-            title="Committee, treasurer and guards"
-            subtitle="Invite the people who run the society with you"
-            padded
-          >
-            @if (checklist(); as c) {
-              <p class="counts">
-                {{ c.committee.members }} {{ c.committee.members === 1 ? 'person' : 'people' }} so
-                far · {{ c.committee.openInvitations }} invited
+
+          @if (floors()) {
+            <app-section
+              title="Build flats from floors"
+              subtitle="Describe each wing once; flats that already exist are skipped"
+              padded
+            >
+              <app-structure-generator [societyId]="s.id" (generated)="refresh()" />
+              <p class="aside">
+                To add, rename or remove a few flats, use the
+                <a routerLink="/structure">Structure</a> page.
               </p>
-            }
-            <div class="row-actions">
-              <button mat-flat-button type="button" (click)="invite()">
-                <mat-icon>person_add</mat-icon> Invite someone
+              <button mat-button type="button" (click)="floors.set(false)">Close</button>
+            </app-section>
+          } @else {
+            <p class="aside" role="note">
+              No sheet?
+              <button mat-button type="button" class="inline" (click)="floors.set(true)">
+                Build the flats from floors
               </button>
-              <a mat-button routerLink="/invitations">See invitations</a>
-            </div>
-          </app-section>
-          <app-society-rules [societyId]="s.id" class="rules" />
-          <p class="aside">
-            Billing and accounts have their own setup:
-            <a routerLink="/maintenance/settings">Maintenance settings</a> ·
-            <a routerLink="/finance/settings">Finance settings</a>
-          </p>
+              and add residents later.
+            </p>
+          }
         }
         @case ('live') {
-          <app-section title="Go live" padded>
-            @if (checklist(); as c) {
-              @if (c.status === 'LIVE') {
+          @if (checklist(); as c) {
+            @if (c.status === 'LIVE') {
+              <app-section title="Go live" padded>
                 <p class="live-note">
                   <mat-icon aria-hidden="true">celebration</mat-icon>
                   {{ c.name }} is live. Residents can sign in with their invitations.
@@ -132,9 +112,11 @@
                 @if (wentLive(); as sent) {
                   <app-sent-invitations [result]="sent" [societyName]="c.name" />
                 }
-              } @else {
+              </app-section>
+            } @else {
+              <app-section title="Review" subtitle="What going live will do" padded>
                 <ul class="checklist">
-                  @for (item of steps().slice(0, 4); track item.key) {
+                  @for (item of review(); track $index) {
                     <li [class.done]="item.done">
                       <mat-icon aria-hidden="true">{{
                         item.done
@@ -145,45 +127,81 @@
                       }}</mat-icon>
                       <span>
                         <strong>{{ item.label }}</strong>
-                        {{
-                          item.done
-                            ? ''
-                            : item.required
-                              ? '(required)'
-                              : '(optional, can be done later)'
-                        }}
+                        @if (item.required && !item.done) {
+                          (required)
+                        }
                         <span class="detail">{{ item.detail }}</span>
                       </span>
-                      @if (!item.done) {
+                      @if (!item.done && item.key !== 'live') {
                         <button mat-button type="button" (click)="go(item.key)">Open</button>
                       }
                     </li>
                   }
                 </ul>
+              </app-section>
+
+              <app-section
+                title="Committee"
+                subtitle="Pick them from your residents: they're invited to the committee along with their flat"
+                padded
+              >
+                <app-committee-picker
+                  [societyId]="s.id"
+                  (loaded)="sheet.set($event)"
+                  (changed)="sheet.set($event); refresh()"
+                />
+                <div class="row-actions">
+                  <button mat-button type="button" (click)="invite()">
+                    <mat-icon>person_add</mat-icon> Invite someone not in the sheet
+                  </button>
+                  <a mat-button routerLink="/invitations">See invitations</a>
+                </div>
+              </app-section>
+
+              @if (c.billingEnabled) {
+                <app-section
+                  title="Plan"
+                  [subtitle]="'Priced for your ' + c.structure.flats + (c.structure.flats === 1 ? ' flat' : ' flats') + '. You can change it later.'"
+                  padded
+                >
+                  <app-plan-picker [flats]="c.structure.flats" (selection)="plan.set($event)" />
+                </app-section>
+              }
+
+              <app-section title="Go live" padded>
                 <p class="aside">
                   Going live lets residents join.
                   @if (c.residents.staged) {
-                    The {{ c.residents.staged }} residents in your sheet are invited straight away.
+                    @if (c.residents.staged === 1) {
+                      The resident in your sheet is invited straight away.
+                    } @else {
+                      The {{ c.residents.staged }} residents in your sheet are invited straight away.
+                    }
                   }
+                  Rules start with sensible defaults; change them any time in
+                  <a [routerLink]="['/societies', s.id, 'settings']">Society settings</a>. Billing
+                  and accounts:
+                  <a routerLink="/maintenance/settings">Maintenance settings</a> ·
+                  <a routerLink="/finance/settings">Finance settings</a>.
                 </p>
                 <button
                   mat-flat-button
                   type="button"
                   (click)="goLive()"
-                  [disabled]="!c.canGoLive || goingLive()"
+                  [disabled]="!c.canGoLive || goingLive() || (c.billingEnabled && !plan())"
                 >
                   <mat-icon>rocket_launch</mat-icon> Go live
                 </button>
-              }
+              </app-section>
             }
-          </app-section>
+          }
         }
       }
 
       @if (step() !== 'live' && !live()) {
         <div class="next">
           <button mat-button type="button" (click)="next()">
-            {{ step() === 'profile' ? 'Next' : 'Skip for now' }}
+            {{ step() === 'profile' ? 'Next' : 'Review' }}
             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </button>
         </div>

@@ -7,6 +7,7 @@ import { inlineErrors } from '../auth/error.interceptor';
 import {
   ApplicationStatus,
   ApplicationStatusView,
+  CommitteeRole,
   GoLiveResponse,
   NewSocietyRequest,
   NewSocietyResponse,
@@ -87,9 +88,13 @@ export class OnboardingApi {
     return this.http.get<OnboardingChecklist>(`${this.society(societyId)}/onboarding`);
   }
 
-  /** Sends the staged residents sheet too; its links are only in this response. */
-  goLive(societyId: number) {
-    return this.http.post<GoLiveResponse>(`${this.society(societyId)}/go-live`, {});
+  /**
+   * Sends the staged residents sheet too; its links are only in this response. With billing on, the plan
+   * the society starts on (else the platform picks the one for its size).
+   */
+  goLive(societyId: number, plan?: { planId: number; yearly: boolean }) {
+    const body = plan ? { planId: plan.planId, cycle: plan.yearly ? 'YEARLY' : 'MONTHLY' } : {};
+    return this.http.post<GoLiveResponse>(`${this.society(societyId)}/go-live`, body);
   }
 
   /** JPEG, PNG or WebP up to 1 MB. */
@@ -162,6 +167,22 @@ export class OnboardingApi {
   removeResidentRow(societyId: number, rowId: number) {
     return this.http.delete<ResidentImport>(
       `${this.society(societyId)}/resident-imports/current/rows/${rowId}`,
+    );
+  }
+
+  /** Picks a row's person for the committee (null unpicks); they're invited to it at go-live. */
+  setCommitteeRole(societyId: number, rowId: number, role: CommitteeRole | null) {
+    return this.http.put<ResidentImport>(
+      `${this.society(societyId)}/resident-imports/current/rows/${rowId}/committee-role`,
+      { role },
+    );
+  }
+
+  /** Creates the wings and flats the sheet names that don't exist yet; returns the sheet checked again. */
+  createSheetFlats(societyId: number) {
+    return this.http.post<ResidentImport>(
+      `${this.society(societyId)}/resident-imports/current/create-flats`,
+      {},
     );
   }
 

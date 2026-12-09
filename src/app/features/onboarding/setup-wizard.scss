@@ -17,6 +17,12 @@
   gap: 4px;
   position: sticky;
   top: 16px;
+
+  // Stacked above the panel: pinned, it would cover what scrolls under it. (Inside the rule, so the
+  // sticky above can't win on source order.)
+  @media (max-width: 840px) {
+    position: static;
+  }
 }
 
 .step {

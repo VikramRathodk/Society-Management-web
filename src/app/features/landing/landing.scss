@@ -1,6 +1,6 @@
-// The landing page's own voice: Anek Latin for headings (semi-condensed, confident) and Hind for text,
-// both from Indian type foundries with Devanagari companions for Marathi and Hindi later. Material's text
-// styles are re-pointed to them here, at the same sizes, so buttons and labels follow (the app keeps Inter).
+// The landing page: light, plain and type-led. One brand colour (the app's primary) for actions and links,
+// real screenshots for pictures, and no decoration. Anek Latin for headings and Hind for text, both from
+// Indian type foundries; Material's text styles are re-pointed to them so buttons and labels follow.
 :host {
   --landing-text: 'Hind', 'Inter', sans-serif;
   --app-font-display: 'Anek Latin', 'Poppins', sans-serif;
@@ -13,9 +13,11 @@
   --mat-sys-title-large: 600 1.375rem / 1.3 var(--app-font-display);
   --mat-sys-title-medium: 600 1.0625rem / 1.4 var(--landing-text);
   --mat-sys-title-small: 600 0.9375rem / 1.35 var(--landing-text);
+  --line: var(--app-card-border);
+  --muted: var(--mat-sys-on-surface-variant);
   display: block;
   min-height: 100%;
-  background: var(--app-page);
+  background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-large);
 }
@@ -24,40 +26,26 @@
   max-width: 1160px;
   margin: 0 auto;
   padding: 0 24px;
-
-  &.narrow {
-    max-width: 820px;
-  }
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--app-font-display);
-  font-optical-sizing: auto;
-  font-weight: 500;
-}
-
-h2 {
-  max-width: 22ch;
-  margin-bottom: 32px;
   color: var(--app-heading);
-  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  font-family: var(--app-font-display);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-// The second half of a heading in the brighter brand green.
-// Headings stay one colour: highlighting half a headline is a template habit, not a choice.
-.hl {
-  color: inherit;
+h2 {
+  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem);
+  line-height: 1.15;
 }
 
 h3 {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   line-height: 1.3;
 }
 
@@ -65,47 +53,42 @@ p {
   margin: 0;
 }
 
-// A small pill label above each section heading.
-.eyebrow {
-  display: inline-block;
-  margin-bottom: 14px;
-  padding: 6px 14px;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 25%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
-  color: var(--app-heading);
-  font: var(--mat-sys-label-large);
-}
-
 .lead {
-  max-width: 60ch;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-large);
-  font-size: 1.075rem;
-  line-height: 1.65;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
-mat-icon {
-  flex: none;
+.section-lead {
+  margin-top: 12px;
 }
 
 .big {
-  --mat-button-filled-container-height: 52px;
-  --mat-button-outlined-container-height: 52px;
-  padding-inline: 28px;
+  --mat-button-filled-container-height: 48px;
+  --mat-button-outlined-container-height: 48px;
+  padding-inline: 24px;
   font-size: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 // ---- Skip link and in-page targets ----
 
-// Hidden until focused with the keyboard; then it sits above the sticky header.
 .skip-link {
   position: absolute;
   top: 8px;
   left: 8px;
   z-index: 20;
   padding: 10px 16px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
   font: var(--mat-sys-label-large);
@@ -114,8 +97,6 @@ mat-icon {
 
   &:focus-visible {
     translate: 0 0;
-    outline: 2px solid var(--mat-sys-on-primary);
-    outline-offset: 2px;
   }
 }
 
@@ -123,53 +104,26 @@ main:focus {
   outline: none;
 }
 
-// Jumps to a section land below the sticky header (68px) instead of under it.
 section[id] {
-  scroll-margin-top: 80px;
+  scroll-margin-top: 72px;
 }
 
-// ---- Nav ----
+// ---- Nav: white, a hairline under it ----
 
-// A solid deep-teal bar in both themes, white links and the one amber action.
 .nav {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--app-brand-bar);
-  color: #fff;
-  box-shadow: 0 6px 20px -12px rgb(10 22 40 / 0.6);
-
-  .brand-name {
-    color: #fff;
-  }
-
-  .brand-mark {
-    background: rgb(255 255 255 / 0.12);
-    color: #fff;
-  }
-
-  .nav-login {
-    --mat-button-text-label-text-color: #fff;
-    --mat-button-text-state-layer-color: #fff;
-  }
-
-  .nav-cta a {
-    --mat-button-filled-container-color: var(--app-accent);
-    --mat-button-filled-label-text-color: var(--app-on-accent);
-  }
-
-  .nav-menu,
-  .nav-theme {
-    --mat-icon-button-icon-color: #fff;
-    --mat-icon-button-state-layer-color: #fff;
-  }
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 92%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .nav-inner {
   display: flex;
   align-items: center;
   gap: 24px;
-  height: 68px;
+  height: 64px;
 }
 
 .brand {
@@ -178,40 +132,23 @@ section[id] {
   gap: 10px;
   color: inherit;
   text-decoration: none;
-
-  &.small {
-    font-family: var(--app-font-display);
-    font-size: 1rem;
-  }
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
-
-  mat-icon {
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
-  }
 }
 
 .brand-name {
+  color: var(--app-heading);
   font-family: var(--app-font-display);
   font-size: 1.2rem;
   font-weight: 600;
-  color: var(--app-heading);
-  letter-spacing: -0.015em;
-}
-
-// The section menu replaces the links on smaller screens.
-.nav-menu {
-  display: none;
 }
 
 .nav-links {
@@ -220,334 +157,21 @@ section[id] {
   margin-inline: auto;
 
   a {
-    padding: 10px 12px;
-    border-radius: 10px;
-    color: rgb(255 255 255 / 0.82);
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--muted);
     font: var(--mat-sys-label-large);
     text-decoration: none;
 
     &:hover,
-    &:focus-visible {
-      background: rgb(255 255 255 / 0.1);
-      color: #fff;
-    }
-
-    // "You are here": the section being read.
     &.active {
-      color: #fff;
-      box-shadow: inset 0 -2px 0 #93c5fd;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--app-accent);
-      outline-offset: 2px;
-    }
-  }
-}
-
-// ---- Hero ----
-
-// Full-bleed: the society video fills the hero under a navy wash (landing-video.ts), and the message sits on
-// the left in white. The hero is dark in both themes, so the text colours are set here once: the page's
-// colour tokens are re-pointed for everything inside it.
-.hero {
-  --app-heading: #fff;
-  --mat-sys-on-surface: #fff;
-  --mat-sys-on-surface-variant: rgb(226 232 240 / 0.9);
-  --app-highlight: #93c5fd;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-items: center;
-  min-height: min(86vh, 760px);
-  padding: 56px 0 72px;
-  overflow: hidden;
-  background: var(--app-brand-bar);
-  color: #fff;
-}
-
-// An explicit width, the same as every other .wrap: auto margins on a grid item would otherwise shrink it to
-// its content and centre it, pulling the text away from the logo's left edge.
-.hero-grid {
-  --wrap-pad: 24px;
-  display: grid;
-  grid-template-columns: minmax(0, 640px);
-  width: min(1160px, calc(100% - 2 * var(--wrap-pad)));
-}
-
-@media (max-width: 599.98px) {
-  .hero-grid {
-    --wrap-pad: 16px;
-  }
-}
-
-.hero-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-
-  .lead {
-    max-width: 52ch;
-    text-wrap: pretty;
-  }
-
-  .hero-ctas,
-  .assurances {
-    justify-content: flex-start;
-  }
-}
-
-// Glass on the video, like the button beside it.
-.hero .announce {
-  border-color: rgb(255 255 255 / 0.22);
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: none;
-  backdrop-filter: blur(4px);
-}
-
-.hero .outline-btn {
-  --mat-button-outlined-label-text-color: #fff;
-  --mat-button-outlined-outline-color: rgb(255 255 255 / 0.55);
-  background: rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(4px);
-}
-
-@media (max-width: 959.98px) {
-  .hero-grid {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
-
-  .hero-text {
-    align-items: center;
-    max-width: 680px;
-    text-align: center;
-
-    .hero-ctas,
-    .assurances {
-      justify-content: center;
-    }
-  }
-}
-
-// What's-new pill above the headline: a small tag, one line, an arrow.
-.announce {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 4px 14px 4px 4px;
-  border: 1px solid var(--app-card-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 85%, transparent);
-  box-shadow: var(--app-card-shadow);
-  color: var(--app-heading);
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-    transition: transform 160ms var(--app-ease-out);
-  }
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
-    box-shadow: var(--app-card-shadow-hover);
-
-    mat-icon {
-      transform: translateX(3px);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: 3px;
-  }
-}
-
-.announce-tag {
-  flex: none;
-  white-space: nowrap;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  font: var(--mat-sys-label-medium);
-}
-
-// Small pills above the headline, joined by teal dots (amber is kept for the main button).
-.hero-tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 10px;
-  margin: 0;
-  padding: 8px 16px;
-  border: 1px solid var(--app-card-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 80%, transparent);
-  list-style: none;
-  color: var(--app-heading);
-  font: var(--mat-sys-label-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  box-shadow: var(--app-card-shadow);
-
-  li + li::before {
-    content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 10px;
-    border-radius: 50%;
-    background: var(--app-highlight);
-    vertical-align: middle;
-  }
-}
-
-.hero {
-  h1 {
-    margin: 24px 0 20px;
-    color: var(--app-heading);
-    // Sentence case reads faster than capitals, especially for older readers.
-    font-size: clamp(2.1rem, 1.3rem + 2.4vw, 3.15rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    text-wrap: balance;
-  }
-
-  // The promise, in the brand amber; the hero is navy in both themes, so it looks the same in each (7:1).
-  .accent {
-    color: var(--app-accent);
-    animation: accent-in 600ms var(--app-ease-out) 300ms both;
-  }
-
-  @keyframes accent-in {
-    from {
       color: var(--app-heading);
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .accent {
-      animation: none;
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
     }
-  }
-
-  .lead {
-    color: var(--mat-sys-on-surface-variant);
-
-    strong {
-      color: var(--mat-sys-on-surface);
-    }
-  }
-}
-
-
-.hero-ctas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 32px;
-}
-
-// The 10% accent: the one amber call to action per view.
-.amber {
-  --mat-button-filled-container-color: var(--app-accent);
-  --mat-button-filled-label-text-color: var(--app-on-accent);
-}
-
-.outline-btn {
-  --mat-button-outlined-label-text-color: var(--app-heading);
-  --mat-button-outlined-outline-color: color-mix(in srgb, var(--app-heading) 35%, transparent);
-  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 70%, transparent);
-}
-
-// One quiet line under the buttons saying what happens after the click.
-.after-cta {
-  margin: 14px 0 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-}
-
-// A side door for residents and guards, who join by invitation rather than by signing up.
-.resident-path {
-  margin: 20px 0 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-left: 4px;
-    color: var(--app-heading);
-    font-weight: 600;
-    text-underline-offset: 3px;
-  }
-}
-
-.assurances {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-large);
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    color: var(--app-highlight);
-    font-size: 18px;
-  }
-}
-
-// ---- Trust strip ----
-
-// A deep-teal band of four facts a committee can check for itself. Static on purpose: nothing moves.
-.trust-strip {
-  padding: 18px 0;
-  background: var(--app-brand-bar);
-  color: #fff;
-}
-
-.trust-list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 24px;
-  margin: 0 auto;
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font: var(--mat-sys-label-large);
-    font-size: 0.95rem;
-    line-height: 1.35;
-  }
-
-  mat-icon {
-    flex: none;
-    color: #93c5fd;
   }
 }
 
@@ -557,80 +181,473 @@ section[id] {
   gap: 8px;
 }
 
-// ---- Footer ----
+.nav-menu {
+  display: none;
+}
 
-// Deep teal like the hero, in both themes: the page closes on the brand.
-.footer {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 56px 0 28px;
-  background: #13294b;
-  color: rgb(255 255 255 / 0.8);
+// ---- Hero: the words, then the real app ----
+
+.hero {
+  padding: 72px 0 0;
+  background: linear-gradient(var(--app-page), var(--mat-sys-surface-container-lowest));
+}
+
+.hero-text {
+  max-width: 760px;
+
+  h1 {
+    font-size: clamp(2.1rem, 1.4rem + 2.8vw, 3.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .lead {
+    margin-top: 20px;
+  }
+}
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.after-cta {
+  margin-top: 12px;
+  color: var(--muted);
+  font: var(--mat-sys-body-medium);
+}
+
+.resident-path {
+  margin-top: 8px;
+  color: var(--muted);
   font: var(--mat-sys-body-medium);
 
   a {
-    border-radius: 6px;
-    color: inherit;
-    text-decoration: none;
-
-    &:hover {
-      color: #fff;
-    }
-
-    &:focus-visible {
-      color: #fff;
-      outline: 2px solid var(--app-accent);
-      outline-offset: 3px;
-    }
-  }
-
-  .brand-name {
-    color: #fff;
-  }
-
-  .brand-mark {
-    background: rgb(255 255 255 / 0.12);
-    color: #fff;
+    margin-left: 4px;
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+    text-underline-offset: 3px;
   }
 }
 
-// The name in Devanagari, large and faint behind the columns.
-.footer-mark {
+// A screenshot: a thin frame and a soft shadow, nothing drawn around it.
+.shot {
+  margin: 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 16px 40px -20px rgb(15 23 42 / 0.25);
+  }
+
+  figcaption {
+    margin-top: 10px;
+    color: var(--muted);
+    font: var(--mat-sys-body-small);
+  }
+}
+
+// The screenshot sits half on the page, half on a navy band that carries four plain facts.
+.hero-stage {
+  margin-top: 56px;
+  padding-bottom: 40px;
+  background: linear-gradient(transparent 0 38%, var(--app-brand-bar) 38%);
+
+  .hero-shot figcaption {
+    color: rgb(255 255 255 / 0.65);
+  }
+}
+
+// Centred like every other .wrap (.shot's own margin reset would pin it left).
+.hero-stage .hero-shot {
+  margin: 0 auto;
+}
+
+// The phone stands in front of the dashboard's right corner (wide screens only: on phones the dashboard is enough).
+.hero-frame {
+  position: relative;
+}
+
+.hero-frame .hero-phone {
   position: absolute;
-  right: -0.08em;
-  bottom: -0.32em;
-  z-index: -1;
-  color: rgb(255 255 255 / 0.05);
-  font-size: clamp(7rem, 4rem + 14vw, 16rem);
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-  user-select: none;
+  right: -20px;
+  bottom: -48px;
+  width: clamp(150px, 16vw, 210px);
+  border-radius: 22px;
+  border: 6px solid #0f1b33;
+  box-shadow: 0 30px 60px -20px rgb(15 23 42 / 0.55);
 }
 
-.footer-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  margin: 0 0 40px;
-  padding: 0 0 28px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+@media (max-width: 959.98px) {
+  .hero-frame .hero-phone {
+    display: none;
+  }
+}
+
+.hero-shot img {
+  border-color: rgb(15 23 42 / 0.12);
+  box-shadow: 0 2px 4px rgb(15 23 42 / 0.06), 0 32px 64px -24px rgb(15 23 42 / 0.45);
+}
+
+.hero-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
   list-style: none;
 
   li {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     color: #fff;
     font: var(--mat-sys-label-large);
   }
 
   mat-icon {
+    color: #93c5fd;
+  }
+}
+
+// ---- Sections ----
+
+.section {
+  padding: 96px 0;
+
+  &.tinted {
+    background: var(--app-page);
+  }
+}
+
+// ---- Features: text beside its screen, alternating sides ----
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 56px;
+
+  & + .feature {
+    margin-top: 96px;
+  }
+
+  &.flip .feature-text {
+    order: 2;
+  }
+
+  // The phone screen is narrow: it sits small, and its text gets the room.
+  &.phone {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+
+    .shot {
+      justify-self: stretch;
+      padding-inline: clamp(24px, 8vw, 96px);
+
+      img {
+        max-width: 300px;
+        margin: 0 auto;
+        border-radius: 18px;
+      }
+    }
+  }
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  letter-spacing: 0.02em;
+
+  mat-icon {
     width: 20px;
     height: 20px;
-    color: #93c5fd;
     font-size: 20px;
+  }
+}
+
+// A screenshot on a soft tinted panel, as product pages show them: a different tint per feature.
+.panel {
+  padding: clamp(16px, 3vw, 36px);
+  border-radius: 20px;
+  background: var(--panel, color-mix(in srgb, var(--mat-sys-primary) 10%, var(--app-page)));
+
+  img {
+    border-radius: 10px;
+  }
+
+  &.tone-dues {
+    --panel: linear-gradient(135deg, #e0e9ff, #eef3ff 60%, #f6f8ff);
+  }
+
+  &.tone-gate {
+    --panel: linear-gradient(135deg, #dff5ec, #eefaf5 60%, #f7fcfa);
+  }
+
+  &.tone-residents {
+    --panel: linear-gradient(135deg, #fdf0dc, #fef6ea 60%, #fffbf5);
+  }
+}
+
+.feature-text {
+  h3 {
+    font-size: clamp(1.4rem, 1.1rem + 1vw, 1.85rem);
+    line-height: 1.2;
+  }
+
+  > p:not(.kicker) {
+    margin-top: 12px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  ul {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 8px;
+    font: var(--mat-sys-body-medium);
+
+    mat-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--app-success);
+      font-size: 20px;
+    }
+  }
+}
+
+.also {
+  margin-top: 96px;
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 40px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .also-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+    color: var(--mat-sys-primary);
+  }
+
+  strong {
+    color: var(--app-heading);
+    font: var(--mat-sys-title-medium);
+  }
+
+  span {
+    color: var(--muted);
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+// ---- Getting started ----
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container-lowest);
+
+    // A line joining each step to the next.
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 43px;
+      right: -25px;
+      width: 26px;
+      border-top: 2px solid color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
+    }
+  }
+
+  h3 {
+    margin-top: 14px;
+  }
+
+  p {
+    margin-top: 8px;
+    color: var(--muted);
+    font: var(--mat-sys-body-medium);
+    line-height: 1.6;
+  }
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font-family: var(--app-font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.step-label {
+  margin-left: 10px;
+  color: var(--muted);
+  font: var(--mat-sys-label-large);
+}
+
+// ---- Proof (real quotes and figures only) ----
+
+.proof {
+  display: grid;
+  gap: 40px;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 56px;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--app-heading);
+    font-family: var(--app-font-display);
+    font-size: 2.25rem;
+    font-weight: 600;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+}
+
+.quote-card {
+  max-width: 720px;
+  margin: 0;
+
+  blockquote {
+    margin: 0;
+    color: var(--app-heading);
+    font-size: 1.375rem;
+    line-height: 1.5;
+  }
+
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    margin-top: 16px;
+
+    span {
+      color: var(--muted);
+    }
+  }
+}
+
+// ---- Closing: the action once more, plainly ----
+
+.closing {
+  padding: 72px 0;
+  background: var(--app-brand-bar);
+  color: #fff;
+
+  h2 {
+    color: #fff;
+  }
+
+  .closing-inner p {
+    color: rgb(255 255 255 / 0.75);
+  }
+
+  a.mat-mdc-outlined-button {
+    --mat-button-outlined-label-text-color: #fff;
+    --mat-button-outlined-outline-color: rgb(255 255 255 / 0.5);
+    --mat-button-outlined-state-layer-color: #fff;
+  }
+
+  a.mat-mdc-unelevated-button {
+    --mat-button-filled-container-color: #fff;
+    --mat-button-filled-label-text-color: var(--app-brand-bar);
+  }
+}
+
+.closing-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+
+  p {
+    margin-top: 8px;
+    color: var(--muted);
+  }
+
+  .hero-ctas {
+    margin-top: 0;
+  }
+}
+
+// ---- Footer ----
+
+.footer {
+  padding: 48px 0 32px;
+  border-top: 1px solid var(--line);
+  background: var(--app-page);
+  color: var(--muted);
+  font: var(--mat-sys-body-medium);
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--app-heading);
+      text-decoration: underline;
+    }
   }
 }
 
@@ -643,77 +660,44 @@ section[id] {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
 
     a {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
+      min-height: 36px;
     }
   }
 
   h3 {
-    margin: 0 0 6px;
-    color: #fff;
+    margin-bottom: 6px;
     font: var(--mat-sys-title-small);
-    letter-spacing: 0.02em;
   }
 }
 
 .footer-brand {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.footer-pitch {
-  max-width: 34ch;
-  margin: 0;
-  font: var(--mat-sys-body-large);
-  line-height: 1.55;
+  gap: 12px;
 }
 
 .footer-contact {
   display: flex;
   flex-direction: column;
   gap: 4px;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    color: #fff;
-  }
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    color: #93c5fd;
-    font-size: 18px;
-  }
 }
 
 .footer-base {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  margin-top: 48px;
+  gap: 4px 24px;
+  margin-top: 40px;
   padding-top: 20px;
-  border-top: 1px solid rgb(255 255 255 / 0.12);
+  border-top: 1px solid var(--line);
   font: var(--mat-sys-body-small);
-
 }
 
-.to-top {
-  margin-left: auto;
-  --mat-button-text-label-text-color: #fff;
-  --mat-button-text-state-layer-color: #fff;
-
-  mat-icon {
-    margin-right: 4px;
-  }
+.mobile-cta {
+  display: none;
 }
 
 // ---- Smaller screens ----
@@ -731,27 +715,49 @@ section[id] {
     margin-left: auto;
   }
 
-  .hero {
-    min-height: 0;
-    padding: 64px 0 72px;
+  .feature,
+  .feature.phone {
+    grid-template-columns: 1fr;
+    gap: 28px;
+
+    &.flip .feature-text {
+      order: 0;
+    }
   }
 
-  .hero-grid {
+  .also ul,
+  .steps {
     grid-template-columns: 1fr;
   }
 
-  .trust-list {
+  .steps li:not(:last-child)::after {
+    top: auto;
+    right: auto;
+    bottom: -25px;
+    left: 43px;
+    width: 0;
+    height: 26px;
+    border-top: none;
+    border-left: 2px solid color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
+  }
+
+  .hero-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .faq-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 
   .footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 24px;
   }
 
   .footer-brand {
     grid-column: 1 / -1;
-  }}
+  }
+}
 
 @media (max-width: 599.98px) {
   .wrap {
@@ -759,7 +765,15 @@ section[id] {
   }
 
   .hero {
-    padding: 48px 0 56px;
+    padding-top: 40px;
+  }
+
+  .hero-stage {
+    margin-top: 36px;
+  }
+
+  .hero-facts {
+    grid-template-columns: 1fr;
   }
 
   .hero-ctas .big {
@@ -770,21 +784,55 @@ section[id] {
     display: none;
   }
 
-  .nav-inner {
-    gap: 8px;
+  .section {
+    padding: 64px 0;
   }
 
-  .trust-list {
-    grid-template-columns: 1fr;
+
+  .mobile-cta {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15;
+    display: block;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--mat-sys-surface-container-lowest);
+    transform: translateY(110%);
+    transition: transform 200ms ease;
+
+    &.shown {
+      transform: none;
+    }
+
+    .mobile-cta-btn {
+      width: 100%;
+      --mat-button-filled-container-height: 48px;
+    }
   }
 
-  .brand-name {
-    font-size: 1.05rem;
+  .footer {
+    padding-bottom: 88px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skip-link {
+  .mobile-cta {
     transition: none;
+  }
+}
+
+// Feature rows rise into place once (landing.ts adds .reveal-ready only when motion is allowed).
+:host(.reveal-ready) .feature {
+  opacity: 0;
+  translate: 0 24px;
+  transition:
+    opacity 500ms ease-out,
+    translate 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  &.in {
+    opacity: 1;
+    translate: 0 0;
   }
 }
