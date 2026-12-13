@@ -85,6 +85,38 @@ describe('InviteDialog', () => {
     expect(button('Invite another')).toBeDefined();
   });
 
+  it('sends an optional email and says the link was emailed', async () => {
+    await setup({ societyId: 4 });
+    http
+      .expectOne((r) => r.url.endsWith('/api/societies/4/invitations/roles'))
+      .flush([
+        { code: 'GUARD', name: 'Security Guard', scopeLevel: 'SOCIETY', requiresFlat: false },
+      ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    type('Name', 'Gopal');
+    type('Phone', '9876543210');
+    type('Email', 'not an email');
+    fixture.debugElement.query((d) => d.name === 'app-role-fields').componentInstance
+      .form.controls.role.setValue('GUARD');
+    fixture.detectChanges();
+    (el().querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    http.expectNone((r) => r.url.endsWith('/api/societies/4/invitations') && r.method === 'POST');
+
+    type('Email', ' gopal@example.com ');
+    fixture.detectChanges();
+    (el().querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    const req = http.expectOne(
+      (r) => r.url.endsWith('/api/societies/4/invitations') && r.method === 'POST',
+    );
+    expect(req.request.body.email).toBe('gopal@example.com');
+    req.flush(issued({ name: 'Gopal', email: 'gopal@example.com', flatLabel: null, residentType: null }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().textContent).toContain('Also emailed to gopal@example.com.');
+  });
+
   it('shows why an invitation was refused', async () => {
     await setup({ societyId: 4 });
     http

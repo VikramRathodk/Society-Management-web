@@ -11,6 +11,7 @@ import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SocietyApi } from '../../core/api/society.api';
 import { OnboardingChecklist, ResidentImport, SendResult, Society } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { SubscriptionAccessStore } from '../../core/subscription/subscription-access.store';
 import { confirmDialog } from '../../shared/confirm-dialog';
 import { EmptyState, PageHeader, Section, Skeleton, StatusPill } from '../../shared/ui';
 import { inviteDialog } from '../invitations/invite-dialog';
@@ -60,6 +61,7 @@ export class SetupWizard {
   private readonly societies = inject(SocietyApi);
   private readonly api = inject(OnboardingApi);
   private readonly ctx = inject(SocietyContextStore);
+  private readonly access = inject(SubscriptionAccessStore);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -103,7 +105,7 @@ export class SetupWizard {
         label: 'Flats & residents',
         required: false,
         done: !!c?.residents.done,
-        detail: c ? `${c.structure.wings} wings · ${c.structure.flats} flats · ${residentsDetail(c)}` : '',
+        detail: c ? `${structureLine(c)} · ${residentsDetail(c)}` : '',
       },
       {
         key: 'live' as const,
@@ -133,7 +135,7 @@ export class SetupWizard {
         key: 'residents' as const,
         done: c.structure.done,
         required: false,
-        label: `${c.structure.wings} wings · ${c.structure.flats} flats`,
+        label: structureLine(c),
         detail: c.structure.done ? '' : 'No flats yet: residents can’t join without one',
       },
       {
@@ -254,6 +256,7 @@ export class SetupWizard {
           );
           this.snack.open(`${res.onboarding.name} is live`, undefined, { duration: 4000 });
           this.ctx.load().subscribe(); // the Setup banner goes away
+          this.access.refresh(); // the plan now applies: the menu shows only its modules
         },
         error: () => this.goingLive.set(false),
       });
@@ -269,8 +272,17 @@ function committeeLine(c: OnboardingChecklist): string {
 }
 
 function residentsDetail(c: OnboardingChecklist): string {
-  const parts = [`${c.residents.members} residents`];
+  const parts = [count(c.residents.members, 'resident')];
   if (c.residents.openInvitations) parts.push(`${c.residents.openInvitations} invited`);
   if (c.residents.staged) parts.push(`${c.residents.staged} in the sheet`);
   return parts.join(' · ');
+}
+
+function structureLine(c: OnboardingChecklist): string {
+  return `${count(c.structure.wings, 'wing')} · ${count(c.structure.flats, 'flat')}`;
+}
+
+/** "1 wing", "2 wings". */
+function count(n: number, word: string): string {
+  return `${n} ${n === 1 ? word : word + 's'}`;
 }

@@ -23,6 +23,11 @@ export class SubscriptionAccessStore {
   private readonly _state = signal<SubscriptionAccess | null>(null);
   readonly state = this._state.asReadonly();
 
+  /** Whether the selected society's plan is known (answered, failed or no society), so a page can
+   * wait for it instead of asking for modules the plan may not include. */
+  private readonly _known = signal(false);
+  readonly known = this._known.asReadonly();
+
   /** Paid work is read-only (suspended or cancelled). */
   readonly readOnly = computed(() => !!this._state()?.readOnly);
 
@@ -48,14 +53,21 @@ export class SubscriptionAccessStore {
   private load(societyId: number | null): void {
     if (societyId == null || !this.auth.isAuthenticated()) {
       this._state.set(null);
+      this._known.set(true);
       return;
     }
+    this._known.set(false);
     this.api.access(societyId).subscribe({
       next: (state) => {
         // A late answer for a society no longer selected is dropped.
-        if (this.ctx.selectedSocietyId() === societyId) this._state.set(state);
+        if (this.ctx.selectedSocietyId() !== societyId) return;
+        this._state.set(state);
+        this._known.set(true);
       },
-      error: () => this._state.set(null),
+      error: () => {
+        this._state.set(null);
+        this._known.set(true);
+      },
     });
   }
 }

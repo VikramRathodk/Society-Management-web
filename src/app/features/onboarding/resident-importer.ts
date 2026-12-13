@@ -40,7 +40,7 @@ export function headerOf(text: string): string[] {
 }
 
 const TEMPLATE =
-  'Wing,Flat,Name,Phone,Type\r\nA,101,Meera Shah,9876543210,Owner\r\nA,102,Ravi Kumar,9876543211,Tenant\r\n';
+  'Wing,Flat,Name,Phone,Type,Email\r\nA,101,Meera Shah,9876543210,Owner,meera@example.com\r\nA,102,Ravi Kumar,9876543211,Tenant,\r\n';
 
 /**
  * Setup step 3: residents from a CSV. Rows are staged, not sent, and checked again whenever the sheet
@@ -91,8 +91,9 @@ const TEMPLATE =
         }
       </div>
       <p class="hint">
-        A CSV with a header row: wing, flat, name and phone, optionally owner/tenant/family. Flats
-        that don't exist yet can be created from the sheet. From Excel or Google Sheets, save or
+        A CSV with a header row: wing, flat, name and phone, optionally owner/tenant/family and an email
+        (we email the invitation link to those who have one). Flats that don't exist yet can be created
+        from the sheet. From Excel or Google Sheets, save or
         download as CSV.
       </p>
 
@@ -193,7 +194,12 @@ const TEMPLATE =
                   <td class="num">{{ r.row }}</td>
                   <td>{{ r.flatLabel ?? r.newFlat ?? flatText(r) }}</td>
                   <td>{{ r.name ?? '—' }}</td>
-                  <td>{{ r.phone ?? r.phoneText ?? '—' }}</td>
+                  <td>
+                    {{ r.phone ?? r.phoneText ?? '—' }}
+                    @if (r.email ?? r.emailText; as email) {
+                      <span class="email">{{ email }}</span>
+                    }
+                  </td>
                   <td>{{ r.residentType ? typeLabel(r.residentType) : (r.typeText ?? '—') }}</td>
                   <td class="status">
                     @if (waitsForFlat(r)) {
@@ -316,6 +322,12 @@ const TEMPLATE =
     .error-text {
       color: var(--mat-sys-error);
     }
+    .email {
+      display: block;
+      font-size: 12px;
+      color: var(--mat-sys-on-surface-variant);
+      overflow-wrap: anywhere;
+    }
     .send {
       margin-top: 12px;
     }
@@ -360,6 +372,7 @@ export class ResidentImporter {
     { key: 'phone', label: 'Phone', optional: false },
     { key: 'wing', label: 'Wing', optional: true },
     { key: 'type', label: 'Owner / tenant', optional: true },
+    { key: 'email', label: 'Email', optional: true },
   ];
 
   protected readonly sheet = signal<ResidentImport | null>(null);
@@ -371,6 +384,7 @@ export class ResidentImporter {
     phone: 3,
     wing: null,
     type: null,
+    email: null,
   });
   protected readonly result = signal<SendResult | null>(null);
   protected readonly busy = signal(false);

@@ -80,13 +80,14 @@ describe('OnboardingApi', () => {
     expect(guessed.request.params.keys()).toEqual([]);
     guessed.flush({});
 
-    api.uploadResidents(4, file, { flat: 2, name: 1, phone: 3, wing: null, type: 5 }).subscribe();
+    api.uploadResidents(4, file, { flat: 2, name: 1, phone: 3, wing: null, type: 5, email: 6 }).subscribe();
     const chosen = http.expectOne((r) => r.url === '/api/societies/4/resident-imports');
     expect(chosen.request.params.get('flatColumn')).toBe('2');
     expect(chosen.request.params.get('nameColumn')).toBe('1');
     expect(chosen.request.params.get('phoneColumn')).toBe('3');
     expect(chosen.request.params.has('wingColumn')).toBe(false);
     expect(chosen.request.params.get('typeColumn')).toBe('5');
+    expect(chosen.request.params.get('emailColumn')).toBe('6');
     chosen.flush({});
   });
 

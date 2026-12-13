@@ -56,7 +56,7 @@
               statusInfo[i.status].label
             }}</app-status-pill>
           </div>
-          <div class="meta">{{ invitedAs(i) }} · {{ i.phone }}</div>
+          <div class="meta">{{ invitedAs(i) }} · {{ i.phone }}@if (i.email) { · {{ i.email }}}</div>
           <div class="meta">
             Invited by {{ i.invitedByName }} on {{ dayLabel(i.createdAt) }}
             @if (i.status === 'PENDING') {

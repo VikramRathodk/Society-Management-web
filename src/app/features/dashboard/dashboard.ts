@@ -4,7 +4,17 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, combineLatest, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  combineLatest,
+  filter,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { ComplaintApi } from '../../core/api/complaint.api';
 import { ReportingApi } from '../../core/api/reporting.api';
@@ -131,6 +141,7 @@ export class Dashboard {
   protected readonly showFinanceSummary = computed(
     () =>
       this.ctx.selectedSocietyId() != null &&
+      this.plan.allows('FINANCE') &&
       this.can('FINANCE.SUMMARY.VIEW') &&
       !this.can('FINANCE.ACCOUNT.VIEW'),
   );
@@ -282,7 +293,11 @@ export class Dashboard {
         tone: 'warning',
       });
     }
-    if (this.can('POLICY.RULE.APPROVE') && this.ctx.selectedSocietyId() != null) {
+    if (
+      this.plan.allows('POLICIES') &&
+      this.can('POLICY.RULE.APPROVE') &&
+      this.ctx.selectedSocietyId() != null
+    ) {
       const waiting = c?.policiesToApprove ?? 0;
       cards.push({
         label: 'Policies to approve',
@@ -366,7 +381,11 @@ export class Dashboard {
   protected readonly notices = computed(() => this.data().notices ?? []);
 
   constructor() {
-    combineLatest([toObservable(this.ctx.selectedSocietyId), toObservable(this.attempt)])
+    combineLatest([
+      toObservable(this.ctx.selectedSocietyId),
+      toObservable(this.attempt),
+      toObservable(this.plan.known).pipe(filter(Boolean)),
+    ])
       .pipe(
         tap(() => {
           this.loading.set(true);
@@ -438,12 +457,21 @@ export class Dashboard {
     if (this.can('MAINTENANCE.BILL.VIEW') && societyId != null && this.persona() === 'resident') {
       requests.dues = settle(this.maintenanceApi.dues(societyId, false, { silent: true }));
     }
-    if (this.can('POLICY.ACKNOWLEDGEMENT.CREATE') && societyId != null) {
+    // Only what the society's plan includes: the rest answers 402.
+    if (
+      this.plan.allows('POLICIES') &&
+      this.can('POLICY.ACKNOWLEDGEMENT.CREATE') &&
+      societyId != null
+    ) {
       requests.policiesToAccept = settle(
         this.policyApi.pendingAcknowledgements(societyId, { silent: true }),
       );
     }
-    if (canOpenMeetings(this.auth, societyId) && societyId != null) {
+    if (
+      this.plan.allows('GOVERNANCE') &&
+      canOpenMeetings(this.auth, societyId) &&
+      societyId != null
+    ) {
       requests.meetings = settle(
         this.governanceApi.list(societyId, 'upcoming', null, { silent: true }),
       );

@@ -9,19 +9,21 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { InvitationApi } from '../../core/api/invitation.api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import { InvitationPreview, InvitationStatus } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { confirmDialog } from '../../shared/confirm-dialog';
 import { dayLabel, residentTypeLabel } from './invitation-ui';
 import { Logo } from '../../shared/ui';
 
@@ -64,6 +66,7 @@ export class AcceptInvitation {
   private readonly ctx = inject(SocietyContextStore);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   protected readonly auth = inject(AuthStore);
 
   /** Bound from the `:token` route param. */
@@ -146,11 +149,21 @@ export class AcceptInvitation {
 
   protected decline(): void {
     if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set(null);
-    this.api
-      .decline(this.token())
-      .pipe(switchMap(() => this.fetch(this.token())))
+    // Declining can't be undone, and the button sits right under "join": ask first.
+    confirmDialog(this.dialog, {
+      title: 'Decline this invitation?',
+      message: "You won't be able to use this link again. The society would have to invite you afresh.",
+      confirmText: 'Decline',
+    })
+      .pipe(
+        filter(Boolean),
+        tap(() => {
+          this.busy.set(true);
+          this.error.set(null);
+        }),
+        switchMap(() => this.api.decline(this.token())),
+        switchMap(() => this.fetch(this.token())),
+      )
       .subscribe({
         next: (load) => {
           this.busy.set(false);

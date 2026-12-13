@@ -16,6 +16,8 @@ const row = (id: number, over: Partial<ImportRow> = {}): ImportRow => ({
   name: 'Person ' + id,
   phoneText: '981110000' + id,
   typeText: 'Owner',
+  emailText: null,
+  email: null,
   flatId: id,
   flatLabel: 'A-10' + id,
   phone: '981110000' + id,
@@ -92,7 +94,7 @@ describe('ResidentImporter', () => {
           row(2, { error: 'No flat A-999 in this society', flatId: null, flatLabel: null }),
         ]),
         header: ['Flat', 'Name', 'Phone'],
-        columns: { flat: 1, name: 2, phone: 3, wing: null, type: null },
+        columns: { flat: 1, name: 2, phone: 3, wing: null, type: null, email: null },
       });
     await fixture.whenStable();
     expect(el().textContent).toContain('1 ready');

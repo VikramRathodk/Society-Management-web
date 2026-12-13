@@ -1,15 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, filter, map, switchMap } from 'rxjs';
 
 import { InvitationApi } from '../../core/api/invitation.api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import { Invitation } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { confirmDialog } from '../../shared/confirm-dialog';
 import { dayLabel, invitedAs } from './invitation-ui';
 
 /** Banner over every page while invitations sent to the signed-in user's phone are waiting. */
@@ -79,6 +81,7 @@ export class PendingInvitations {
   private readonly auth = inject(AuthStore);
   private readonly ctx = inject(SocietyContextStore);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly invitations = signal<Invitation[]>([]);
   protected readonly busy = signal<number | null>(null);
@@ -107,10 +110,18 @@ export class PendingInvitations {
   }
 
   protected decline(invitation: Invitation): void {
-    this.act(
-      invitation,
-      this.api.declineMine(invitation.id).pipe(map(() => 'Invitation declined')),
-    );
+    confirmDialog(this.dialog, {
+      title: 'Decline this invitation?',
+      message: `You won't join ${invitation.societyName} with it. They would have to invite you afresh.`,
+      confirmText: 'Decline',
+    })
+      .pipe(filter(Boolean))
+      .subscribe(() =>
+        this.act(
+          invitation,
+          this.api.declineMine(invitation.id).pipe(map(() => 'Invitation declined')),
+        ),
+      );
   }
 
   /** Runs an accept/decline that emits the message to show, then drops the banner. */

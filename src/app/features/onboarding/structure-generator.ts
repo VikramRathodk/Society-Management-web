@@ -279,8 +279,9 @@ export class StructureGenerator {
   );
 
   constructor() {
-    // Any change makes the preview stale.
+    // Any change makes the preview, and an error about the old values, stale.
     this.form.valueChanges.subscribe(() => {
+      if (!this.busy()) this.error.set(null);
       if (this.plan() && !this.busy()) {
         this.plan.set(null);
         this.created.set(false);

@@ -37,6 +37,9 @@ import {
         } @else {
           <p class="muted">
             Scan with a phone camera, or share the link. Valid until {{ dayLabel(i.expiresAt) }}.
+            @if (i.email) {
+              Also emailed to {{ i.email }}.
+            }
           </p>
         }
         <p class="link" data-testid="invite-link">{{ issued().inviteUrl }}</p>

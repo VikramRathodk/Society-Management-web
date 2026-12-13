@@ -7,9 +7,20 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, combineLatest, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  combineLatest,
+  filter,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { FinanceApi } from '../../core/api/finance.api';
+import { SubscriptionAccessStore } from '../../core/subscription/subscription-access.store';
 import { MaintenanceApi } from '../../core/api/maintenance.api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { BillingCycle, FinanceSummary, FlatDues, MonthSummary } from '../../core/models';
@@ -305,9 +316,13 @@ export class MoneyGlance {
   private readonly auth = inject(AuthStore);
   private readonly ctx = inject(SocietyContextStore);
 
-  /** Society-wide report readers always get the summary (residents only when it's shared). */
-  private readonly canReadBooks = computed(() =>
-    this.auth.can('FINANCE.REPORT.VIEW', this.ctx.selectedSocietyId()),
+  private readonly plan = inject(SubscriptionAccessStore);
+
+  /** Society-wide report readers get the summary when the plan includes Finance. */
+  private readonly canReadBooks = computed(
+    () =>
+      this.plan.allows('FINANCE') &&
+      this.auth.can('FINANCE.REPORT.VIEW', this.ctx.selectedSocietyId()),
   );
 
   protected readonly loading = signal(true);
@@ -395,7 +410,11 @@ export class MoneyGlance {
   });
 
   constructor() {
-    combineLatest([toObservable(this.ctx.selectedSocietyId), toObservable(this.attempt)])
+    combineLatest([
+      toObservable(this.ctx.selectedSocietyId),
+      toObservable(this.attempt),
+      toObservable(this.plan.known).pipe(filter(Boolean)),
+    ])
       .pipe(
         tap(() => {
           this.loading.set(true);

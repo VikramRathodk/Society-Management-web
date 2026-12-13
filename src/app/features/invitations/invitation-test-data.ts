@@ -14,6 +14,7 @@ export function invitation(overrides: Partial<Invitation> = {}): Invitation {
     residentType: 'TENANT',
     phone: '9876543210',
     name: 'Priya',
+    email: null,
     status: 'PENDING',
     invitedById: 2,
     invitedByName: 'Sneha',

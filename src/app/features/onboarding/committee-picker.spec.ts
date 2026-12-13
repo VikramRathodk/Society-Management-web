@@ -15,6 +15,8 @@ function row(id: number, name: string, flat: string, over: Partial<ImportRow> = 
     name,
     phoneText: '98111000' + String(id).padStart(2, '0'),
     typeText: 'Owner',
+    emailText: null,
+    email: null,
     flatId: id,
     flatLabel: flat,
     phone: '98111000' + String(id).padStart(2, '0'),

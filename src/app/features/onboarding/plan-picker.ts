@@ -30,6 +30,13 @@ export function quotePrice(q: PlanQuote, yearly: boolean): string {
   return amount === 0 ? 'Free' : `${rupees(amount)} ${yearly ? 'a year' : 'a month'} + GST`;
 }
 
+/** "Standard, ₹1,499 a month + GST"; a free plan is just its name, not "Free, Free". */
+function planLabel(q: PlanQuote, yearly: boolean): string {
+  const price = quotePrice(q, yearly);
+  if (price !== 'Free') return `${q.plan.name}, ${price}`;
+  return q.plan.name.toLowerCase().includes('free') ? q.plan.name : `${q.plan.name}, free`;
+}
+
 /**
  * What paying yearly saves against twelve months, from the plan's own prices (they can be edited):
  * "2 months free" when it's whole months, else "save ₹500"; null when it saves nothing.
@@ -267,7 +274,7 @@ export class PlanPicker {
     effect(() => {
       const q = this.selected();
       const yearly = this.yearly();
-      this.selection.emit(q ? { planId: q.plan.id, yearly, label: `${q.plan.name}, ${quotePrice(q, yearly)}` } : null);
+      this.selection.emit(q ? { planId: q.plan.id, yearly, label: planLabel(q, yearly) } : null);
     });
   }
 

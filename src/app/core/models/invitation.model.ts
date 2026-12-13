@@ -15,6 +15,8 @@ export interface Invitation {
   residentType: ResidentType | null;
   phone: string;
   name: string;
+  /** Where the link was emailed, if anywhere. */
+  email: string | null;
   status: InvitationStatus;
   invitedById: number;
   invitedByName: string;
@@ -67,6 +69,8 @@ export interface CreateInvitationRequest {
   role: string;
   flatId?: number;
   residentType?: ResidentType;
+  /** Optional: the link is emailed here too. */
+  email?: string;
 }
 
 export interface AcceptInvitationRequest {

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -144,6 +145,25 @@ describe('AcceptInvitation', () => {
     await setup(preview({ status: 'EXPIRED' }));
     expect(el().textContent).toContain('This invitation has expired');
     expect(button('Create account and join')).toBeUndefined();
+  });
+
+  it('declines only after the person confirms', async () => {
+    await setup(preview());
+    const answer = { value: false };
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockImplementation(
+      () => ({ afterClosed: () => of(answer.value) }) as never,
+    );
+
+    button('Decline')!.click();
+    http.expectNone((r) => r.url.endsWith(`${url}/decline`));
+
+    answer.value = true;
+    button('Decline')!.click();
+    http.expectOne((r) => r.url.endsWith(`${url}/decline`)).flush(null);
+    http.expectOne((r) => r.url.endsWith(url) && r.method === 'GET').flush(preview({ status: 'DECLINED' }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().textContent).toContain('This invitation was declined.');
   });
 
   it('explains an unknown link', async () => {

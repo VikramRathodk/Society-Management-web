@@ -150,6 +150,7 @@ export class OnboardingApi {
         .set('phoneColumn', columns.phone);
       if (columns.wing != null) params = params.set('wingColumn', columns.wing);
       if (columns.type != null) params = params.set('typeColumn', columns.type);
+      if (columns.email != null) params = params.set('emailColumn', columns.email);
     }
     return this.http.post<UploadedSheet>(`${this.society(societyId)}/resident-imports`, form, {
       params,

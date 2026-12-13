@@ -78,6 +78,14 @@ export interface InviteDialogData {
               <mat-error>{{ mobileMessage }}</mat-error>
             }
           </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Email (optional)</mat-label>
+            <input matInput formControlName="email" type="email" autocomplete="off" />
+            <mat-hint>We'll email them the link too.</mat-hint>
+            @if (form.controls.email.invalid) {
+              <mat-error>Enter an email address, or leave it empty</mat-error>
+            }
+          </mat-form-field>
           @if (flatOptions.length) {
             @if (flatOptions.length > 1) {
               <mat-form-field appearance="outline">
@@ -146,6 +154,7 @@ export class InviteDialog {
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
     phone: ['', [Validators.required, mobileValidator]],
+    email: ['', [Validators.email, Validators.maxLength(255)]],
     // Resident mode only.
     flat: this.fb.control<FlatInviteOption | null>(this.flatOptions[0] ?? null),
     residentType: this.fb.control<ResidentType | null>(
@@ -172,7 +181,7 @@ export class InviteDialog {
       roleForm?.markAllAsTouched();
       return;
     }
-    const { name, phone, flat, residentType: type } = this.form.getRawValue();
+    const { name, phone, email, flat, residentType: type } = this.form.getRawValue();
     const { role, flatId, residentType } =
       residentMode && flat
         ? { role: flat.role, flatId: flat.flatId, residentType: type ?? undefined }
@@ -183,6 +192,7 @@ export class InviteDialog {
       .create(this.data.societyId, {
         name: name.trim(),
         phone: phone.trim(),
+        email: email.trim() || undefined,
         role,
         flatId,
         residentType,

@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -60,6 +61,7 @@ describe('Dashboard', () => {
   async function setup(
     permissions: string[],
     roles: { societyId: number; flatId: number | null }[] = [],
+    plan?: string[],
   ): Promise<void> {
     localStorage.clear();
     localStorage.setItem('sm.societyId', '1');
@@ -77,8 +79,14 @@ describe('Dashboard', () => {
             user: () => ({ name: 'Happy Hogan', roles }),
           },
         },
-        // Every paid module on, without fetching the subscription.
-        { provide: SubscriptionAccessStore, useValue: { allows: () => true } },
+        // The plan is known: every paid module on, unless the test names the plan's modules.
+        {
+          provide: SubscriptionAccessStore,
+          useValue: {
+            allows: (m: string) => !plan || plan.includes(m),
+            known: signal(true),
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -99,6 +107,25 @@ describe('Dashboard', () => {
     http.expectOne('/api/societies/1/dashboard').flush(counts(parts));
 
   afterEach(() => http.verify());
+
+  it("asks only for the modules the society's plan includes", async () => {
+    await setup(
+      [
+        'POLICY.ACKNOWLEDGEMENT.CREATE',
+        'POLICY.RULE.APPROVE',
+        'GOVERNANCE.MEETING.VIEW',
+        'FINANCE.SUMMARY.VIEW',
+      ],
+      [],
+      ['MAINTENANCE'],
+    );
+    expect(labels()).not.toContain('Policies to approve');
+    const paid = http.match((r) => /policies|meetings|finance/.test(r.url));
+    expect(paid.map((r) => r.request.url)).toEqual([]);
+    http
+      .match(() => true)
+      .forEach((r) => r.flush(r.request.url.endsWith('/dashboard') ? counts() : []));
+  });
 
   it('shows only visitor cards to a guard, with counts', async () => {
     await setup(['VISITOR.ENTRY.VIEW', 'VISITOR.ENTRY.CREATE']);

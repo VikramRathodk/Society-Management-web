@@ -121,6 +121,9 @@ export interface ImportRow {
   name: string | null;
   phoneText: string | null;
   typeText: string | null;
+  emailText: string | null;
+  /** The email cell read as an address; null when blank or not one (then `error` says so). */
+  email: string | null;
   flatId: number | null;
   flatLabel: string | null;
   phone: string | null;
@@ -169,6 +172,7 @@ export interface SheetColumns {
   phone: number;
   wing: number | null;
   type: number | null;
+  email: number | null;
 }
 
 export interface UploadedSheet {
