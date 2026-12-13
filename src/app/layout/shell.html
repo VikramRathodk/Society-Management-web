@@ -57,6 +57,8 @@
         @if (section.id) {
           @if (rail()) {
             <div class="nav-heading" aria-hidden="true"></div>
+          } @else if (!section.foldable) {
+            <div class="nav-heading">{{ section.label }}</div>
           } @else {
             <button
               type="button"

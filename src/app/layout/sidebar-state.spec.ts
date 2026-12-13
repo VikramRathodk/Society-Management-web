@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 
-import { SIDEBAR_COLLAPSED_KEY, SIDEBAR_OPEN_GROUPS_KEY, SidebarState } from './sidebar-state';
+import {
+  SIDEBAR_COLLAPSED_KEY,
+  SIDEBAR_OPEN_GROUPS_KEY,
+  SidebarState,
+  foldsMenu,
+} from './sidebar-state';
 
 describe('SidebarState', () => {
   afterEach(() => {
@@ -51,5 +56,18 @@ describe('SidebarState', () => {
   it('goes back to the menu’s pick when what was stored is damaged', () => {
     localStorage.setItem(SIDEBAR_OPEN_GROUPS_KEY, '{not json');
     expect(TestBed.inject(SidebarState).openGroups()).toBeNull();
+  });
+});
+
+describe('foldsMenu', () => {
+  it('keeps short menus, like a resident’s or a guard’s, fully open', () => {
+    expect(foldsMenu(5)).toBe(false);
+    expect(foldsMenu(7)).toBe(false);
+    expect(foldsMenu(10)).toBe(false);
+  });
+
+  it('folds longer menus, like a secretary’s', () => {
+    expect(foldsMenu(11)).toBe(true);
+    expect(foldsMenu(25)).toBe(true);
   });
 });

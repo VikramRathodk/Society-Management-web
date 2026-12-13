@@ -39,7 +39,7 @@ import { PlanModule } from '../core/models';
 import { SubscriptionAccessStore } from '../core/subscription/subscription-access.store';
 import { confirmDialog } from '../shared/confirm-dialog';
 import { Command, CommandPaletteService } from './command-palette';
-import { SidebarState } from './sidebar-state';
+import { SidebarState, foldsMenu } from './sidebar-state';
 import { Avatar, Logo } from '../shared/ui';
 
 interface NavItem {
@@ -65,28 +65,34 @@ const ACTIVE_MATCH: IsActiveMatchOptions = {
   matrixParams: 'ignored',
 };
 
-type NavGroupId = 'insights' | 'community' | 'gate' | 'money' | 'facilities' | 'setup' | 'platform';
+type NavGroupId = 'community' | 'gate' | 'money' | 'people' | 'settings' | 'platform';
 
 /**
- * Sidebar headings, in display order; a heading with no visible item is left out. They are the module
- * categories of the backend's docs/MODULES.md (Foundation has no heading of its own: its screens, users and
- * permissions, sit under Society setup).
+ * Sidebar headings, in display order; a heading with no visible item is left out. They follow what people
+ * do: daily community and gate work, then money, then the people and settings the committee looks after.
  */
 const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
-  { id: 'insights', label: 'Insights' },
   { id: 'community', label: 'Community' },
   { id: 'gate', label: 'Gate & security' },
   { id: 'money', label: 'Money' },
-  { id: 'facilities', label: 'Facilities & operations' },
-  { id: 'setup', label: 'Society setup' },
+  { id: 'people', label: 'People' },
+  { id: 'settings', label: 'Society settings' },
   { id: 'platform', label: 'Platform' },
 ];
+
+/**
+ * Groups of committee work: a menu without them belongs to someone at the gate, who sees the gate first.
+ * Settings isn't one: guards may look up the flats (Structure) too.
+ */
+const OFFICE_GROUPS: ReadonlySet<NavGroupId> = new Set(['money', 'people', 'platform']);
 
 interface NavSection {
   /** Null for the items above every heading. */
   id: NavGroupId | null;
   label: string | null;
   items: NavItem[];
+  /** Whether the heading opens and folds the group (not on short menus or on the rail of icons). */
+  foldable: boolean;
   /** Folded away by the person (never on the rail of icons, which shows every icon). */
   folded: boolean;
   /** What shows under the heading: everything, or when folded only the page being shown. */
@@ -96,34 +102,36 @@ interface NavSection {
 /** Add an entry here as each feature route lands. */
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', icon: 'dashboard', link: '/dashboard' },
-  { label: 'Stats', icon: 'insights', link: '/stats', group: 'insights', visible: canOpenStats },
+  { label: 'Stats', icon: 'insights', link: '/stats', visible: canOpenStats },
   {
-    label: 'Societies',
-    icon: 'apartment',
-    link: '/societies',
-    group: 'setup',
-    permission: 'SOCIETY.SETTINGS.VIEW',
+    label: 'Notices',
+    icon: 'campaign',
+    link: '/notices',
+    group: 'community',
+    permission: 'NOTICE.POST.VIEW',
   },
   {
-    label: 'Structure',
-    icon: 'domain',
-    link: '/structure',
-    group: 'setup',
-    permission: 'FLAT.DIRECTORY.VIEW',
+    label: 'Complaints',
+    icon: 'report_problem',
+    link: '/complaints',
+    group: 'community',
+    permission: 'COMPLAINT.TICKET.VIEW',
   },
   {
-    label: 'Users',
-    icon: 'group',
-    link: '/users',
-    group: 'setup',
-    permission: 'USER.ACCOUNT.VIEW',
+    label: 'Meetings',
+    icon: 'groups',
+    link: '/meetings',
+    group: 'community',
+    visible: canOpenMeetings,
+    module: 'GOVERNANCE',
   },
   {
-    label: 'Invitations',
-    icon: 'mail',
-    link: '/invitations',
-    group: 'setup',
-    visible: canOpenInvitations,
+    label: 'Rules',
+    icon: 'gavel',
+    link: '/policies',
+    group: 'community',
+    permission: 'POLICY.RULE.VIEW',
+    module: 'POLICIES',
   },
   {
     label: 'Gate',
@@ -140,6 +148,14 @@ const NAV_ITEMS: NavItem[] = [
     group: 'gate',
     visible: (auth, id) =>
       auth.can('STAFF.ENTRY.VIEW', id) && !auth.can('VISITOR.ENTRY.UPDATE', id),
+  },
+  {
+    label: 'Parking gate',
+    icon: 'garage',
+    link: '/gate/parking',
+    group: 'gate',
+    visible: canOpenParkingGate,
+    module: 'PARKING',
   },
   {
     label: 'Visitors',
@@ -159,24 +175,8 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Parking',
     icon: 'local_parking',
     link: '/parking',
-    group: 'facilities',
-    permission: 'PARKING.ADMIN.VIEW',
-    module: 'PARKING',
-  },
-  {
-    label: 'My parking',
-    icon: 'local_parking',
-    link: '/my-parking',
-    group: 'facilities',
-    visible: (auth, id) => canOpenMyParking(auth, id) && !auth.can('PARKING.ADMIN.VIEW', id),
-    module: 'PARKING',
-  },
-  {
-    label: 'Parking gate',
-    icon: 'garage',
-    link: '/gate/parking',
     group: 'gate',
-    visible: canOpenParkingGate,
+    permission: 'PARKING.ADMIN.VIEW',
     module: 'PARKING',
   },
   {
@@ -187,34 +187,12 @@ const NAV_ITEMS: NavItem[] = [
     visible: (auth, id) => canOpenMyStaff(auth, id) && !auth.can('STAFF.DIRECTORY.VIEW', id),
   },
   {
-    label: 'Notices',
-    icon: 'campaign',
-    link: '/notices',
-    group: 'community',
-    permission: 'NOTICE.POST.VIEW',
-  },
-  {
-    label: 'Rules',
-    icon: 'gavel',
-    link: '/policies',
-    group: 'community',
-    permission: 'POLICY.RULE.VIEW',
-    module: 'POLICIES',
-  },
-  {
-    label: 'Meetings',
-    icon: 'groups',
-    link: '/meetings',
-    group: 'community',
-    visible: canOpenMeetings,
-    module: 'GOVERNANCE',
-  },
-  {
-    label: 'Complaints',
-    icon: 'report_problem',
-    link: '/complaints',
-    group: 'community',
-    permission: 'COMPLAINT.TICKET.VIEW',
+    label: 'My parking',
+    icon: 'local_parking',
+    link: '/my-parking',
+    group: 'gate',
+    visible: (auth, id) => canOpenMyParking(auth, id) && !auth.can('PARKING.ADMIN.VIEW', id),
+    module: 'PARKING',
   },
   {
     label: 'Maintenance',
@@ -241,10 +219,38 @@ const NAV_ITEMS: NavItem[] = [
     module: 'ONLINE_PAYMENTS',
   },
   {
+    label: 'Users',
+    icon: 'group',
+    link: '/users',
+    group: 'people',
+    permission: 'USER.ACCOUNT.VIEW',
+  },
+  {
+    label: 'Invitations',
+    icon: 'mail',
+    link: '/invitations',
+    group: 'people',
+    visible: canOpenInvitations,
+  },
+  {
+    label: 'Societies',
+    icon: 'apartment',
+    link: '/societies',
+    group: 'settings',
+    permission: 'SOCIETY.SETTINGS.VIEW',
+  },
+  {
+    label: 'Structure',
+    icon: 'domain',
+    link: '/structure',
+    group: 'settings',
+    permission: 'FLAT.DIRECTORY.VIEW',
+  },
+  {
     label: 'Permissions',
     icon: 'tune',
     link: '/permissions',
-    group: 'setup',
+    group: 'settings',
     permission: 'SOCIETY.PERMISSION.VIEW',
   },
   {
@@ -252,7 +258,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: 'workspace_premium',
     // The society's own plan, so with its setup rather than under Platform (the super admin's tools).
     link: '/subscription',
-    group: 'setup',
+    group: 'settings',
     permission: 'SOCIETY.SUBSCRIPTION.VIEW',
   },
   {
@@ -415,14 +421,17 @@ export class Shell {
   /**
    * The visible items under their headings; headings with nothing to show are dropped. Platform comes right
    * after the dashboard: whoever sees it runs the platform, and those are their main screens (the society
-   * modules below are for the society picked in the switcher).
+   * modules below are for the society picked in the switcher). Someone with no committee work (a guard)
+   * sees the gate first instead.
    */
   protected readonly navSections = computed<NavSection[]>(() => {
     const items = this.navItems();
     const top = { id: null, label: null, items: items.filter((item) => !item.group) };
+    const office = items.some((item) => item.group && OFFICE_GROUPS.has(item.group));
+    const first: NavGroupId = office ? 'platform' : 'gate';
     const order = [
-      ...NAV_GROUPS.filter((g) => g.id === 'platform'),
-      ...NAV_GROUPS.filter((g) => g.id !== 'platform'),
+      ...NAV_GROUPS.filter((g) => g.id === first),
+      ...NAV_GROUPS.filter((g) => g.id !== first),
     ];
     const grouped = order.map((g) => ({
       id: g.id,
@@ -433,16 +442,24 @@ export class Shell {
     this.url(); // follow navigation
     const isActive = (item: NavItem) => this.router.isActive(item.link, ACTIVE_MATCH);
     const sections = [top, ...grouped].filter((section) => section.items.length > 0);
+    if (rail || !foldsMenu(items.length)) {
+      return sections.map((section) => ({
+        ...section,
+        foldable: false,
+        folded: false,
+        shown: section.items,
+      }));
+    }
     // Until the person opens or folds a group, one is open: the current page's, else the first.
     const firstGroup = sections.find((section) => section.id !== null);
     const pick =
       sections.find((section) => section.id !== null && section.items.some(isActive)) ?? firstGroup;
     const open = this.sidebar.openGroups() ?? new Set(pick?.id ? [pick.id] : []);
     return sections.map((section) => {
-      const folded = !rail && section.id !== null && !open.has(section.id);
+      const folded = section.id !== null && !open.has(section.id);
       // A folded group still shows the page being shown.
       const shown = folded ? section.items.filter(isActive) : section.items;
-      return { ...section, folded, shown };
+      return { ...section, foldable: true, folded, shown };
     });
   });
 

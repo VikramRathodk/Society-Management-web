@@ -18,8 +18,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTabsModule } from '@angular/material/tabs';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Observable, catchError, filter, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { FinanceApi } from '../../core/api/finance.api';
@@ -40,6 +38,7 @@ import {
   RefundStatus,
 } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { SectionTab, SectionTabs } from '../../shared/section-tabs';
 import { sortBy } from '../../shared/sort';
 import { Tone } from '../../shared/ui';
 import { closedWithResult } from '../../shared/dialog-result';
@@ -217,34 +216,13 @@ export const REFUND_STATUS: Record<RefundStatus, { label: string; tone: Tone }> 
 /** Links between the maintenance pages, shown under each page header. */
 @Component({
   selector: 'app-maintenance-tabs',
-  imports: [MatTabsModule, RouterLink, RouterLinkActive],
-  template: `
-    <nav mat-tab-nav-bar [tabPanel]="panel" mat-stretch-tabs="false" aria-label="Maintenance">
-      @for (tab of tabs(); track tab.link) {
-        <a
-          mat-tab-link
-          [routerLink]="tab.link"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: tab.exact }"
-          [active]="rla.isActive"
-          >{{ tab.label }}</a
-        >
-      }
-    </nav>
-    <mat-tab-nav-panel #panel />
-  `,
-  styles: `
-    :host {
-      display: block;
-      margin: -12px 0 20px;
-    }
-  `,
+  imports: [SectionTabs],
+  template: `<app-section-tabs label="Maintenance" [tabs]="tabs()" />`,
 })
 export class MaintenanceTabs {
   private readonly access = inject(MaintenanceAccess);
 
-  protected readonly tabs = computed(() => {
+  protected readonly tabs = computed<SectionTab[]>(() => {
     const a = this.access;
     const tabs = [
       { label: 'Dues', link: '/maintenance', exact: true },

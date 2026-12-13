@@ -408,7 +408,9 @@ const MEMBERS_SHOWN = 50;
                   @if (isFree(sub)) {
                     Free
                   } @else {
-                    {{ money(sub.chargePerPeriod) }} {{ cycle(sub.cycle).toLowerCase() }}
+                    <!-- The charge is for the next period, so it follows a scheduled change. -->
+                    {{ money(sub.chargePerPeriod) }}
+                    {{ cycle(sub.pendingCycle ?? sub.cycle).toLowerCase() }}
                   }
                   @if (sub.discountPercent > 0) {
                     · {{ sub.discountPercent }}% off for {{ sub.discountPeriodsLeft }} more
@@ -420,9 +422,13 @@ const MEMBERS_SHOWN = 50;
                 <dd>
                   {{ sub.status === 'CANCELLED' ? '—' : (sub.nextInvoiceOn | date: 'd MMM y') }}
                 </dd>
-                @if (sub.pendingPlan) {
+                @if (sub.pendingPlan || sub.pendingCycle) {
                   <dt>Changing to</dt>
-                  <dd>{{ sub.pendingPlan.name }} from the next period</dd>
+                  <dd>
+                    {{ (sub.pendingPlan ?? sub.plan).name }},
+                    {{ cycle(sub.pendingCycle ?? sub.cycle).toLowerCase() }}, from
+                    {{ sub.nextInvoiceOn | date: 'd MMM y' }}
+                  </dd>
                 }
               </dl>
             </div>
@@ -1150,8 +1156,9 @@ export class SocietyOverview {
     return [s.address, s.city, s.state, s.pincode].filter(Boolean).join(', ');
   }
 
+  /** Whether the charge shown (the next period's) is free. */
   protected isFree(sub: SocietySubscription): boolean {
-    return isFreePlan(sub.plan);
+    return isFreePlan(sub.pendingPlan ?? sub.plan);
   }
 
   protected num(n: number | null | undefined): string | null {

@@ -6,6 +6,16 @@ export const SIDEBAR_COLLAPSED_KEY = 'sahvasa.sidebarCollapsed';
 export const SIDEBAR_OPEN_GROUPS_KEY = 'sahvasa.sidebarOpenGroups';
 
 /**
+ * Menu groups fold only when the menu has at least this many items. Shorter menus (a resident's or a
+ * guard's) show everything: folding them would only hide the few pages the person uses.
+ */
+export const FOLD_MENU_FROM_ITEMS = 11;
+
+export function foldsMenu(itemCount: number): boolean {
+  return itemCount >= FOLD_MENU_FROM_ITEMS;
+}
+
+/**
  * How the person arranged the sidebar, remembered between visits: collapsed to a rail of icons (larger
  * screens), and which menu groups they keep open.
  */

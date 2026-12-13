@@ -15,10 +15,22 @@ import {
   SocietySubscription,
 } from '../../core/models';
 import { ChartSeries, ChartView } from '../../shared/chart';
-import { EmptyState, PageHeader, Section, Skeleton, StatCard, StatusPill, Tone } from '../../shared/ui';
+import {
+  EmptyState,
+  PageHeader,
+  Section,
+  Skeleton,
+  StatCard,
+  StatusPill,
+  Tone,
+} from '../../shared/ui';
 import { isFreePlan } from '../subscription/subscription-ui';
 
-const RUPEES = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const RUPEES = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
 const DAY = 86_400_000;
 /** A society still setting up after this many days probably needs a call. */
 export const STUCK_AFTER_DAYS = 14;
@@ -52,11 +64,20 @@ function plural(n: number, one: string, many = one + 's'): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** Monthly recurring revenue: what paying societies are charged, with yearly plans spread over 12 months. */
+/**
+ * Monthly recurring revenue: what paying societies are charged, with yearly plans spread over
+ * 12 months. The charge is for the next period, so it follows a scheduled plan or cycle change.
+ */
 export function monthlyRevenue(subs: SocietySubscription[]): number {
   return subs
-    .filter((s) => (s.status === 'ACTIVE' || s.status === 'PAST_DUE') && !isFreePlan(s.plan))
-    .reduce((sum, s) => sum + (s.cycle === 'YEARLY' ? s.chargePerPeriod / 12 : s.chargePerPeriod), 0);
+    .filter(
+      (s) =>
+        (s.status === 'ACTIVE' || s.status === 'PAST_DUE') && !isFreePlan(s.pendingPlan ?? s.plan),
+    )
+    .reduce((sum, s) => {
+      const yearly = (s.pendingCycle ?? s.cycle) === 'YEARLY';
+      return sum + (yearly ? s.chargePerPeriod / 12 : s.chargePerPeriod);
+    }, 0);
 }
 
 /** Everything that needs the platform team, most urgent first. */
@@ -86,7 +107,9 @@ export function attentionItems(data: PlatformData, now = Date.now()): AttentionI
       weight: 200 + days,
     });
   }
-  for (const s of data.subscriptions.filter((x) => x.status === 'SUSPENDED' || x.status === 'PAST_DUE')) {
+  for (const s of data.subscriptions.filter(
+    (x) => x.status === 'SUSPENDED' || x.status === 'PAST_DUE',
+  )) {
     items.push({
       kind: 'subscription',
       title: s.societyName ?? `Society ${s.societyId}`,
@@ -170,7 +193,12 @@ function monthKey(iso: string | null): string | null {
       </app-empty-state>
     } @else {
       <div class="stats">
-        <app-stat-card icon="apartment" label="Live societies" [value]="stat(stats()?.live)" link="/societies" />
+        <app-stat-card
+          icon="apartment"
+          label="Live societies"
+          [value]="stat(stats()?.live)"
+          link="/societies"
+        />
         <app-stat-card
           icon="construction"
           label="Setting up"
@@ -198,14 +226,21 @@ function monthKey(iso: string | null): string | null {
           link="/billing"
           [tone]="(stats()?.overdue ?? 0) > 0 ? 'warning' : 'neutral'"
         />
-        <app-stat-card icon="door_front" label="Flats on Sahvasa" [value]="stat(stats()?.flats)" link="/billing" />
+        <app-stat-card
+          icon="door_front"
+          label="Flats on Sahvasa"
+          [value]="stat(stats()?.flats)"
+          link="/billing"
+        />
       </div>
 
       <div class="grid">
         <app-section
           class="attention"
           title="Needs attention"
-          [subtitle]="attention().length ? plural(attention().length, 'item') + ', most urgent first' : null"
+          [subtitle]="
+            attention().length ? plural(attention().length, 'item') + ', most urgent first' : null
+          "
         >
           @if (loading()) {
             <app-skeleton variant="rows" [count]="4" />
@@ -227,7 +262,9 @@ function monthKey(iso: string | null): string | null {
                       <span class="row-title">{{ item.title }}</span>
                       <span class="row-sub">{{ item.detail }}</span>
                     </span>
-                    <app-status-pill [tone]="item.tone" icon="none">{{ item.label }}</app-status-pill>
+                    <app-status-pill [tone]="item.tone" icon="none">{{
+                      item.label
+                    }}</app-status-pill>
                   </a>
                 </li>
               }
@@ -264,7 +301,9 @@ function monthKey(iso: string | null): string | null {
               @for (p of plans(); track p.name) {
                 <li>
                   <span class="plan-name">{{ p.name }}</span>
-                  <span class="bar" aria-hidden="true"><span [style.width.%]="p.share"></span></span>
+                  <span class="bar" aria-hidden="true"
+                    ><span [style.width.%]="p.share"></span
+                  ></span>
                   <span class="plan-count tabular">{{ p.count }}</span>
                 </li>
               }
@@ -286,11 +325,14 @@ function monthKey(iso: string | null): string | null {
                     <span class="row-text">
                       <span class="row-title">{{ s.name }}</span>
                       <span class="row-sub"
-                        >{{ s.city || s.address || 'No address' }} · joined {{ s.createdAt | date: 'd MMM y' }}</span
+                        >{{ s.city || s.address || 'No address' }} · joined
+                        {{ s.createdAt | date: 'd MMM y' }}</span
                       >
                     </span>
                     @if (s.status === 'SETUP') {
-                      <app-status-pill tone="warning" icon="construction">Setting up</app-status-pill>
+                      <app-status-pill tone="warning" icon="construction"
+                        >Setting up</app-status-pill
+                      >
                     } @else {
                       <app-status-pill tone="success">Live</app-status-pill>
                     }

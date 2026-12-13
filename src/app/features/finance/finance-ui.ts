@@ -26,8 +26,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTabsModule } from '@angular/material/tabs';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Observable, filter } from 'rxjs';
 
 import { FinanceApi } from '../../core/api/finance.api';
@@ -42,6 +40,7 @@ import {
   VoucherType,
 } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { SectionTab, SectionTabs } from '../../shared/section-tabs';
 import { Tone } from '../../shared/ui';
 import { inr, todayIso } from '../maintenance/maintenance-ui';
 import { closedWithResult } from '../../shared/dialog-result';
@@ -216,34 +215,13 @@ export class FinanceAccess {
 
 @Component({
   selector: 'app-finance-tabs',
-  imports: [MatTabsModule, RouterLink, RouterLinkActive],
-  template: `
-    <nav mat-tab-nav-bar [tabPanel]="panel" mat-stretch-tabs="false" aria-label="Finance">
-      @for (tab of tabs(); track tab.link) {
-        <a
-          mat-tab-link
-          [routerLink]="tab.link"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [routerLinkActiveOptions]="{ exact: tab.exact }"
-          [active]="rla.isActive"
-          >{{ tab.label }}</a
-        >
-      }
-    </nav>
-    <mat-tab-nav-panel #panel />
-  `,
-  styles: `
-    :host {
-      display: block;
-      margin: -12px 0 20px;
-    }
-  `,
+  imports: [SectionTabs],
+  template: `<app-section-tabs label="Finance" [tabs]="tabs()" />`,
 })
 export class FinanceTabs {
   private readonly access = inject(FinanceAccess);
 
-  protected readonly tabs = computed(() => {
+  protected readonly tabs = computed<SectionTab[]>(() => {
     const a = this.access;
     const tabs = [{ label: 'Overview', link: '/finance', exact: true }];
     if (a.canViewVouchers())

@@ -17,9 +17,20 @@ const NOW = new Date('2026-12-13T12:00:00Z').getTime();
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
 
 const plan = (name: string, price: number): Plan =>
-  ({ id: price, code: name.toUpperCase(), name, priceMonthly: price, priceYearly: price * 10 }) as Plan;
+  ({
+    id: price,
+    code: name.toUpperCase(),
+    name,
+    priceMonthly: price,
+    priceYearly: price * 10,
+  }) as Plan;
 
-const society = (id: number, name: string, status: 'SETUP' | 'LIVE', createdDaysAgo: number): Society => ({
+const society = (
+  id: number,
+  name: string,
+  status: 'SETUP' | 'LIVE',
+  createdDaysAgo: number,
+): Society => ({
   id,
   name,
   address: null,
@@ -46,7 +57,15 @@ const subscription = (
   charge: number,
   flats = 40,
 ): SocietySubscription =>
-  ({ societyId, societyName: `Society ${societyId}`, plan: p, status, cycle, chargePerPeriod: charge, flats }) as SocietySubscription;
+  ({
+    societyId,
+    societyName: `Society ${societyId}`,
+    plan: p,
+    status,
+    cycle,
+    chargePerPeriod: charge,
+    flats,
+  }) as SocietySubscription;
 
 const application = (name: string, createdDaysAgo: number): SocietyApplication =>
   ({
@@ -58,8 +77,21 @@ const application = (name: string, createdDaysAgo: number): SocietyApplication =
     createdAt: daysAgo(createdDaysAgo),
   }) as SocietyApplication;
 
-const invoice = (societyName: string, balance: number, dueDaysAgo: number): PlatformInvoiceSummary =>
-  ({ id: 1, number: 'SV-1', societyId: 5, societyName, balance, total: balance, dueOn: daysAgo(dueDaysAgo), overdue: true }) as PlatformInvoiceSummary;
+const invoice = (
+  societyName: string,
+  balance: number,
+  dueDaysAgo: number,
+): PlatformInvoiceSummary =>
+  ({
+    id: 1,
+    number: 'SV-1',
+    societyId: 5,
+    societyName,
+    balance,
+    total: balance,
+    dueOn: daysAgo(dueDaysAgo),
+    overdue: true,
+  }) as PlatformInvoiceSummary;
 
 const free = plan('Free', 0);
 const basic = plan('Basic', 999);
@@ -76,18 +108,39 @@ describe('platform overview figures', () => {
     expect(monthlyRevenue(subs)).toBe(999 + 1000);
   });
 
+  it('reads the charge by the scheduled cycle, since it is for the next period', () => {
+    const switching = {
+      ...subscription(1, basic, 'ACTIVE', 'MONTHLY', 12_000),
+      pendingCycle: 'YEARLY' as const,
+    };
+    expect(monthlyRevenue([switching])).toBe(1000);
+  });
+
   it('lists what needs attention, most urgent first, and leaves fresh setups alone', () => {
     const items = attentionItems(
       {
-        societies: [society(1, 'Fresh CHS', 'SETUP', 3), society(2, 'Stuck CHS', 'SETUP', 30), society(3, 'Live CHS', 'LIVE', 60)],
+        societies: [
+          society(1, 'Fresh CHS', 'SETUP', 3),
+          society(2, 'Stuck CHS', 'SETUP', 30),
+          society(3, 'Live CHS', 'LIVE', 60),
+        ],
         applications: [application('Lake View', 3)],
         subscriptions: [subscription(9, basic, 'SUSPENDED', 'MONTHLY', 999)],
         overdueInvoices: [invoice('Avengers Tower', 2598, 5)],
       },
       NOW,
     );
-    expect(items.map((i) => i.title)).toEqual(['Lake View', 'Avengers Tower', 'Society 9', 'Stuck CHS']);
-    expect(items[0]).toMatchObject({ label: 'Waiting 3 days', tone: 'warning', link: '/registrations' });
+    expect(items.map((i) => i.title)).toEqual([
+      'Lake View',
+      'Avengers Tower',
+      'Society 9',
+      'Stuck CHS',
+    ]);
+    expect(items[0]).toMatchObject({
+      label: 'Waiting 3 days',
+      tone: 'warning',
+      link: '/registrations',
+    });
     expect(items[1]).toMatchObject({ label: '5 days overdue', tone: 'danger' });
     expect(items[1].detail).toContain('₹2,598');
     expect(items[3]).toMatchObject({ label: '30 days since sign-up', link: '/societies/2' });
@@ -122,17 +175,23 @@ describe('PlatformOverview', () => {
   });
 
   function respond(opts: { failInvoices?: boolean } = {}): void {
-    http.expectOne('/api/societies').flush([
-      society(1, 'Stark Tower', 'LIVE', 40),
-      society(2, 'Slow Start CHS', 'SETUP', 45),
-    ]);
     http
-      .expectOne((r) => r.url === '/api/society-applications' && r.params.get('status') === 'PENDING')
+      .expectOne('/api/societies')
+      .flush([society(1, 'Stark Tower', 'LIVE', 40), society(2, 'Slow Start CHS', 'SETUP', 45)]);
+    http
+      .expectOne(
+        (r) => r.url === '/api/society-applications' && r.params.get('status') === 'PENDING',
+      )
       .flush([application('Lake View', 1)]);
     http
       .expectOne('/api/platform/subscriptions')
-      .flush([subscription(1, basic, 'ACTIVE', 'MONTHLY', 999, 120), subscription(2, free, 'ACTIVE', 'MONTHLY', 0, 16)]);
-    const inv = http.expectOne((r) => r.url === '/api/platform/invoices' && r.params.get('overdue') === 'true');
+      .flush([
+        subscription(1, basic, 'ACTIVE', 'MONTHLY', 999, 120),
+        subscription(2, free, 'ACTIVE', 'MONTHLY', 0, 16),
+      ]);
+    const inv = http.expectOne(
+      (r) => r.url === '/api/platform/invoices' && r.params.get('overdue') === 'true',
+    );
     if (opts.failInvoices) inv.flush('boom', { status: 500, statusText: 'Server error' });
     else inv.flush([invoice('Stark Tower', 2598, 4)]);
   }

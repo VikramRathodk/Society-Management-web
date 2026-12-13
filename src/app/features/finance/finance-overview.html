@@ -1,4 +1,29 @@
-<app-page-header title="Finance" [subtitle]="subtitle()" />
+<app-page-header title="Finance" [subtitle]="subtitle()">
+  @if (data()?.books?.started && (access.canRecord() || access.canJournal())) {
+    <button mat-flat-button [matMenuTriggerFor]="newMenu">
+      <mat-icon>add</mat-icon>
+      New entry
+    </button>
+    <mat-menu #newMenu="matMenu">
+      @if (access.canRecord()) {
+        <button mat-menu-item (click)="record('RECEIPT')">
+          <mat-icon>call_received</mat-icon>Income received
+        </button>
+        <button mat-menu-item (click)="record('PAYMENT')">
+          <mat-icon>call_made</mat-icon>Expense paid
+        </button>
+        <button mat-menu-item (click)="record('CONTRA')">
+          <mat-icon>swap_horiz</mat-icon>Transfer cash / bank
+        </button>
+      }
+      @if (access.canJournal()) {
+        <button mat-menu-item (click)="record('JOURNAL')">
+          <mat-icon>edit_note</mat-icon>Journal entry
+        </button>
+      }
+    </mat-menu>
+  }
+</app-page-header>
 
 <app-finance-tabs />
 
@@ -122,27 +147,6 @@
       </div>
     }
   } @else {
-    @if (access.canRecord() || access.canJournal()) {
-      <div class="actions-bar">
-        @if (access.canRecord()) {
-          <button mat-flat-button (click)="record('RECEIPT')">
-            <mat-icon>call_received</mat-icon>Record income
-          </button>
-          <button mat-flat-button (click)="record('PAYMENT')">
-            <mat-icon>call_made</mat-icon>Record expense
-          </button>
-          <button mat-stroked-button (click)="record('CONTRA')">
-            <mat-icon>swap_horiz</mat-icon>Transfer
-          </button>
-        }
-        @if (access.canJournal()) {
-          <button mat-stroked-button (click)="record('JOURNAL')">
-            <mat-icon>edit_note</mat-icon>Journal entry
-          </button>
-        }
-      </div>
-    }
-
     <div class="stats">
       <app-stat-card
         icon="account_balance_wallet"
