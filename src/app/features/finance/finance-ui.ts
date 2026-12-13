@@ -44,6 +44,7 @@ import { SectionTab, SectionTabs } from '../../shared/section-tabs';
 import { Tone } from '../../shared/ui';
 import { inr, todayIso } from '../maintenance/maintenance-ui';
 import { closedWithResult } from '../../shared/dialog-result';
+import { PermissionCode } from '../../core/auth/permissions';
 
 // ---- Labels ----
 
@@ -180,7 +181,7 @@ export class FinanceAccess {
   private readonly auth = inject(AuthStore);
   private readonly ctx = inject(SocietyContextStore);
 
-  private wide(permission: string): boolean {
+  private wide(permission: PermissionCode): boolean {
     if (this.auth.canOnPlatform(permission)) return true;
     const societyId = this.ctx.selectedSocietyId();
     if (!this.auth.can(permission, societyId)) return false;

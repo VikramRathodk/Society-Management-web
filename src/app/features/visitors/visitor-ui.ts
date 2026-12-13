@@ -21,6 +21,7 @@ import { Visitor, VisitorStatus } from '../../core/models';
 import { AuthStore } from '../../core/auth/auth.store';
 import { confirmDialog } from '../../shared/confirm-dialog';
 import { Avatar, StatusPill, Tone } from '../../shared/ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /** How each status reads and is coloured everywhere. */
 export const VISITOR_STATUS: Record<VisitorStatus, { label: string; tone: Tone }> = {
@@ -309,12 +310,12 @@ export class VisitorActions {
   private readonly auth = inject(AuthStore);
   private readonly dialog = inject(MatDialog);
 
-  can(permission: string, visitor: Visitor): boolean {
+  can(permission: PermissionCode, visitor: Visitor): boolean {
     return this.auth.can(permission, visitor.societyId);
   }
 
   /** Approve/reject: residents decide for their own flat; anyone else also needs OVERRIDE. */
-  canDecide(permission: string, visitor: Visitor): boolean {
+  canDecide(permission: PermissionCode, visitor: Visitor): boolean {
     return (
       this.can(permission, visitor) &&
       (this.isResidentOf(visitor) || this.can('VISITOR.APPROVAL.OVERRIDE', visitor))

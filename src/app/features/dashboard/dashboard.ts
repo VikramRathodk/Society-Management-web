@@ -46,6 +46,7 @@ import { VisitorActions, VisitorPhotos, VisitorRow, timeAgo } from '../visitors/
 import { DuesSpotlight, MoneyGlance, rupees } from './dashboard-ui';
 import { DashboardTrends } from './dashboard-trends';
 import { canOpenMeetings } from '../governance/governance-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /** Which home screen fits what the user can do (roles are configurable, so this goes by permissions). */
 export type Persona = 'committee' | 'gate' | 'resident';
@@ -110,7 +111,7 @@ export class Dashboard {
   private readonly reportingApi = inject(ReportingApi);
   private readonly plan = inject(SubscriptionAccessStore);
   /** A parking permission in a society whose plan includes parking. */
-  private readonly parking = (permission: string) =>
+  private readonly parking = (permission: PermissionCode) =>
     this.plan.allows('PARKING') && this.ctx.selectedSocietyId() != null && this.can(permission);
   private readonly complaintApi = inject(ComplaintApi);
   private readonly noticeApi = inject(NoticeApi);
@@ -125,7 +126,7 @@ export class Dashboard {
   protected readonly greeting = greetingFor(this.today);
   protected readonly firstName = computed(() => this.auth.user()?.name.split(' ')[0] ?? '');
 
-  private readonly can = (permission: string) =>
+  private readonly can = (permission: PermissionCode) =>
     this.auth.can(permission, this.ctx.selectedSocietyId());
   protected readonly canViewVisitors = computed(() => this.can('VISITOR.ENTRY.VIEW'));
   protected readonly canViewComplaints = computed(

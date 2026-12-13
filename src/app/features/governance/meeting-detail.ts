@@ -28,6 +28,7 @@ import {
   turnoutText,
   voteDialog,
 } from './governance-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /**
  * One meeting: when and where, the agenda with its resolutions and voting, replies, and the minutes.
@@ -74,7 +75,7 @@ export class MeetingDetail {
   protected readonly fileSize = fileSize;
   protected readonly turnoutText = turnoutText;
 
-  private readonly can = (p: string) => this.auth.can(p, this.meeting()?.societyId ?? null);
+  private readonly can = (p: PermissionCode) => this.auth.can(p, this.meeting()?.societyId ?? null);
   protected readonly organises = computed(() => this.can('GOVERNANCE.MEETING.CREATE'));
   protected readonly announces = computed(() => this.can('GOVERNANCE.MEETING.UPDATE'));
   protected readonly runs = computed(() => this.can('GOVERNANCE.MINUTES.CREATE'));

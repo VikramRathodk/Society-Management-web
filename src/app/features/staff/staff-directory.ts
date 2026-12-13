@@ -18,7 +18,15 @@ import { SocietyContextStore } from '../../core/society-context/society-context.
 import { saveResponse } from '../../shared/export-dialog';
 import { EmptyState, PageHeader, Skeleton } from '../../shared/ui';
 import { editStaffDialog } from './staff-dialogs';
-import { STAFF_TYPES, StaffPhoto, StaffPhotos, StaffStatePill, monthOf, typeLabel } from './staff-ui';
+import {
+  STAFF_TYPES,
+  StaffPhoto,
+  StaffPhotos,
+  StaffStatePill,
+  monthOf,
+  typeLabel,
+} from './staff-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 type ViewKey = 'pending' | 'all' | 'domestic' | 'society' | 'blocked';
 
@@ -73,15 +81,26 @@ const VIEWS: { value: ViewKey; label: string; query: StaffDirectoryQuery }[] = [
     </app-page-header>
 
     <div class="toolbar">
-      <mat-chip-listbox aria-label="Show" [hideSingleSelectionIndicator]="true" (change)="setView($event.value)">
+      <mat-chip-listbox
+        aria-label="Show"
+        [hideSingleSelectionIndicator]="true"
+        (change)="setView($event.value)"
+      >
         @for (v of views; track v.value) {
-          <mat-chip-option [value]="v.value" [selected]="view() === v.value">{{ v.label }}</mat-chip-option>
+          <mat-chip-option [value]="v.value" [selected]="view() === v.value">{{
+            v.label
+          }}</mat-chip-option>
         }
       </mat-chip-listbox>
       <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
         <mat-icon matPrefix>search</mat-icon>
         <mat-label>Name, phone or code</mat-label>
-        <input matInput type="search" [value]="query()" (input)="query.set($any($event.target).value)" />
+        <input
+          matInput
+          type="search"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
       </mat-form-field>
       <mat-form-field appearance="outline" class="type" subscriptSizing="dynamic">
         <mat-label>Works as</mat-label>
@@ -101,7 +120,10 @@ const VIEWS: { value: ViewKey; label: string; query: StaffDirectoryQuery }[] = [
         <button mat-stroked-button (click)="reload()">Try again</button>
       </app-empty-state>
     } @else if (people().length === 0) {
-      <app-empty-state [icon]="view() === 'pending' ? 'task_alt' : 'badge'" [message]="emptyMessage()" />
+      <app-empty-state
+        [icon]="view() === 'pending' ? 'task_alt' : 'badge'"
+        [message]="emptyMessage()"
+      />
     } @else {
       <div class="list">
         @for (s of people(); track s.id) {
@@ -180,7 +202,8 @@ export class StaffDirectory {
   protected readonly types = STAFF_TYPES;
 
   protected readonly view = signal<ViewKey>(
-    (VIEWS.find((v) => v.value === inject(ActivatedRoute).snapshot.queryParamMap.get('view'))?.value ?? 'pending') as ViewKey,
+    (VIEWS.find((v) => v.value === inject(ActivatedRoute).snapshot.queryParamMap.get('view'))
+      ?.value ?? 'pending') as ViewKey,
   );
   protected readonly query = signal('');
   protected readonly type = signal<StaffType | null>(null);
@@ -191,7 +214,7 @@ export class StaffDirectory {
   protected month = monthOf(new Date());
   private readonly attempt = signal(0);
 
-  private readonly can = (p: string) => this.auth.can(p, this.ctx.selectedSocietyId());
+  private readonly can = (p: PermissionCode) => this.auth.can(p, this.ctx.selectedSocietyId());
   protected readonly canManage = computed(() => this.can('STAFF.SOCIETY.MANAGE'));
   protected readonly canExport = computed(() => this.can('STAFF.ATTENDANCE.EXPORT'));
 
@@ -225,7 +248,9 @@ export class StaffDirectory {
         switchMap(([societyId, view, type, q]) => {
           if (societyId == null) return of([] as Staff[]);
           const base = VIEWS.find((v) => v.value === view)!.query;
-          return this.api.directory(societyId, { ...base, type, q: q.trim() || null }).pipe(catchError(() => of(null)));
+          return this.api
+            .directory(societyId, { ...base, type, q: q.trim() || null })
+            .pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(),
       )

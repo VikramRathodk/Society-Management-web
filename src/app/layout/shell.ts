@@ -22,6 +22,7 @@ import {
 import { filter, firstValueFrom, map } from 'rxjs';
 
 import { AuthStore, homeFor } from '../core/auth/auth.store';
+import { PermissionCode } from '../core/auth/permissions';
 import { PushService } from '../core/push';
 import { SocietyContextStore } from '../core/society-context/society-context.store';
 import { ThemeMode, ThemeStore } from '../core/theme';
@@ -47,7 +48,7 @@ interface NavItem {
   icon: string;
   link: string;
   /** Hidden unless the user holds this permission (in the selected society, or platform-wide). */
-  permission?: string;
+  permission?: PermissionCode;
   platform?: boolean;
   /** Instead of a permission: shown when this returns true for the selected society. */
   visible?: (auth: AuthStore, societyId: number | null) => boolean;
@@ -466,7 +467,7 @@ export class Shell {
   /** Quick actions, shown when the user may perform them. */
   private readonly actions = computed<Command[]>(() => {
     const societyId = this.ctx.selectedSocietyId();
-    const can = (p: string) => this.auth.can(p, societyId);
+    const can = (p: PermissionCode) => this.auth.can(p, societyId);
     const go = (link: string) => () => this.router.navigateByUrl(link);
     const list: Command[] = [];
     if (can('VISITOR.ENTRY.CREATE'))

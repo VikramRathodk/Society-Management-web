@@ -4,6 +4,7 @@ import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthApi } from '../api/auth.api';
 import { UserApi } from '../api/user.api';
 import { Access, LoginRequest, MeResponse, User } from '../models';
+import { PermissionCode } from './permissions';
 
 const TOKEN_KEY = 'sm.token';
 
@@ -57,7 +58,7 @@ export class AuthStore {
     this._access.set(null);
   }
 
-  can(permission: string, societyId?: number | null): boolean {
+  can(permission: PermissionCode, societyId?: number | null): boolean {
     const a = this._access();
     if (!a) return false;
     if (a.platformPermissions.includes(permission)) return true;
@@ -67,7 +68,7 @@ export class AuthStore {
     );
   }
 
-  canOnPlatform(permission: string): boolean {
+  canOnPlatform(permission: PermissionCode): boolean {
     return this._access()?.platformPermissions.includes(permission) ?? false;
   }
 

@@ -7,7 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "permissions:sync": "node scripts/sync-permissions.mjs",
+    "permissions:check": "node scripts/sync-permissions.mjs --check"
   },
   "private": true,
   "packageManager": "npm@11.9.0",

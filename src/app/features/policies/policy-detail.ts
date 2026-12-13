@@ -24,6 +24,7 @@ import {
   sendBackDialog,
   versionDialog,
 } from './policy-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /**
  * One policy: the text in force (and any published change still to take effect), accepting it, the
@@ -68,7 +69,8 @@ export class PolicyDetail {
   protected readonly fileSize = fileSize;
 
   private readonly societyId = computed(() => this.policy()?.summary.societyId ?? null);
-  private readonly can = (permission: string) => this.auth.can(permission, this.societyId());
+  private readonly can = (permission: PermissionCode) =>
+    this.auth.can(permission, this.societyId());
   protected readonly canDraft = computed(() => this.can('POLICY.RULE.CREATE'));
   protected readonly canApprove = computed(() => this.can('POLICY.RULE.APPROVE'));
   protected readonly canFollowUp = computed(() => {

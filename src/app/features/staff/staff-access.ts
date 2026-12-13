@@ -3,6 +3,7 @@ import { CanMatchFn, Router } from '@angular/router';
 
 import { AuthStore } from '../../core/auth/auth.store';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /** Kept apart from staff-ui so the routes and the nav don't load the staff pages. */
 
@@ -18,9 +19,13 @@ export function canOpenMyStaff(auth: AuthStore, societyId: number | null): boole
 
 /** A person's page: anyone who sees staff in some way (the backend decides what they see). */
 export function canOpenStaff(auth: AuthStore, societyId: number | null): boolean {
-  return ['STAFF.MEMBER.VIEW', 'STAFF.DIRECTORY.VIEW', 'STAFF.ENTRY.VIEW', 'STAFF.SOCIETY.MANAGE'].some((p) =>
-    auth.can(p, societyId),
-  );
+  const codes: PermissionCode[] = [
+    'STAFF.MEMBER.VIEW',
+    'STAFF.DIRECTORY.VIEW',
+    'STAFF.ENTRY.VIEW',
+    'STAFF.SOCIETY.MANAGE',
+  ];
+  return codes.some((p) => auth.can(p, societyId));
 }
 
 export const staffGuard: CanMatchFn = () =>

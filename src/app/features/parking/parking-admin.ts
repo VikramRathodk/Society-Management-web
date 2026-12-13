@@ -15,7 +15,14 @@ import { Observable, catchError, combineLatest, forkJoin, of, switchMap, tap } f
 
 import { ParkingApi } from '../../core/api/parking.api';
 import { AuthStore } from '../../core/auth/auth.store';
-import { ParkingRequest, ParkingSlot, Vehicle, VehicleStatus, Violation, ViolationStatus } from '../../core/models';
+import {
+  ParkingRequest,
+  ParkingSlot,
+  Vehicle,
+  VehicleStatus,
+  Violation,
+  ViolationStatus,
+} from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { confirmDialog } from '../../shared/confirm-dialog';
 import { saveResponse } from '../../shared/export-dialog';
@@ -34,6 +41,7 @@ import {
   vehicleTypeLabel,
   violationState,
 } from './parking-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 type Tab = 'slots' | 'waitlist' | 'vehicles' | 'reports';
 const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
@@ -79,12 +87,22 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
       }
     </app-page-header>
 
-    <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="tabIndex.set($event)" animationDuration="0ms">
+    <mat-tab-group
+      [selectedIndex]="tabIndex()"
+      (selectedIndexChange)="tabIndex.set($event)"
+      animationDuration="0ms"
+    >
       <mat-tab [label]="'Slots (' + slots().length + ')'">
         <div class="toolbar">
-          <mat-chip-listbox aria-label="Show" [hideSingleSelectionIndicator]="true" (change)="slotFilter.set($event.value ?? 'all')">
+          <mat-chip-listbox
+            aria-label="Show"
+            [hideSingleSelectionIndicator]="true"
+            (change)="slotFilter.set($event.value ?? 'all')"
+          >
             @for (f of slotFilters; track f.value) {
-              <mat-chip-option [value]="f.value" [selected]="slotFilter() === f.value">{{ f.label }}</mat-chip-option>
+              <mat-chip-option [value]="f.value" [selected]="slotFilter() === f.value">{{
+                f.label
+              }}</mat-chip-option>
             }
           </mat-chip-listbox>
           <span class="summary">{{ freeCount() }} free · {{ allottedCount() }} allotted</span>
@@ -94,7 +112,9 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
         } @else if (slots().length === 0) {
           <app-empty-state icon="local_parking" message="No parking slots yet.">
             @if (canManage()) {
-              <button mat-stroked-button (click)="addSlots()">Add slots, one by one or B1-001 to B1-060</button>
+              <button mat-stroked-button (click)="addSlots()">
+                Add slots, one by one or B1-001 to B1-060
+              </button>
             }
           </app-empty-state>
         } @else {
@@ -103,10 +123,20 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
               <h2>{{ group.area }}</h2>
               <div class="tiles">
                 @for (s of group.slots; track s.id) {
-                  <button class="tile" [attr.data-state]="stateOf(s)" [matMenuTriggerFor]="slotMenu" [matMenuTriggerData]="{ s }">
-                    <mat-icon aria-hidden="true">{{ s.purpose === 'VISITOR' ? 'emoji_people' : vehicleTypeIcon(s.vehicleType) }}</mat-icon>
+                  <button
+                    class="tile"
+                    [attr.data-state]="stateOf(s)"
+                    [matMenuTriggerFor]="slotMenu"
+                    [matMenuTriggerData]="{ s }"
+                  >
+                    <mat-icon aria-hidden="true">{{
+                      s.purpose === 'VISITOR' ? 'emoji_people' : vehicleTypeIcon(s.vehicleType)
+                    }}</mat-icon>
                     <strong>{{ s.slotNumber }}</strong>
-                    <span>{{ s.current?.flat ?? (s.active ? (s.purpose === 'VISITOR' ? 'Visitors' : 'Free') : 'Out of use') }}</span>
+                    <span>{{
+                      s.current?.flat ??
+                        (s.active ? (s.purpose === 'VISITOR' ? 'Visitors' : 'Free') : 'Out of use')
+                    }}</span>
                   </button>
                 }
               </div>
@@ -115,19 +145,27 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
         }
         <mat-menu #slotMenu="matMenu">
           <ng-template matMenuContent let-s="s">
-            <p class="menu-title">{{ s.slotNumber }} · {{ slotLabel(s) }}{{ s.monthlyCharge != null ? ' · ' + inr(s.monthlyCharge) + '/month' : '' }}</p>
+            <p class="menu-title">
+              {{ s.slotNumber }} · {{ slotLabel(s)
+              }}{{ s.monthlyCharge != null ? ' · ' + inr(s.monthlyCharge) + '/month' : '' }}
+            </p>
             @if (canManage() && s.active && !s.current && s.purpose === 'RESIDENT') {
-              <button mat-menu-item (click)="allot(s)"><mat-icon>assignment_ind</mat-icon>Allot</button>
+              <button mat-menu-item (click)="allot(s)">
+                <mat-icon>assignment_ind</mat-icon>Allot
+              </button>
             }
             @if (canManage() && s.current) {
-              <button mat-menu-item (click)="release(s)"><mat-icon>assignment_return</mat-icon>Release from {{ s.current.flat }}</button>
+              <button mat-menu-item (click)="release(s)">
+                <mat-icon>assignment_return</mat-icon>Release from {{ s.current.flat }}
+              </button>
             }
             <button mat-menu-item (click)="history(s)"><mat-icon>history</mat-icon>History</button>
             @if (canManage()) {
               <button mat-menu-item (click)="edit(s)"><mat-icon>edit</mat-icon>Edit</button>
               @if (!s.current) {
                 <button mat-menu-item (click)="toggleActive(s)">
-                  <mat-icon>{{ s.active ? 'block' : 'check_circle' }}</mat-icon>{{ s.active ? 'Take out of use' : 'Put back in use' }}
+                  <mat-icon>{{ s.active ? 'block' : 'check_circle' }}</mat-icon
+                  >{{ s.active ? 'Take out of use' : 'Put back in use' }}
                 </button>
                 <button mat-menu-item (click)="remove(s)"><mat-icon>delete</mat-icon>Delete</button>
               }
@@ -146,11 +184,22 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
                 <span class="pos">#{{ r.position }}</span>
                 <mat-icon aria-hidden="true">{{ vehicleTypeIcon(r.vehicleType) }}</mat-icon>
                 <div class="main">
-                  <strong>{{ r.flat }} · {{ vehicleTypeLabel(r.vehicleType) }}{{ r.coveredPreferred ? ', covered if possible' : '' }}</strong>
-                  <span class="meta">Asked {{ r.requestedAt | date: 'd MMM y' }} by {{ r.requestedBy.name }}{{ r.note ? ' · ' + r.note : '' }}</span>
+                  <strong
+                    >{{ r.flat }} · {{ vehicleTypeLabel(r.vehicleType)
+                    }}{{ r.coveredPreferred ? ', covered if possible' : '' }}</strong
+                  >
+                  <span class="meta"
+                    >Asked {{ r.requestedAt | date: 'd MMM y' }} by {{ r.requestedBy.name
+                    }}{{ r.note ? ' · ' + r.note : '' }}</span
+                  >
                 </div>
                 @if (canManage()) {
-                  <button mat-stroked-button [matMenuTriggerFor]="freeMenu" [matMenuTriggerData]="{ r }" [disabled]="freeFor(r).length === 0">
+                  <button
+                    mat-stroked-button
+                    [matMenuTriggerFor]="freeMenu"
+                    [matMenuTriggerData]="{ r }"
+                    [disabled]="freeFor(r).length === 0"
+                  >
                     {{ freeFor(r).length ? 'Allot' : 'No free slot' }}
                   </button>
                   <button mat-button (click)="reject(r)">Reject</button>
@@ -162,23 +211,37 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
         <mat-menu #freeMenu="matMenu">
           <ng-template matMenuContent let-r="r">
             @for (s of freeFor(r); track s.id) {
-              <button mat-menu-item (click)="allot(s, r)">{{ s.slotNumber }} · {{ slotLabel(s) }}</button>
+              <button mat-menu-item (click)="allot(s, r)">
+                {{ s.slotNumber }} · {{ slotLabel(s) }}
+              </button>
             }
           </ng-template>
         </mat-menu>
       </mat-tab>
 
-      <mat-tab [label]="'Vehicles' + (pendingVehicles() ? ' (' + pendingVehicles() + ' to approve)' : '')">
+      <mat-tab
+        [label]="'Vehicles' + (pendingVehicles() ? ' (' + pendingVehicles() + ' to approve)' : '')"
+      >
         <div class="toolbar">
-          <mat-chip-listbox aria-label="Show" [hideSingleSelectionIndicator]="true" (change)="vehicleStatus.set($event.value ?? null)">
+          <mat-chip-listbox
+            aria-label="Show"
+            [hideSingleSelectionIndicator]="true"
+            (change)="vehicleStatus.set($event.value ?? null)"
+          >
             @for (f of vehicleFilters; track f.label) {
-              <mat-chip-option [value]="f.value" [selected]="vehicleStatus() === f.value">{{ f.label }}</mat-chip-option>
+              <mat-chip-option [value]="f.value" [selected]="vehicleStatus() === f.value">{{
+                f.label
+              }}</mat-chip-option>
             }
           </mat-chip-listbox>
           <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
             <mat-icon matPrefix>search</mat-icon>
             <mat-label>Number</mat-label>
-            <input matInput [value]="vehicleQuery()" (input)="vehicleQuery.set($any($event.target).value)" />
+            <input
+              matInput
+              [value]="vehicleQuery()"
+              (input)="vehicleQuery.set($any($event.target).value)"
+            />
           </mat-form-field>
         </div>
         @if (shownVehicles().length === 0) {
@@ -191,14 +254,19 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
                 <div class="main">
                   <strong class="plate">{{ v.registrationNumber }}</strong>
                   <span class="meta">
-                    {{ v.flat }}{{ v.make ? ' · ' + v.make + ' ' + (v.model ?? '') : '' }}{{ v.colour ? ' · ' + v.colour : '' }}{{
-                      v.stickerNumber ? ' · sticker ' + v.stickerNumber : ''
+                    {{ v.flat }}{{ v.make ? ' · ' + v.make + ' ' + (v.model ?? '') : ''
+                    }}{{ v.colour ? ' · ' + v.colour : ''
+                    }}{{ v.stickerNumber ? ' · sticker ' + v.stickerNumber : ''
                     }}{{ v.slotNumber ? ' · slot ' + v.slotNumber : '' }}
                   </span>
                 </div>
-                <app-status-pill [tone]="vehicleState(v.status).tone">{{ vehicleState(v.status).label }}</app-status-pill>
+                <app-status-pill [tone]="vehicleState(v.status).tone">{{
+                  vehicleState(v.status).label
+                }}</app-status-pill>
                 @if (v.rcUrl) {
-                  <button mat-icon-button (click)="openRc(v)" aria-label="View RC"><mat-icon>description</mat-icon></button>
+                  <button mat-icon-button (click)="openRc(v)" aria-label="View RC">
+                    <mat-icon>description</mat-icon>
+                  </button>
                 }
                 @if (canApprove() && (v.status === 'PENDING' || v.status === 'REJECTED')) {
                   <button mat-flat-button (click)="approve(v)">Approve</button>
@@ -214,9 +282,15 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
 
       <mat-tab [label]="'Reports' + (openReports() ? ' (' + openReports() + ' open)' : '')">
         <div class="toolbar">
-          <mat-chip-listbox aria-label="Show" [hideSingleSelectionIndicator]="true" (change)="reportStatus.set($event.value ?? null)">
+          <mat-chip-listbox
+            aria-label="Show"
+            [hideSingleSelectionIndicator]="true"
+            (change)="reportStatus.set($event.value ?? null)"
+          >
             @for (f of reportFilters; track f.label) {
-              <mat-chip-option [value]="f.value" [selected]="reportStatus() === f.value">{{ f.label }}</mat-chip-option>
+              <mat-chip-option [value]="f.value" [selected]="reportStatus() === f.value">{{
+                f.label
+              }}</mat-chip-option>
             }
           </mat-chip-listbox>
         </div>
@@ -228,10 +302,15 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
               <div class="row">
                 <mat-icon aria-hidden="true">report</mat-icon>
                 <div class="main">
-                  <strong><span class="plate">{{ v.vehicleNumber }}</span> · {{ kindLabel(v.kind) }}</strong>
+                  <strong
+                    ><span class="plate">{{ v.vehicleNumber }}</span> ·
+                    {{ kindLabel(v.kind) }}</strong
+                  >
                   <span class="meta">
-                    {{ v.flat ? 'Flat ' + v.flat : 'Not registered' }}{{ v.flatOffences ? ' · ' + v.flatOffences + ' earlier' : '' }} ·
-                    {{ v.slotNumber ?? v.place }} · {{ v.reportedAt | date: 'd MMM, HH:mm' }} by {{ v.reportedBy?.name }}
+                    {{ v.flat ? 'Flat ' + v.flat : 'Not registered'
+                    }}{{ v.flatOffences ? ' · ' + v.flatOffences + ' earlier' : '' }} ·
+                    {{ v.slotNumber ?? v.place }} · {{ v.reportedAt | date: 'd MMM, HH:mm' }} by
+                    {{ v.reportedBy?.name }}
                   </span>
                   @if (v.reply) {
                     <span class="reply">Flat says: {{ v.reply }}</span>
@@ -240,9 +319,13 @@ const TABS: Tab[] = ['slots', 'waitlist', 'vehicles', 'reports'];
                     <span class="meta">Fined {{ inr(v.fineAmount) }}</span>
                   }
                 </div>
-                <app-status-pill [tone]="violationState(v.status).tone">{{ violationState(v.status).label }}</app-status-pill>
+                <app-status-pill [tone]="violationState(v.status).tone">{{
+                  violationState(v.status).label
+                }}</app-status-pill>
                 @if (v.photoUrl) {
-                  <button mat-icon-button (click)="openPhoto(v)" aria-label="View photo"><mat-icon>photo</mat-icon></button>
+                  <button mat-icon-button (click)="openPhoto(v)" aria-label="View photo">
+                    <mat-icon>photo</mat-icon>
+                  </button>
                 }
                 @if (canDecide() && v.status === 'OPEN') {
                   <button mat-flat-button (click)="decide(v)">Decide</button>
@@ -395,7 +478,10 @@ export class ParkingAdmin {
   ];
 
   protected readonly tabIndex = signal(
-    Math.max(0, TABS.indexOf((inject(ActivatedRoute).snapshot.queryParamMap.get('tab') ?? 'slots') as Tab)),
+    Math.max(
+      0,
+      TABS.indexOf((inject(ActivatedRoute).snapshot.queryParamMap.get('tab') ?? 'slots') as Tab),
+    ),
   );
   protected readonly loading = signal(true);
   protected readonly slots = signal<ParkingSlot[]>([]);
@@ -408,16 +494,22 @@ export class ParkingAdmin {
   protected readonly reportStatus = signal<ViolationStatus | null>('OPEN');
   private readonly attempt = signal(0);
 
-  private readonly can = (p: string) => this.auth.can(p, this.ctx.selectedSocietyId());
+  private readonly can = (p: PermissionCode) => this.auth.can(p, this.ctx.selectedSocietyId());
   protected readonly canManage = computed(() => this.can('PARKING.SLOT.MANAGE'));
   protected readonly canExport = computed(() => this.can('PARKING.ADMIN.EXPORT'));
   protected readonly canApprove = computed(() => this.can('PARKING.VEHICLE.APPROVE'));
   protected readonly canDecide = computed(() => this.can('PARKING.VIOLATION.DECIDE'));
 
-  protected readonly freeCount = computed(() => this.slots().filter((s) => this.stateOf(s) === 'free').length);
+  protected readonly freeCount = computed(
+    () => this.slots().filter((s) => this.stateOf(s) === 'free').length,
+  );
   protected readonly allottedCount = computed(() => this.slots().filter((s) => !!s.current).length);
-  protected readonly pendingVehicles = computed(() => this.vehicles().filter((v) => v.status === 'PENDING').length);
-  protected readonly openReports = computed(() => this.reports().filter((v) => v.status === 'OPEN').length);
+  protected readonly pendingVehicles = computed(
+    () => this.vehicles().filter((v) => v.status === 'PENDING').length,
+  );
+  protected readonly openReports = computed(
+    () => this.reports().filter((v) => v.status === 'OPEN').length,
+  );
 
   /** Slots by area (no area last), each by number, after the chip filter. */
   protected readonly areas = computed(() => {
@@ -430,13 +522,24 @@ export class ParkingAdmin {
     }
     return [...groups.entries()]
       .sort(([a], [b]) => (a === 'No area' ? 1 : b === 'No area' ? -1 : a.localeCompare(b)))
-      .map(([area, slots]) => ({ area, slots: slots.sort((x, y) => x.slotNumber.localeCompare(y.slotNumber, undefined, { numeric: true })) }));
+      .map(([area, slots]) => ({
+        area,
+        slots: slots.sort((x, y) =>
+          x.slotNumber.localeCompare(y.slotNumber, undefined, { numeric: true }),
+        ),
+      }));
   });
 
   protected readonly shownVehicles = computed(() => {
     const status = this.vehicleStatus();
-    const q = this.vehicleQuery().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    return this.vehicles().filter((v) => (status == null ? v.status !== 'REMOVED' : v.status === status) && (!q || v.registrationNumber.includes(q)));
+    const q = this.vehicleQuery()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    return this.vehicles().filter(
+      (v) =>
+        (status == null ? v.status !== 'REMOVED' : v.status === status) &&
+        (!q || v.registrationNumber.includes(q)),
+    );
   });
 
   protected readonly shownReports = computed(() => {
@@ -455,7 +558,9 @@ export class ParkingAdmin {
             slots: settle(this.api.slots(societyId)),
             waitlist: settle(this.api.waitlist(societyId)),
             vehicles: settle(this.api.vehicles(societyId, {}, { silent: true })),
-            reports: this.can('PARKING.VIOLATION.DECIDE') ? settle(this.api.violations(societyId, null, { silent: true })) : of([] as Violation[]),
+            reports: this.can('PARKING.VIOLATION.DECIDE')
+              ? settle(this.api.violations(societyId, null, { silent: true }))
+              : of([] as Violation[]),
           });
         }),
         takeUntilDestroyed(),
@@ -479,8 +584,15 @@ export class ParkingAdmin {
   /** Free resident slots of the request's vehicle type, covered ones first when preferred. */
   protected freeFor(r: ParkingRequest): ParkingSlot[] {
     return this.slots()
-      .filter((s) => s.active && !s.current && s.purpose === 'RESIDENT' && s.vehicleType === r.vehicleType)
-      .sort((a, b) => (r.coveredPreferred ? Number(b.covered) - Number(a.covered) : 0) || a.slotNumber.localeCompare(b.slotNumber, undefined, { numeric: true }));
+      .filter(
+        (s) =>
+          s.active && !s.current && s.purpose === 'RESIDENT' && s.vehicleType === r.vehicleType,
+      )
+      .sort(
+        (a, b) =>
+          (r.coveredPreferred ? Number(b.covered) - Number(a.covered) : 0) ||
+          a.slotNumber.localeCompare(b.slotNumber, undefined, { numeric: true }),
+      );
   }
 
   protected reload(): void {
@@ -497,7 +609,12 @@ export class ParkingAdmin {
   }
 
   protected allot(s: ParkingSlot, request?: ParkingRequest): void {
-    allotDialog(this.dialog, { societyId: s.societyId, slot: s, waiting: this.waitlist(), requestId: request?.id }).subscribe(() => {
+    allotDialog(this.dialog, {
+      societyId: s.societyId,
+      slot: s,
+      waiting: this.waitlist(),
+      requestId: request?.id,
+    }).subscribe(() => {
       this.snack.open(`Slot ${s.slotNumber} allotted`, undefined, { duration: 2500 });
       this.reload();
     });
@@ -516,9 +633,18 @@ export class ParkingAdmin {
   protected history(s: ParkingSlot): void {
     this.api.history(s.id).subscribe((list) => {
       const lines = list.length
-        ? list.map((a) => `${a.flat}: ${a.fromDate} to ${a.toDate ?? 'now'}${a.surrendered ? ' (given up)' : ''}${a.note ? ' · ' + a.note : ''}`).join('\n')
+        ? list
+            .map(
+              (a) =>
+                `${a.flat}: ${a.fromDate} to ${a.toDate ?? 'now'}${a.surrendered ? ' (given up)' : ''}${a.note ? ' · ' + a.note : ''}`,
+            )
+            .join('\n')
         : 'Never allotted.';
-      confirmDialog(this.dialog, { title: `Slot ${s.slotNumber}`, message: lines, confirmText: 'Close' }).subscribe();
+      confirmDialog(this.dialog, {
+        title: `Slot ${s.slotNumber}`,
+        message: lines,
+        confirmText: 'Close',
+      }).subscribe();
     });
   }
 
@@ -527,7 +653,11 @@ export class ParkingAdmin {
   }
 
   protected remove(s: ParkingSlot): void {
-    confirmDialog(this.dialog, { title: `Delete slot ${s.slotNumber}?`, message: 'Only a slot that was never allotted can be deleted.', confirmText: 'Delete' })
+    confirmDialog(this.dialog, {
+      title: `Delete slot ${s.slotNumber}?`,
+      message: 'Only a slot that was never allotted can be deleted.',
+      confirmText: 'Delete',
+    })
       .pipe(switchMap((ok) => (ok ? this.api.deleteSlot(s.id) : of(null))))
       .subscribe(() => this.reload());
   }
@@ -544,7 +674,9 @@ export class ParkingAdmin {
 
   protected approve(v: Vehicle): void {
     this.api.approveVehicle(v.id).subscribe((u) => {
-      this.snack.open(`${u.registrationNumber} approved · sticker ${u.stickerNumber}`, undefined, { duration: 3000 });
+      this.snack.open(`${u.registrationNumber} approved · sticker ${u.stickerNumber}`, undefined, {
+        duration: 3000,
+      });
       this.replaceVehicle(u);
     });
   }
@@ -560,7 +692,9 @@ export class ParkingAdmin {
   }
 
   protected decide(v: Violation): void {
-    decideDialog(this.dialog, v).subscribe((u) => this.reports.update((list) => list.map((x) => (x.id === u.id ? u : x))));
+    decideDialog(this.dialog, v).subscribe((u) =>
+      this.reports.update((list) => list.map((x) => (x.id === u.id ? u : x))),
+    );
   }
 
   protected openRc(v: Vehicle): void {
@@ -573,7 +707,8 @@ export class ParkingAdmin {
 
   protected export(what: 'allotments' | 'vehicles' | 'violations'): void {
     const societyId = this.ctx.selectedSocietyId();
-    if (societyId != null) this.api.export(societyId, what).subscribe((res) => saveResponse(res, `parking-${what}.csv`));
+    if (societyId != null)
+      this.api.export(societyId, what).subscribe((res) => saveResponse(res, `parking-${what}.csv`));
   }
 
   private replaceVehicle(u: Vehicle): void {

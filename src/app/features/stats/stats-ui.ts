@@ -4,6 +4,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { PlanModule } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { SubscriptionAccessStore } from '../../core/subscription/subscription-access.store';
+import { PermissionCode } from '../../core/auth/permissions';
 
 const MONTH = new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit' });
 const DAY = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
@@ -31,12 +32,14 @@ export class StatsAccess {
   private readonly ctx = inject(SocietyContextStore);
   private readonly plan = inject(SubscriptionAccessStore);
 
-  private societyWide(permission: string, module?: PlanModule): boolean {
+  private societyWide(permission: PermissionCode, module?: PlanModule): boolean {
     if (module && !this.plan.allows(module)) return false;
     if (this.auth.canOnPlatform(permission)) return true;
     const societyId = this.ctx.selectedSocietyId();
     if (societyId == null || !this.auth.can(permission, societyId)) return false;
-    return (this.auth.user()?.roles ?? []).some((r) => r.societyId === societyId && r.flatId == null);
+    return (this.auth.user()?.roles ?? []).some(
+      (r) => r.societyId === societyId && r.flatId == null,
+    );
   }
 
   readonly maintenance = computed(() => this.societyWide('MAINTENANCE.BILL.VIEW', 'MAINTENANCE'));
@@ -56,7 +59,7 @@ export class StatsAccess {
 /** For the sidebar, which builds its items before any component exists. */
 export function canOpenStats(auth: AuthStore, societyId: number | null): boolean {
   if (societyId == null) return false;
-  const codes = [
+  const codes: PermissionCode[] = [
     'MAINTENANCE.BILL.VIEW',
     'FINANCE.REPORT.VIEW',
     'COMPLAINT.TICKET.VIEW',
@@ -65,6 +68,8 @@ export function canOpenStats(auth: AuthStore, societyId: number | null): boolean
     'PARKING.ADMIN.VIEW',
   ];
   const held = codes.some((c) => auth.canOnPlatform(c) || auth.can(c, societyId));
-  const societyRole = (auth.user()?.roles ?? []).some((r) => r.societyId === societyId && r.flatId == null);
+  const societyRole = (auth.user()?.roles ?? []).some(
+    (r) => r.societyId === societyId && r.flatId == null,
+  );
   return held && (societyRole || codes.some((c) => auth.canOnPlatform(c)));
 }

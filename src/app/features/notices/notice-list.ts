@@ -17,6 +17,7 @@ import { confirmDialog } from '../../shared/confirm-dialog';
 import { Avatar, EmptyState, PageHeader, Skeleton } from '../../shared/ui';
 import { timeAgo } from '../visitors/visitor-ui';
 import { noticeDialog } from './notice-dialog';
+import { PermissionCode } from '../../core/auth/permissions';
 
 const PAGE_SIZE = 20;
 
@@ -78,7 +79,7 @@ export class NoticeList {
   }
 
   /** Authors edit/delete their own notices; moderators (SECRETARY+) anyone's. */
-  protected canChange(permission: string, notice: Notice): boolean {
+  protected canChange(permission: PermissionCode, notice: Notice): boolean {
     return (
       this.auth.can(permission, notice.societyId) &&
       (notice.postedById === this.auth.user()?.id ||

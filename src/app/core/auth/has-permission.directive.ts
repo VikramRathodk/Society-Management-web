@@ -2,6 +2,7 @@ import { Directive, TemplateRef, ViewContainerRef, effect, inject, input } from 
 
 import { SocietyContextStore } from '../society-context/society-context.store';
 import { AuthStore } from './auth.store';
+import { PermissionCode } from './permissions';
 
 /**
  * Renders its content only when the user holds the permission.
@@ -20,7 +21,7 @@ export class HasPermission {
   private readonly viewContainer = inject(ViewContainerRef);
   private hasView = false;
 
-  readonly hasPermission = input.required<string>();
+  readonly hasPermission = input.required<PermissionCode>();
   readonly hasPermissionSociety = input<number | null>();
   readonly hasPermissionPlatform = input(false);
 

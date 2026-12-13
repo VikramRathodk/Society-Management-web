@@ -19,6 +19,7 @@ import { Vehicle, Visitor, VisitorSlot, VisitorStatus } from '../../core/models'
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { EmptyState, PageHeader, StatusPill } from '../../shared/ui';
 import { parkVisitorDialog, reportDialog, vehicleState, vehicleTypeIcon } from './parking-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 const REFRESH_MS = 30_000;
 
@@ -28,14 +29,26 @@ const REFRESH_MS = 30_000;
  */
 @Component({
   selector: 'app-parking-gate',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, EmptyState, PageHeader, StatusPill],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    EmptyState,
+    PageHeader,
+    StatusPill,
+  ],
   template: `
     <app-page-header title="Parking at the gate" [subtitle]="ctx.selectedSociety()?.name ?? null">
       @if (canVisitors()) {
         <a mat-stroked-button routerLink="/gate"><mat-icon>badge</mat-icon>Visitors</a>
       }
       @if (canReport()) {
-        <button mat-flat-button (click)="report()"><mat-icon>report</mat-icon>Report wrong parking</button>
+        <button mat-flat-button (click)="report()">
+          <mat-icon>report</mat-icon>Report wrong parking
+        </button>
       }
     </app-page-header>
 
@@ -43,9 +56,17 @@ const REFRESH_MS = 30_000;
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-icon matPrefix>search</mat-icon>
         <mat-label>Vehicle number (any part)</mat-label>
-        <input matInput autocomplete="off" [value]="number()" (input)="number.set($any($event.target).value)" (keydown.enter)="search()" />
+        <input
+          matInput
+          autocomplete="off"
+          [value]="number()"
+          (input)="number.set($any($event.target).value)"
+          (keydown.enter)="search()"
+        />
       </mat-form-field>
-      <button mat-flat-button class="big" (click)="search()" [disabled]="clean().length < 3">Find</button>
+      <button mat-flat-button class="big" (click)="search()" [disabled]="clean().length < 3">
+        Find
+      </button>
     </section>
     @if (searchError(); as message) {
       <p class="error" role="alert">{{ message }}</p>
@@ -57,17 +78,24 @@ const REFRESH_MS = 30_000;
             <mat-icon aria-hidden="true">{{ vehicleTypeIcon(v.vehicleType) }}</mat-icon>
             <div class="main">
               <strong class="plate">{{ v.registrationNumber }}</strong>
-              <span>Flat {{ v.flat }}{{ v.slotNumber ? ' · slot ' + v.slotNumber : '' }}{{ v.stickerNumber ? ' · sticker ' + v.stickerNumber : '' }}</span>
+              <span
+                >Flat {{ v.flat }}{{ v.slotNumber ? ' · slot ' + v.slotNumber : ''
+                }}{{ v.stickerNumber ? ' · sticker ' + v.stickerNumber : '' }}</span
+              >
               <span class="meta">{{ looks(v) }}</span>
             </div>
-            <app-status-pill [tone]="vehicleState(v.status).tone">{{ vehicleState(v.status).label }}</app-status-pill>
+            <app-status-pill [tone]="vehicleState(v.status).tone">{{
+              vehicleState(v.status).label
+            }}</app-status-pill>
           </article>
         } @empty {
           <article class="vehicle" data-status="NONE">
             <mat-icon aria-hidden="true">help</mat-icon>
             <div class="main">
               <strong>Not registered</strong>
-              <span class="meta">No vehicle of the society has a number containing "{{ clean() }}".</span>
+              <span class="meta"
+                >No vehicle of the society has a number containing "{{ clean() }}".</span
+              >
             </div>
             @if (canReport()) {
               <button mat-stroked-button (click)="report(clean())">Report</button>
@@ -86,8 +114,17 @@ const REFRESH_MS = 30_000;
         @for (v of unparked(); track v.id) {
           <div class="row">
             <div class="main">
-              <span>{{ v.visitorName }} for {{ v.flatNumber }}{{ v.vehicleNumber ? ' · ' + v.vehicleNumber : '' }}</span>
-              <span class="meta">{{ v.status === 'ENTERED' ? 'Inside' : v.status === 'APPROVED' ? 'Approved, at the gate' : 'Waiting for the flat' }}</span>
+              <span
+                >{{ v.visitorName }} for {{ v.flatNumber
+                }}{{ v.vehicleNumber ? ' · ' + v.vehicleNumber : '' }}</span
+              >
+              <span class="meta">{{
+                v.status === 'ENTERED'
+                  ? 'Inside'
+                  : v.status === 'APPROVED'
+                    ? 'Approved, at the gate'
+                    : 'Waiting for the flat'
+              }}</span>
             </div>
             <button mat-flat-button (click)="park(v)" [disabled]="freeSlots() === 0">
               <mat-icon>local_parking</mat-icon>
@@ -110,8 +147,14 @@ const REFRESH_MS = 30_000;
           <strong class="slot">{{ s.slotNumber }}</strong>
           <div class="main">
             @if (s.parking; as p) {
-              <span>{{ s.visitorName }} for {{ p.flat }}{{ p.vehicleNumber ? ' · ' + p.vehicleNumber : '' }}</span>
-              <span class="meta">Since {{ p.fromAt | date: 'HH:mm' }}{{ s.overstaying ? ' · past the time limit' : '' }}</span>
+              <span
+                >{{ s.visitorName }} for {{ p.flat
+                }}{{ p.vehicleNumber ? ' · ' + p.vehicleNumber : '' }}</span
+              >
+              <span class="meta"
+                >Since {{ p.fromAt | date: 'HH:mm'
+                }}{{ s.overstaying ? ' · past the time limit' : '' }}</span
+              >
             } @else {
               <span class="meta">Free{{ s.area ? ' · ' + s.area : '' }}</span>
             }
@@ -123,7 +166,9 @@ const REFRESH_MS = 30_000;
       } @empty {
         <app-empty-state icon="local_parking" message="The society has no visitor slots." />
       }
-      <p class="hint">Park a visitor when logging them; their slot frees itself when they are marked out.</p>
+      <p class="hint">
+        Park a visitor when logging them; their slot frees itself when they are marked out.
+      </p>
     </section>
   `,
   styles: `
@@ -231,7 +276,11 @@ export class ParkingGate {
   protected readonly vehicleTypeIcon = vehicleTypeIcon;
 
   protected readonly number = signal('');
-  protected readonly clean = computed(() => this.number().toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  protected readonly clean = computed(() =>
+    this.number()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, ''),
+  );
   protected readonly results = signal<Vehicle[] | null>(null);
   protected readonly searchError = signal<string | null>(null);
   protected readonly slots = signal<VisitorSlot[]>([]);
@@ -244,7 +293,7 @@ export class ParkingGate {
     return this.visitors().filter((v) => !parked.has(v.id));
   });
 
-  private readonly can = (p: string) => this.auth.can(p, this.ctx.selectedSocietyId());
+  private readonly can = (p: PermissionCode) => this.auth.can(p, this.ctx.selectedSocietyId());
   protected readonly canPark = computed(() => this.can('PARKING.VISITOR.UPDATE'));
   protected readonly canReport = computed(() => this.can('PARKING.VIOLATION.CREATE'));
   protected readonly canVisitors = computed(() => this.can('VISITOR.ENTRY.UPDATE'));
@@ -252,7 +301,9 @@ export class ParkingGate {
   constructor() {
     toObservable(this.ctx.selectedSocietyId)
       .pipe(
-        switchMap((id) => (id == null ? of([]) : this.api.visitorSlots(id).pipe(catchError(() => of([]))))),
+        switchMap((id) =>
+          id == null ? of([]) : this.api.visitorSlots(id).pipe(catchError(() => of([]))),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe((list) => this.slots.set(list));
@@ -261,7 +312,9 @@ export class ParkingGate {
         filter(() => document.visibilityState === 'visible'),
         switchMap(() => {
           const id = this.ctx.selectedSocietyId();
-          return id == null ? of(null) : this.api.visitorSlots(id, { silent: true }).pipe(catchError(() => of(null)));
+          return id == null
+            ? of(null)
+            : this.api.visitorSlots(id, { silent: true }).pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(inject(DestroyRef)),
       )
@@ -282,9 +335,13 @@ export class ParkingGate {
       return;
     }
     const lane = (status: VisitorStatus) =>
-      this.visitorApi.list({ societyId, status, page: 0, size: 100 }, { silent: true }).pipe(catchError(() => of([] as Visitor[])));
+      this.visitorApi
+        .list({ societyId, status, page: 0, size: 100 }, { silent: true })
+        .pipe(catchError(() => of([] as Visitor[])));
     forkJoin([lane('ENTERED'), lane('APPROVED'), lane('PENDING')]).subscribe((lists) =>
-      this.visitors.set(lists.flat().sort((a, b) => (a.loggedAt ?? '').localeCompare(b.loggedAt ?? ''))),
+      this.visitors.set(
+        lists.flat().sort((a, b) => (a.loggedAt ?? '').localeCompare(b.loggedAt ?? '')),
+      ),
     );
   }
 
@@ -299,7 +356,10 @@ export class ParkingGate {
       vehicleNumber: v.vehicleNumber ?? null,
     }).subscribe((p) => {
       this.snack.open(`${v.visitorName} parked in ${p.slotNumber}`, undefined, { duration: 2500 });
-      this.api.visitorSlots(societyId, { silent: true }).pipe(catchError(() => of(null))).subscribe((list) => list && this.slots.set(list));
+      this.api
+        .visitorSlots(societyId, { silent: true })
+        .pipe(catchError(() => of(null)))
+        .subscribe((list) => list && this.slots.set(list));
     });
   }
 
@@ -324,12 +384,21 @@ export class ParkingGate {
     if (!s.parking) return;
     this.api.freeVisitorSlot(s.parking.id).subscribe(() => {
       this.snack.open(`Slot ${s.slotNumber} is free`, undefined, { duration: 2500 });
-      this.slots.update((list) => list.map((x) => (x.slotId === s.slotId ? { ...x, occupied: false, parking: null, visitorName: null, overstaying: false } : x)));
+      this.slots.update((list) =>
+        list.map((x) =>
+          x.slotId === s.slotId
+            ? { ...x, occupied: false, parking: null, visitorName: null, overstaying: false }
+            : x,
+        ),
+      );
     });
   }
 
   protected report(number?: string): void {
     const societyId = this.ctx.selectedSocietyId();
-    if (societyId != null) reportDialog(this.dialog, societyId, number).subscribe(() => this.snack.open('Reported to the committee', undefined, { duration: 2500 }));
+    if (societyId != null)
+      reportDialog(this.dialog, societyId, number).subscribe(() =>
+        this.snack.open('Reported to the committee', undefined, { duration: 2500 }),
+      );
   }
 }

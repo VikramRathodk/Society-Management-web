@@ -23,6 +23,7 @@ import { errorMessage } from '../../core/auth/error.interceptor';
 import { Complaint, ComplaintCategory, ComplaintStatus } from '../../core/models';
 import { StatusPill, Tone } from '../../shared/ui';
 import { timeAgo } from '../visitors/visitor-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /** How each status reads and is coloured everywhere. */
 export const COMPLAINT_STATUS: Record<ComplaintStatus, { label: string; tone: Tone }> = {
@@ -51,7 +52,7 @@ export interface MoveOption {
   move: ComplaintMove;
   label: string;
   icon: string;
-  permission: string;
+  permission: PermissionCode;
   /** Prompt shown in the note dialog. */
   noteHint: string;
   primary?: boolean;

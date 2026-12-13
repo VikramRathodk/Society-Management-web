@@ -32,6 +32,7 @@ import { confirmDialog } from '../../shared/confirm-dialog';
 import { exportDialog } from '../../shared/export-dialog';
 import { EmptyState, PageHeader, Skeleton } from '../../shared/ui';
 import { VisitorPhotos, VisitorRow, groupByDay } from './visitor-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 const PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -191,12 +192,12 @@ export class VisitorList {
       });
   }
 
-  protected can(permission: string, visitor: Visitor): boolean {
+  protected can(permission: PermissionCode, visitor: Visitor): boolean {
     return this.auth.can(permission, visitor.societyId);
   }
 
   /** Approve/reject: residents decide for their own flat; anyone else also needs OVERRIDE. */
-  protected canDecide(permission: string, visitor: Visitor): boolean {
+  protected canDecide(permission: PermissionCode, visitor: Visitor): boolean {
     return (
       this.can(permission, visitor) &&
       (this.isResidentOf(visitor) || this.can('VISITOR.APPROVAL.OVERRIDE', visitor))

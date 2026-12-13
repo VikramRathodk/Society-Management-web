@@ -32,6 +32,7 @@ import {
   flatDialog,
   groupByFloor,
 } from './structure-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /** The list endpoints cap a page at this many items. */
 const PAGE = 100;
@@ -93,7 +94,7 @@ export class Structure {
   protected readonly selectedFlatId = signal<number | null>(null);
   protected readonly activity = signal<Activity>(NO_ACTIVITY);
 
-  private readonly can = (permission: string) =>
+  private readonly can = (permission: PermissionCode) =>
     this.auth.can(permission, this.ctx.selectedSocietyId());
 
   /** Overlays the viewer may see, in toggle order. */

@@ -29,6 +29,7 @@ import { GateResult } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { EmptyState, PageHeader, Skeleton } from '../../shared/ui';
 import { StaffPhoto, StaffPhotos, scheduleLabel, typeLabel } from './staff-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 const REFRESH_MS = 15_000;
 
@@ -39,7 +40,9 @@ interface Detector {
 type DetectorConstructor = new (options: { formats: string[] }) => Detector;
 
 export function barcodeDetector(): DetectorConstructor | null {
-  return (globalThis as unknown as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector ?? null;
+  return (
+    (globalThis as unknown as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector ?? null
+  );
 }
 
 /** Points the camera at the ID card's QR and closes with its text. */
@@ -96,7 +99,9 @@ export class ScanDialog implements OnDestroy {
       return;
     }
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
     } catch {
       this.error.set('The camera could not be opened. Allow camera access, or type the code.');
       return;
@@ -180,9 +185,22 @@ export class ScanDialog implements OnDestroy {
       <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
         <mat-icon matPrefix>search</mat-icon>
         <mat-label>Or find by name</mat-label>
-        <input matInput type="search" [value]="query()" (input)="query.set($any($event.target).value)" (keydown.enter)="findByName()" />
+        <input
+          matInput
+          type="search"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+          (keydown.enter)="findByName()"
+        />
       </mat-form-field>
-      <button mat-stroked-button class="big" (click)="findByName()" [disabled]="query().trim().length < 2">Find</button>
+      <button
+        mat-stroked-button
+        class="big"
+        (click)="findByName()"
+        [disabled]="query().trim().length < 2"
+      >
+        Find
+      </button>
     </div>
 
     @if (searchError(); as message) {
@@ -193,27 +211,49 @@ export class ScanDialog implements OnDestroy {
       <section class="results" aria-label="Found">
         @for (r of list; track r.staff.id) {
           <article class="person" [attr.data-state]="stateOf(r)">
-            <app-staff-photo [staffId]="r.staff.id" [name]="r.staff.name" [hasPhoto]="!!r.staff.photoUrl" [size]="72" />
+            <app-staff-photo
+              [staffId]="r.staff.id"
+              [name]="r.staff.name"
+              [hasPhoto]="!!r.staff.photoUrl"
+              [size]="72"
+            />
             <div class="who">
               <strong>{{ r.staff.name }}</strong>
-              <span class="meta">{{ r.staff.society?.designation || typeLabel(r.staff.staffType) }}</span>
+              <span class="meta">{{
+                r.staff.society?.designation || typeLabel(r.staff.staffType)
+              }}</span>
               @for (l of r.staff.links; track l.id) {
-                <span class="meta">{{ l.flat }}{{ l.work ? ' · ' + l.work : '' }}{{ scheduleLabel(l) ? ' · ' + scheduleLabel(l) : '' }}</span>
+                <span class="meta"
+                  >{{ l.flat }}{{ l.work ? ' · ' + l.work : ''
+                  }}{{ scheduleLabel(l) ? ' · ' + scheduleLabel(l) : '' }}</span
+                >
               }
               @if (r.refusal) {
                 <p class="refusal" role="alert"><mat-icon>block</mat-icon>{{ r.refusal }}</p>
               } @else if (r.inside) {
-                <p class="inside"><mat-icon>door_open</mat-icon>Inside since {{ r.inAt | date: 'HH:mm' }}</p>
+                <p class="inside">
+                  <mat-icon>door_open</mat-icon>Inside since {{ r.inAt | date: 'HH:mm' }}
+                </p>
               }
             </div>
             <div class="actions">
               @if (r.inside) {
-                <button mat-stroked-button class="big" (click)="checkOut(r)" [disabled]="busy().has(r.staff.id)">
+                <button
+                  mat-stroked-button
+                  class="big"
+                  (click)="checkOut(r)"
+                  [disabled]="busy().has(r.staff.id)"
+                >
                   <mat-icon>logout</mat-icon>
                   Check out
                 </button>
               } @else if (r.allowed && canCheck()) {
-                <button mat-flat-button class="big" (click)="checkIn(r)" [disabled]="busy().has(r.staff.id)">
+                <button
+                  mat-flat-button
+                  class="big"
+                  (click)="checkIn(r)"
+                  [disabled]="busy().has(r.staff.id)"
+                >
                   <mat-icon>login</mat-icon>
                   Check in
                 </button>
@@ -228,26 +268,38 @@ export class ScanDialog implements OnDestroy {
 
     <section class="lane" aria-label="Inside now">
       <header>
-        <h2>Staff inside <span class="count">{{ inside().length }}</span></h2>
-        <span class="live"><span class="dot" [class.stale]="stale()"></span>{{ stale() ? "Couldn't refresh" : 'Live' }}</span>
+        <h2>
+          Staff inside <span class="count">{{ inside().length }}</span>
+        </h2>
+        <span class="live"
+          ><span class="dot" [class.stale]="stale()"></span
+          >{{ stale() ? "Couldn't refresh" : 'Live' }}</span
+        >
       </header>
       @if (loadingInside()) {
         <app-skeleton variant="list" [count]="3" />
       } @else {
         @for (r of inside(); track r.staff.id) {
           <div class="row">
-            <app-staff-photo [staffId]="r.staff.id" [name]="r.staff.name" [hasPhoto]="!!r.staff.photoUrl" />
+            <app-staff-photo
+              [staffId]="r.staff.id"
+              [name]="r.staff.name"
+              [hasPhoto]="!!r.staff.photoUrl"
+            />
             <div class="who">
               <strong>{{ r.staff.name }}</strong>
               <span class="meta">
-                {{ typeLabel(r.staff.staffType) }} · {{ flatsOf(r) }} · since {{ r.inAt | date: 'HH:mm' }}
+                {{ typeLabel(r.staff.staffType) }} · {{ flatsOf(r) }} · since
+                {{ r.inAt | date: 'HH:mm' }}
               </span>
               @if (r.staff.blocked) {
                 <span class="refusal small">Blocked: {{ r.staff.blockReason }}</span>
               }
             </div>
             @if (canCheck()) {
-              <button mat-stroked-button (click)="checkOut(r)" [disabled]="busy().has(r.staff.id)">Check out</button>
+              <button mat-stroked-button (click)="checkOut(r)" [disabled]="busy().has(r.staff.id)">
+                Check out
+              </button>
             }
           </div>
         } @empty {
@@ -434,7 +486,7 @@ export class StaffGate {
   protected readonly stale = signal(false);
   protected readonly busy = signal<ReadonlySet<number>>(new Set());
 
-  private readonly can = (p: string) => this.auth.can(p, this.ctx.selectedSocietyId());
+  private readonly can = (p: PermissionCode) => this.auth.can(p, this.ctx.selectedSocietyId());
   protected readonly canCheck = computed(() => this.can('STAFF.ENTRY.CREATE'));
   protected readonly canVisitors = computed(() => this.can('VISITOR.ENTRY.UPDATE'));
 
@@ -527,7 +579,9 @@ export class StaffGate {
       next: (updated) => {
         this.setBusy(r.staff.id, false);
         this.snack.open(done, undefined, { duration: 2500 });
-        this.results.update((list) => list?.map((x) => (x.staff.id === updated.staff.id ? updated : x)) ?? null);
+        this.results.update(
+          (list) => list?.map((x) => (x.staff.id === updated.staff.id ? updated : x)) ?? null,
+        );
         this.inside.update((list) => {
           const others = list.filter((x) => x.staff.id !== updated.staff.id);
           return updated.inside ? [...others, updated] : others;
@@ -544,7 +598,10 @@ export class StaffGate {
         this.setBusy(r.staff.id, false);
         // A refusal (409) shows on the person's card.
         this.results.update(
-          (list) => list?.map((x) => (x.staff.id === r.staff.id ? { ...x, allowed: false, refusal: errorMessage(err) } : x)) ?? null,
+          (list) =>
+            list?.map((x) =>
+              x.staff.id === r.staff.id ? { ...x, allowed: false, refusal: errorMessage(err) } : x,
+            ) ?? null,
         );
       },
     });

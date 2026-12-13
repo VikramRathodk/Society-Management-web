@@ -42,6 +42,7 @@ import { SectionTab, SectionTabs } from '../../shared/section-tabs';
 import { sortBy } from '../../shared/sort';
 import { Tone } from '../../shared/ui';
 import { closedWithResult } from '../../shared/dialog-result';
+import { PermissionCode } from '../../core/auth/permissions';
 
 // ---- Labels ----
 
@@ -166,7 +167,7 @@ export class MaintenanceAccess {
   private readonly auth = inject(AuthStore);
   private readonly ctx = inject(SocietyContextStore);
 
-  private can(permission: string): boolean {
+  private can(permission: PermissionCode): boolean {
     return this.auth.can(permission, this.ctx.selectedSocietyId());
   }
 
@@ -174,7 +175,7 @@ export class MaintenanceAccess {
    * Holds `permission` for the whole society rather than only for their own flat: platform-wide,
    * or through a role assigned without a flat (committee, secretary, a custom treasurer role).
    */
-  private canSocietyWide(permission: string): boolean {
+  private canSocietyWide(permission: PermissionCode): boolean {
     if (this.auth.canOnPlatform(permission)) return true;
     const societyId = this.ctx.selectedSocietyId();
     if (!this.auth.can(permission, societyId)) return false;

@@ -3,6 +3,7 @@ import { CanActivateFn, CanMatchFn, Data, Router, UrlTree } from '@angular/route
 
 import { SocietyContextStore } from '../society-context/society-context.store';
 import { AuthStore } from './auth.store';
+import { PermissionCode } from './permissions';
 
 /** Route data: `{ permission: 'USER.ACCOUNT.VIEW', platform?: true }`. Checks the selected society. */
 export const permissionGuard: CanMatchFn = (route) =>
@@ -14,7 +15,7 @@ export const societyPermissionGuard: CanActivateFn = (route) =>
 
 function checkPermission(data: Data | undefined, societyId: number | null): true | UrlTree {
   const auth = inject(AuthStore);
-  const permission = data?.['permission'] as string | undefined;
+  const permission = data?.['permission'] as PermissionCode | undefined;
   if (!permission) return true;
   const ok =
     data?.['platform'] === true ? auth.canOnPlatform(permission) : auth.can(permission, societyId);

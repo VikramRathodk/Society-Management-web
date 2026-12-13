@@ -32,6 +32,7 @@ import {
   scheduleLabel,
   typeLabel,
 } from './staff-ui';
+import { PermissionCode } from '../../core/auth/permissions';
 
 /** One person: details, the flats they work for, verification and blocking, their visits by month. */
 @Component({
@@ -92,12 +93,20 @@ import {
               <label mat-menu-item class="upload">
                 <mat-icon>photo_camera</mat-icon>
                 {{ s.photoUrl ? 'Change photo' : 'Add photo' }}
-                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event, 'photo')" />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  (change)="upload($event, 'photo')"
+                />
               </label>
               <label mat-menu-item class="upload">
                 <mat-icon>upload_file</mat-icon>
                 {{ s.idProofUrl ? 'Replace ID proof' : 'Upload ID proof' }}
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" (change)="upload($event, 'idProof')" />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  (change)="upload($event, 'idProof')"
+                />
               </label>
             }
             @if (s.idProofUrl) {
@@ -130,15 +139,30 @@ import {
       </app-page-header>
 
       <div class="hero">
-        <app-staff-photo [staffId]="s.id" [name]="s.name" [hasPhoto]="!!s.photoUrl" [size]="96" [version]="photoVersion()" />
+        <app-staff-photo
+          [staffId]="s.id"
+          [name]="s.name"
+          [hasPhoto]="!!s.photoUrl"
+          [size]="96"
+          [version]="photoVersion()"
+        />
         <div class="facts">
           <app-staff-state [staff]="s" />
           @if (s.blocked) {
             <p class="alert danger">Blocked: {{ s.blockReason }}</p>
           } @else if (s.status === 'REJECTED' && s.rejectionReason) {
-            <p class="alert danger">Not verified: {{ s.rejectionReason }}{{ canEdit() ? '. Fix the details or upload a clearer ID; the committee will look again.' : '' }}</p>
+            <p class="alert danger">
+              Not verified: {{ s.rejectionReason
+              }}{{
+                canEdit()
+                  ? '. Fix the details or upload a clearer ID; the committee will look again.'
+                  : ''
+              }}
+            </p>
           } @else if (s.status === 'PENDING') {
-            <p class="alert">Waiting for the committee to check their ID. They can't come in with their code yet.</p>
+            <p class="alert">
+              Waiting for the committee to check their ID. They can't come in with their code yet.
+            </p>
           }
           @if (s.entryCode) {
             <p class="code" aria-label="Entry code">{{ s.entryCode }}</p>
@@ -149,36 +173,77 @@ import {
       <div class="grid">
         <app-section title="Details" padded>
           <dl>
-            <div><dt>Works as</dt><dd>{{ typeLabel(s.staffType) }}</dd></div>
-            <div><dt>Kind</dt><dd>{{ s.kind === 'SOCIETY' ? 'Society staff' : 'Domestic help' }}</dd></div>
+            <div>
+              <dt>Works as</dt>
+              <dd>{{ typeLabel(s.staffType) }}</dd>
+            </div>
+            <div>
+              <dt>Kind</dt>
+              <dd>{{ s.kind === 'SOCIETY' ? 'Society staff' : 'Domestic help' }}</dd>
+            </div>
             @if (s.phone) {
-              <div><dt>Phone</dt><dd><a [href]="'tel:' + s.phone">{{ s.phone }}</a></dd></div>
+              <div>
+                <dt>Phone</dt>
+                <dd>
+                  <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
+                </dd>
+              </div>
             }
             @if (s.idType) {
-              <div><dt>{{ idTypeLabel(s.idType) }}</dt><dd>{{ s.idLast4 ? '•••• ' + s.idLast4 : 'number not given' }}</dd></div>
+              <div>
+                <dt>{{ idTypeLabel(s.idType) }}</dt>
+                <dd>{{ s.idLast4 ? '•••• ' + s.idLast4 : 'number not given' }}</dd>
+              </div>
             }
             @if (s.society; as e) {
               @if (e.designation) {
-                <div><dt>Designation</dt><dd>{{ e.designation }}</dd></div>
+                <div>
+                  <dt>Designation</dt>
+                  <dd>{{ e.designation }}</dd>
+                </div>
               }
               @if (e.shiftStart || e.shiftEnd) {
-                <div><dt>Shift</dt><dd>{{ hhmm(e.shiftStart) }}–{{ hhmm(e.shiftEnd) }}</dd></div>
+                <div>
+                  <dt>Shift</dt>
+                  <dd>{{ hhmm(e.shiftStart) }}–{{ hhmm(e.shiftEnd) }}</dd>
+                </div>
               }
               @if (e.monthlySalary != null) {
-                <div><dt>Monthly salary</dt><dd>₹{{ e.monthlySalary | number: '1.0-2' }}</dd></div>
+                <div>
+                  <dt>Monthly salary</dt>
+                  <dd>₹{{ e.monthlySalary | number: '1.0-2' }}</dd>
+                </div>
               }
               @if (e.joinedOn) {
-                <div><dt>Joined</dt><dd>{{ e.joinedOn | date: 'd MMM y' }}</dd></div>
+                <div>
+                  <dt>Joined</dt>
+                  <dd>{{ e.joinedOn | date: 'd MMM y' }}</dd>
+                </div>
               }
               @if (e.leftOn) {
-                <div><dt>Left</dt><dd>{{ e.leftOn | date: 'd MMM y' }}</dd></div>
+                <div>
+                  <dt>Left</dt>
+                  <dd>{{ e.leftOn | date: 'd MMM y' }}</dd>
+                </div>
               }
             }
             @if (s.createdBy) {
-              <div><dt>Added by</dt><dd>{{ s.createdBy.name }}{{ s.createdAt ? ', ' + (s.createdAt | date: 'd MMM y') : '' }}</dd></div>
+              <div>
+                <dt>Added by</dt>
+                <dd>
+                  {{ s.createdBy.name
+                  }}{{ s.createdAt ? ', ' + (s.createdAt | date: 'd MMM y') : '' }}
+                </dd>
+              </div>
             }
             @if (s.verifiedBy) {
-              <div><dt>Verified by</dt><dd>{{ s.verifiedBy.name }}{{ s.verifiedAt ? ', ' + (s.verifiedAt | date: 'd MMM y') : '' }}</dd></div>
+              <div>
+                <dt>Verified by</dt>
+                <dd>
+                  {{ s.verifiedBy.name
+                  }}{{ s.verifiedAt ? ', ' + (s.verifiedAt | date: 'd MMM y') : '' }}
+                </dd>
+              </div>
             }
           </dl>
         </app-section>
@@ -190,10 +255,15 @@ import {
                 <div class="main">
                   <strong>{{ l.flat }}</strong>
                   <span class="meta">
-                    {{ l.work || 'Work not given' }}{{ scheduleLabel(l) ? ' · ' + scheduleLabel(l) : '' }}
+                    {{ l.work || 'Work not given'
+                    }}{{ scheduleLabel(l) ? ' · ' + scheduleLabel(l) : '' }}
                   </span>
                   <span class="meta">
-                    {{ l.active ? 'Since ' + (l.startedOn | date: 'd MMM y') : 'Until ' + (l.endedOn | date: 'd MMM y') }}
+                    {{
+                      l.active
+                        ? 'Since ' + (l.startedOn | date: 'd MMM y')
+                        : 'Until ' + (l.endedOn | date: 'd MMM y')
+                    }}
                     {{ l.active && l.notify === false ? ' · notifications off' : '' }}
                   </span>
                 </div>
@@ -201,7 +271,11 @@ import {
                   <button mat-icon-button (click)="editLink(l)" aria-label="Change days and times">
                     <mat-icon>edit_calendar</mat-icon>
                   </button>
-                  <button mat-icon-button (click)="endLink(l)" aria-label="No longer works for this flat">
+                  <button
+                    mat-icon-button
+                    (click)="endLink(l)"
+                    aria-label="No longer works for this flat"
+                  >
                     <mat-icon>person_remove</mat-icon>
                   </button>
                 }
@@ -218,20 +292,30 @@ import {
           <div sectionActions>
             <mat-form-field appearance="outline" class="month" subscriptSizing="dynamic">
               <mat-label>Month</mat-label>
-              <input matInput type="month" [ngModel]="month()" (ngModelChange)="month.set($event)" />
+              <input
+                matInput
+                type="month"
+                [ngModel]="month()"
+                (ngModelChange)="month.set($event)"
+              />
             </mat-form-field>
           </div>
           @if (entries(); as list) {
             <p class="summary">
               {{ days(list) }} {{ days(list) === 1 ? 'day' : 'days' }} ·
-              {{ durationLabel(totalMinutes(list)) }} · {{ list.length }} {{ list.length === 1 ? 'visit' : 'visits' }}
+              {{ durationLabel(totalMinutes(list)) }} · {{ list.length }}
+              {{ list.length === 1 ? 'visit' : 'visits' }}
             </p>
             @for (e of list; track e.id) {
               <div class="entry">
                 <span class="day">{{ e.inAt | date: 'EEE d MMM' }}</span>
-                <span>{{ e.inAt | date: 'HH:mm' }} – {{ e.outAt ? (e.outAt | date: 'HH:mm') : 'inside' }}</span>
+                <span
+                  >{{ e.inAt | date: 'HH:mm' }} –
+                  {{ e.outAt ? (e.outAt | date: 'HH:mm') : 'inside' }}</span
+                >
                 <span class="meta">
-                  {{ e.minutes != null ? durationLabel(e.minutes) : '' }}{{ e.autoCheckout ? ' · auto check-out' : '' }}
+                  {{ e.minutes != null ? durationLabel(e.minutes) : ''
+                  }}{{ e.autoCheckout ? ' · auto check-out' : '' }}
                 </span>
               </div>
             } @empty {
@@ -380,27 +464,39 @@ export class StaffDetail {
   /** undefined: not loaded; null: failed. */
   protected readonly entries = signal<StaffEntry[] | null | undefined>(undefined);
 
-  private readonly can = (p: string) => this.auth.can(p, this.staff()?.societyId ?? this.ctx.selectedSocietyId());
-  protected readonly canVerify = computed(() => this.staff()?.view === 'FULL' && this.can('STAFF.MEMBER.VERIFY'));
-  protected readonly canBlock = computed(() => this.staff()?.view === 'FULL' && this.can('STAFF.MEMBER.BLOCK'));
+  private readonly can = (p: PermissionCode) =>
+    this.auth.can(p, this.staff()?.societyId ?? this.ctx.selectedSocietyId());
+  protected readonly canVerify = computed(
+    () => this.staff()?.view === 'FULL' && this.can('STAFF.MEMBER.VERIFY'),
+  );
+  protected readonly canBlock = computed(
+    () => this.staff()?.view === 'FULL' && this.can('STAFF.MEMBER.BLOCK'),
+  );
   /** The backend has the last word (a resident edits only help they added, until it's verified). */
   protected readonly canEdit = computed(() => {
     const s = this.staff();
     if (!s) return false;
-    if (s.view === 'FULL') return this.can('STAFF.MEMBER.VERIFY') || this.can('STAFF.SOCIETY.MANAGE');
+    if (s.view === 'FULL')
+      return this.can('STAFF.MEMBER.VERIFY') || this.can('STAFF.SOCIETY.MANAGE');
     return s.view === 'FLAT' && s.kind === 'DOMESTIC' && s.status !== 'VERIFIED';
   });
   protected readonly canPrint = computed(() => {
     const s = this.staff();
     return !!s && s.view !== 'GATE' && s.status === 'VERIFIED' && !s.blocked;
   });
-  protected readonly hasMenu = computed(() => this.canEdit() || this.canVerify() || this.canBlock() || !!this.staff()?.idProofUrl);
+  protected readonly hasMenu = computed(
+    () => this.canEdit() || this.canVerify() || this.canBlock() || !!this.staff()?.idProofUrl,
+  );
   protected readonly role = computed(() => {
     const s = this.staff();
     return s ? s.society?.designation || typeLabel(s.staffType) : null;
   });
   protected readonly backLink = computed(() =>
-    this.can('STAFF.DIRECTORY.VIEW') ? '/staff' : this.own.ids().length ? '/my-staff' : '/dashboard',
+    this.can('STAFF.DIRECTORY.VIEW')
+      ? '/staff'
+      : this.own.ids().length
+        ? '/my-staff'
+        : '/dashboard',
   );
 
   /**
@@ -433,7 +529,12 @@ export class StaffDetail {
           const [y, m] = month.split('-').map(Number);
           const last = new Date(y, m, 0).getDate();
           return this.api
-            .entries(s.societyId, { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}`, staffId: s.id, flatId })
+            .entries(s.societyId, {
+              from: `${month}-01`,
+              to: `${month}-${String(last).padStart(2, '0')}`,
+              staffId: s.id,
+              flatId,
+            })
             .pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(),
@@ -475,7 +576,8 @@ export class StaffDetail {
     const s = this.staff()!;
     reasonDialog(this.dialog, {
       title: `Block ${s.name}?`,
-      message: 'The gate will refuse them everywhere in the society, and every flat they work for is told why.',
+      message:
+        'The gate will refuse them everywhere in the society, and every flat they work for is told why.',
       label: 'Reason',
       confirmText: 'Block',
       required: true,
@@ -508,13 +610,17 @@ export class StaffDetail {
 
   protected edit(): void {
     const s = this.staff()!;
-    editStaffDialog(this.dialog, { staff: s, societyId: s.societyId, manager: this.can('STAFF.SOCIETY.MANAGE') }).subscribe(
-      (updated) => this.staff.set(updated),
-    );
+    editStaffDialog(this.dialog, {
+      staff: s,
+      societyId: s.societyId,
+      manager: this.can('STAFF.SOCIETY.MANAGE'),
+    }).subscribe((updated) => this.staff.set(updated));
   }
 
   protected editLink(link: StaffLink): void {
-    editLinkDialog(this.dialog, { staff: this.staff()!, link }).subscribe((updated) => this.staff.set(updated));
+    editLinkDialog(this.dialog, { staff: this.staff()!, link }).subscribe((updated) =>
+      this.staff.set(updated),
+    );
   }
 
   protected endLink(link: StaffLink): void {
@@ -533,7 +639,8 @@ export class StaffDetail {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-    const request = which === 'photo' ? this.api.setPhoto(this.id, file) : this.api.setIdProof(this.id, file);
+    const request =
+      which === 'photo' ? this.api.setPhoto(this.id, file) : this.api.setIdProof(this.id, file);
     this.run(request, which === 'photo' ? 'Photo updated' : 'ID proof uploaded', () => {
       if (which === 'photo') this.photoVersion.set(String(Date.now()));
     });
