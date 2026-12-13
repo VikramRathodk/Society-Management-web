@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
@@ -45,6 +45,7 @@ export class InvitationApi {
   list(
     societyId: number,
     filter: { status?: InvitationStatus; page?: number; size?: number } = {},
+    context?: HttpContext,
   ) {
     let params = new HttpParams();
     if (filter.status) params = params.set('status', filter.status);
@@ -52,6 +53,7 @@ export class InvitationApi {
     if (filter.size != null) params = params.set('size', filter.size);
     return this.http.get<Invitation[]>(`${this.base}/societies/${societyId}/invitations`, {
       params,
+      context,
     });
   }
 

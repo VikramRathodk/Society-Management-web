@@ -11,3 +11,21 @@ table {
   text-align: right;
   white-space: nowrap;
 }
+
+.search {
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: 16px;
+}
+
+.name-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--app-highlight);
+    text-decoration: underline;
+  }
+}

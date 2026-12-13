@@ -42,6 +42,7 @@ import {
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { sortBy } from '../../shared/sort';
 import { Tone } from '../../shared/ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 // ---- Labels ----
 
@@ -472,7 +473,7 @@ export function reasonDialog<T>(dialog: MatDialog, data: ReasonDialogData<T>): O
   return dialog
     .open<ReasonDialog<T>, ReasonDialogData<T>, T>(ReasonDialog, { data, width: '460px' })
     .afterClosed()
-    .pipe(filter((result): result is T => result !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Record payment ----
@@ -739,7 +740,7 @@ export function recordPaymentDialog(
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((p): p is Payment => p !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 function notAfter(max: string) {
@@ -1097,5 +1098,5 @@ export function refundDialog(dialog: MatDialog, data: RefundDialogData): Observa
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((r): r is Refund => r !== undefined));
+    .pipe(filter(closedWithResult));
 }

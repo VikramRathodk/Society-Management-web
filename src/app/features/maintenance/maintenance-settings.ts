@@ -48,6 +48,7 @@ import {
   MaintenanceTabs,
   inr,
 } from './maintenance-ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 const MONEY = /^\d{1,10}(\.\d{1,2})?$/;
 /** handle@provider, as the backend checks it; blank is allowed (no UPI). */
@@ -398,5 +399,5 @@ function chargeHeadDialog(dialog: MatDialog, data: ChargeHeadDialogData): Observ
       width: '440px',
     })
     .afterClosed()
-    .pipe(filter((h): h is ChargeHead => h !== undefined));
+    .pipe(filter(closedWithResult));
 }

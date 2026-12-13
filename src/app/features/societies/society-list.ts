@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -9,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { filter, finalize, switchMap } from 'rxjs';
 
 import { SocietyApi } from '../../core/api/society.api';
+import { AuthStore } from '../../core/auth/auth.store';
 import { HasPermission } from '../../core/auth/has-permission.directive';
 import { Society } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
@@ -16,6 +19,7 @@ import { confirmDialog } from '../../shared/confirm-dialog';
 import { sortBy } from '../../shared/sort';
 import { EmptyState, PageHeader, Section, Skeleton, StatusPill } from '../../shared/ui';
 import { SocietyCreateDialog } from './society-create-dialog';
+import { closedWithResult } from '../../shared/dialog-result';
 
 @Component({
   selector: 'app-society-list',
@@ -23,6 +27,8 @@ import { SocietyCreateDialog } from './society-create-dialog';
     RouterLink,
     MatButtonModule,
     MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
     Skeleton,
     MatTableModule,
     MatTooltipModule,
@@ -40,12 +46,21 @@ export class SocietyList {
   private readonly ctx = inject(SocietyContextStore);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
+  /** The platform team gets a page per society; the name links to it. */
+  protected readonly platformTeam = inject(AuthStore).canOnPlatform('SOCIETY.SETTINGS.VIEW');
 
   protected readonly societies = signal<Society[]>([]);
   protected readonly loading = signal(true);
   protected readonly columns = ['name', 'address', 'status', 'actions'];
 
   protected readonly loadError = signal(false);
+  /** Filters by name or address; the platform has a hundred-odd societies. */
+  protected readonly search = signal('');
+  protected readonly shown = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    if (!q) return this.societies();
+    return this.societies().filter((s) => `${s.name} ${s.address ?? ''}`.toLowerCase().includes(q));
+  });
   protected readonly subtitle = computed(() => {
     const n = this.societies().length;
     return this.loading() ? null : `${n} ${n === 1 ? 'society' : 'societies'}`;
@@ -53,6 +68,10 @@ export class SocietyList {
 
   constructor() {
     this.load();
+  }
+
+  protected onSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
   }
 
   protected load(): void {
@@ -71,7 +90,7 @@ export class SocietyList {
     this.dialog
       .open<SocietyCreateDialog, void, Society>(SocietyCreateDialog, { width: '480px' })
       .afterClosed()
-      .pipe(filter((society) => society !== undefined))
+      .pipe(filter(closedWithResult))
       .subscribe((society) => {
         this.societies.update((list) => sortBy([...list, society], (s) => s.name));
         this.refreshSwitcher();

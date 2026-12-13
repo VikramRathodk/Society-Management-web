@@ -37,6 +37,7 @@ import {
 } from '../../core/models';
 import { Tone } from '../../shared/ui';
 import { inr, todayIso } from '../maintenance/maintenance-ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 export { dayLabel, inr, periodLabel } from '../maintenance/maintenance-ui';
 
@@ -455,7 +456,7 @@ export function planDialog(dialog: MatDialog, plan: Plan | null): Observable<Pla
   return dialog
     .open<PlanDialog, Plan | null, Plan>(PlanDialog, { data: plan, width: '640px', maxWidth: 'calc(100vw - 32px)' })
     .afterClosed()
-    .pipe(filter((p): p is Plan => p !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Choosing a plan and cycle ----
@@ -571,7 +572,7 @@ export function choosePlanDialog<T>(dialog: MatDialog, data: ChoosePlanData<T>):
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((r): r is T => r !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Recording a payment (platform) ----
@@ -683,7 +684,7 @@ export function recordPlatformPaymentDialog(
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((i): i is PlatformInvoice => i !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Amount + text (credit note, discount) ----
@@ -787,7 +788,7 @@ export function amountDialog<T>(dialog: MatDialog, data: AmountDialogData<T>): O
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((r): r is T => r !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Billing contact ----
@@ -874,5 +875,5 @@ export function billingContactDialog<T>(dialog: MatDialog, data: BillingContactD
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((r): r is T => r !== undefined));
+    .pipe(filter(closedWithResult));
 }

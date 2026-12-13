@@ -14,6 +14,7 @@
     display: none !important;
   }
 
+  ::ng-deep .shell-main,
   ::ng-deep .shell-content {
     margin-left: 0 !important;
   }

@@ -44,7 +44,18 @@
   <app-empty-state
     icon="task_alt"
     [message]="status() || category() ? 'No complaints match these filters.' : 'No complaints yet.'"
-  />
+    [hint]="
+      status() || category()
+        ? 'Try another status or category.'
+        : 'Complaints raised by residents or the committee show up here, oldest open first.'
+    "
+  >
+    @if (!status() && !category()) {
+      <a mat-stroked-button *hasPermission="'COMPLAINT.TICKET.CREATE'" routerLink="/complaints/new">
+        Raise a complaint
+      </a>
+    }
+  </app-empty-state>
 } @else {
   <div class="list">
     @for (c of complaints(); track c.id) {

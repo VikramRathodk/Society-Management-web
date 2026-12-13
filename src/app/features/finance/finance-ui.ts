@@ -44,6 +44,7 @@ import {
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { Tone } from '../../shared/ui';
 import { inr, todayIso } from '../maintenance/maintenance-ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 // ---- Labels ----
 
@@ -729,7 +730,7 @@ export function entryDialog(dialog: MatDialog, data: EntryDialogData): Observabl
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((v): v is Voucher => v !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Account dialog ----
@@ -888,7 +889,7 @@ export function accountDialog(dialog: MatDialog, data: AccountDialogData): Obser
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((a): a is Account => a !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Bank account dialog ----
@@ -1049,5 +1050,5 @@ export function bankDialog(dialog: MatDialog, data: BankDialogData): Observable<
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((a): a is Account => a !== undefined));
+    .pipe(filter(closedWithResult));
 }

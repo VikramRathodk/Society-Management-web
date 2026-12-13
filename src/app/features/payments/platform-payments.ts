@@ -21,7 +21,7 @@ import { ACCOUNT_STATUS, TRANSFER_STATUS, reasonDialog, rupees } from './payment
   selector: 'app-platform-payments',
   imports: [MatButtonModule, MatIconModule, MatTabsModule, EmptyState, PageHeader, Skeleton, StatCard, StatusPill],
   template: `
-    <app-page-header title="Online payments" subtitle="Societies' linked accounts, transfers and problems" />
+    <app-page-header title="Society payouts" subtitle="Societies' linked Razorpay accounts, transfers and problems" />
 
     @if (loading()) {
       <app-skeleton variant="list" />

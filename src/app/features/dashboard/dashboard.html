@@ -1,12 +1,12 @@
 <header class="hero">
   <div>
+    <h1>{{ greeting }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
     <p class="date">
       {{ today | date: 'EEEE, d MMMM' }}
       @if (ctx.selectedSociety(); as society) {
         · {{ society.name }}
       }
     </p>
-    <h1>{{ greeting }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
   </div>
   @if (persona() !== 'gate') {
     <div class="actions">

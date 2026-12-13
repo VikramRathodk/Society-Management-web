@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
@@ -9,8 +9,8 @@ export class StructureApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api`;
 
-  wings(societyId: number) {
-    return this.http.get<Wing[]>(`${this.baseUrl}/societies/${societyId}/wings`);
+  wings(societyId: number, context?: HttpContext) {
+    return this.http.get<Wing[]>(`${this.baseUrl}/societies/${societyId}/wings`, { context });
   }
 
   createWing(societyId: number, name: string) {
@@ -29,8 +29,8 @@ export class StructureApi {
     return this.http.delete<void>(`${this.baseUrl}/wings/${id}`);
   }
 
-  flats(wingId: number) {
-    return this.http.get<Flat[]>(`${this.baseUrl}/wings/${wingId}/flats`);
+  flats(wingId: number, context?: HttpContext) {
+    return this.http.get<Flat[]>(`${this.baseUrl}/wings/${wingId}/flats`, { context });
   }
 
   createFlat(wingId: number, flatNumber: string, areaSqft?: number | null) {

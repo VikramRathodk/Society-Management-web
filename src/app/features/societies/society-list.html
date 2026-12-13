@@ -18,12 +18,32 @@
 } @else if (societies().length === 0) {
   <app-empty-state icon="apartment" message="No societies yet" />
 } @else {
+  @if (societies().length > 8) {
+    <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>Search by name or address</mat-label>
+      <input matInput type="search" [value]="search()" (input)="onSearch($event)" />
+    </mat-form-field>
+  }
+  @if (shown().length === 0) {
+    <app-empty-state
+      icon="search_off"
+      message="No societies match your search."
+      hint="Check the spelling, or search by city or area."
+    />
+  } @else {
   <app-section>
     <div class="table-scroll">
-      <table mat-table [dataSource]="societies()">
+      <table mat-table [dataSource]="shown()">
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Name</th>
-          <td mat-cell *matCellDef="let society">{{ society.name }}</td>
+          <td mat-cell *matCellDef="let society">
+            @if (platformTeam) {
+              <a class="name-link" [routerLink]="['/societies', society.id]">{{ society.name }}</a>
+            } @else {
+              {{ society.name }}
+            }
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="address">
@@ -82,4 +102,5 @@
       </table>
     </div>
   </app-section>
+  }
 }

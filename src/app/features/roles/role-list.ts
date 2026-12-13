@@ -12,6 +12,7 @@ import { Role } from '../../core/models';
 import { sortBy } from '../../shared/sort';
 import { EmptyState, PageHeader, Section, StatusPill, Skeleton } from '../../shared/ui';
 import { RoleCreateDialog, RoleCreateDialogData } from './role-create-dialog';
+import { closedWithResult } from '../../shared/dialog-result';
 
 @Component({
   selector: 'app-role-list',
@@ -68,7 +69,7 @@ export class RoleList {
         data: { roles: this.roles() },
       })
       .afterClosed()
-      .pipe(filter((role) => role !== undefined))
+      .pipe(filter(closedWithResult))
       .subscribe((role) => this.router.navigate(['/roles', role.code]));
   }
 }

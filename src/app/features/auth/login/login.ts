@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 
 import { OnboardingApi } from '../../../core/api/onboarding.api';
-import { AuthStore } from '../../../core/auth/auth.store';
+import { AuthStore, homeFor } from '../../../core/auth/auth.store';
 import { errorMessage } from '../../../core/auth/error.interceptor';
 import { SocietyContextStore } from '../../../core/society-context/society-context.store';
 import { AuthPanel, AuthPanelItem } from '../../../shared/auth-panel';
@@ -95,6 +95,6 @@ export class Login {
     const url = this.returnUrl();
     return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/login')
       ? url
-      : '/dashboard';
+      : homeFor(this.auth);
   }
 }

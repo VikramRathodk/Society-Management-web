@@ -128,6 +128,15 @@ export const routes: Routes = [
           import('./features/societies/society-settings').then((m) => m.SocietySettings),
       },
       {
+        // The platform team's page for one society (who runs it, plan, setup, payments).
+        path: 'societies/:id',
+        title: 'Society',
+        canMatch: [permissionGuard],
+        data: { permission: 'SOCIETY.SETTINGS.VIEW', platform: true },
+        loadComponent: () =>
+          import('./features/platform/society-overview').then((m) => m.SocietyOverview),
+      },
+      {
         path: 'societies',
         title: 'Societies',
         canMatch: [permissionGuard],
@@ -588,6 +597,14 @@ export const routes: Routes = [
           import('./features/subscription/society-subscription').then((m) => m.SocietySubscriptionPage),
       },
       {
+        path: 'platform',
+        title: 'Platform overview',
+        canMatch: [permissionGuard],
+        data: { permission: 'PLATFORM.BILLING.VIEW', platform: true },
+        loadComponent: () =>
+          import('./features/platform/platform-overview').then((m) => m.PlatformOverview),
+      },
+      {
         path: 'billing',
         title: 'Billing',
         canMatch: [permissionGuard],
@@ -597,7 +614,7 @@ export const routes: Routes = [
       },
       {
         path: 'platform-payments',
-        title: 'Online payments',
+        title: 'Society payouts',
         canMatch: [permissionGuard],
         data: { permission: 'PLATFORM.BILLING.VIEW', platform: true },
         loadComponent: () =>

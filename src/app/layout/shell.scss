@@ -1,39 +1,38 @@
 @use '@angular/material' as mat;
 
+// Inset layout (the pattern of modern admin templates): a quiet grey frame holds the sidebar, and the page
+// sits in a raised panel beside it. Brand colour lives in the logo, the active nav item and the buttons,
+// not in a heavy bar.
 :host {
-  display: flex;
-  flex-direction: column;
+  display: block;
   height: 100%;
 }
 
-// The deep-teal brand bar, with white text and icons in both themes.
-.shell-toolbar {
-  --mat-toolbar-container-background-color: var(--app-brand-bar);
-  --mat-toolbar-container-text-color: #fff;
-  --mat-icon-button-icon-color: #fff;
-  --mat-icon-button-state-layer-color: #fff;
-  --mat-button-text-label-text-color: #fff;
-  --mat-button-text-state-layer-color: #fff;
-  position: relative;
-  z-index: 3;
-  gap: 8px;
-  padding: 0 16px;
-  box-shadow: 0 6px 20px -12px rgb(10 22 40 / 0.6);
+.shell-container {
+  height: 100%;
+  --mat-sidenav-content-background-color: var(--app-frame);
+  --mat-sidenav-container-background-color: var(--app-frame);
+}
 
-  .brand-name {
-    color: #fff;
-  }
+// ---- Sidebar ----
+.shell-sidenav {
+  width: 256px;
+  overflow-x: hidden;
+  border: none;
+  --mat-sidenav-container-background-color: var(--app-frame);
 
-  .brand-mark {
-    background: rgb(255 255 255 / 0.12);
-    box-shadow: none;
+  ::ng-deep .mat-drawer-inner-container {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
+}
 
-  button:focus-visible,
-  a:focus-visible {
-    outline: 2px solid var(--app-accent);
-    outline-offset: 2px;
-  }
+.side-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 8px;
 }
 
 .brand {
@@ -43,35 +42,335 @@
   color: inherit;
   text-decoration: none;
   white-space: nowrap;
+  border-radius: 8px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--mat-sys-primary) 82%, white),
-    var(--mat-sys-primary)
-  );
-  color: var(--mat-sys-on-primary);
-  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--mat-sys-primary) 60%, transparent);
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-  }
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--app-brand-bar);
 }
 
 .brand-name {
   font-family: var(--app-font-display);
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 600;
   color: var(--app-heading);
   letter-spacing: -0.015em;
+}
+
+// The current society, like a workspace card.
+.society-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 10px;
+  background: var(--app-panel);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.society-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.society-switcher {
+  width: 100%;
+  --mat-form-field-outlined-container-shape: 10px;
+  --mat-form-field-outlined-outline-color: var(--app-card-border);
+  --mat-form-field-filled-container-color: var(--app-panel);
+  @include mat.form-field-density(-4);
+
+  ::ng-deep .mdc-text-field--outlined {
+    background: var(--app-panel);
+    border-radius: 10px;
+  }
+}
+
+// Compact rows: 14px text, 36px tall, a light pill for the current page.
+.side-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+  --mat-list-list-item-one-line-container-height: 36px;
+  --mat-list-list-item-container-shape: 8px;
+  --mat-list-list-item-label-text-size: 14px;
+  --mat-list-list-item-label-text-weight: 500;
+  --mat-list-list-item-label-text-color: var(--mat-sys-on-surface-variant);
+  --mat-list-list-item-hover-label-text-color: var(--mat-sys-on-surface);
+  --mat-list-list-item-leading-icon-color: var(--mat-sys-on-surface-variant);
+  --mat-list-list-item-hover-leading-icon-color: var(--mat-sys-on-surface);
+  --mat-list-list-item-leading-icon-start-space: 10px;
+  --mat-list-list-item-leading-icon-end-space: 12px;
+  --mat-list-active-indicator-shape: 8px;
+  --mat-list-active-indicator-color: transparent;
+
+  a.mat-mdc-list-item {
+    margin-bottom: 1px;
+    border-radius: 8px;
+    padding-left: 0;
+    padding-right: 8px;
+  }
+
+  ::ng-deep .mat-mdc-list-item-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  a.mdc-list-item--activated {
+    --mat-list-list-item-label-text-color: var(--app-heading);
+    --mat-list-list-item-hover-label-text-color: var(--app-heading);
+    --mat-list-list-item-focus-label-text-color: var(--app-heading);
+    --mat-list-list-item-leading-icon-color: var(--app-highlight);
+    --mat-list-list-item-hover-leading-icon-color: var(--app-highlight);
+    --mat-list-list-item-label-text-weight: 600;
+    background: var(--app-panel);
+    box-shadow:
+      0 0 0 1px var(--app-card-border),
+      0 1px 2px light-dark(rgb(15 23 42 / 0.06), transparent);
+  }
+}
+
+// Group headings: small and muted, like the templates (no shouting uppercase).
+.nav-heading {
+  height: auto;
+  margin: 14px 0 2px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: color-mix(in srgb, var(--mat-sys-on-surface-variant) 80%, transparent);
+}
+
+// A group heading folds its items away.
+.nav-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--mat-sys-on-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  .chevron {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    transition: transform 150ms ease;
+
+    &.folded {
+      transform: rotate(-90deg);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-group .chevron {
+    transition: none;
+  }
+}
+
+// The signed-in person, at the foot of the sidebar.
+.side-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 12px 12px;
+  border-top: 1px solid var(--app-card-border);
+  background: var(--app-frame);
+}
+
+.me {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+}
+
+.me-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.me-name {
+  overflow: hidden;
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me-sub {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---- Collapsed: a rail of icons, with tooltips for the names ----
+.shell-sidenav.rail {
+  width: 68px;
+
+  .side-head {
+    align-items: center;
+    padding: 16px 0 8px;
+  }
+
+  .brand-name {
+    display: none;
+  }
+
+  .society-rail {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .side-nav {
+    padding: 4px 10px 12px;
+    // Still scrolls (wheel, keyboard); a scrollbar would crowd the narrow rail.
+    scrollbar-width: none;
+    --mat-list-list-item-leading-icon-start-space: 14px;
+    --mat-list-list-item-leading-icon-end-space: 14px;
+
+    a.mat-mdc-list-item {
+      width: 48px;
+      padding-right: 0;
+    }
+
+    // The name stays for screen readers; sighted people get the tooltip.
+    ::ng-deep .mat-mdc-list-item-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
+  // Headings become a thin line between groups.
+  .nav-heading {
+    height: 1px;
+    margin: 10px 6px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--app-card-border);
+    color: transparent;
+  }
+
+  .side-foot {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 0 12px;
+  }
+
+  .me {
+    flex: none;
+    padding: 4px;
+  }
+
+  .me-text {
+    display: none;
+  }
+}
+
+.rail-toggle {
+  margin-left: -8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---- Page panel ----
+.shell-main {
+  display: flex;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px 8px 8px 0;
+  overflow: hidden;
+}
+
+.shell-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--app-card-border);
+  border-radius: 14px;
+  background: var(--app-panel);
+  box-shadow: 0 1px 3px light-dark(rgb(15 23 42 / 0.06), transparent);
+  overflow: hidden;
+}
+
+.shell-toolbar {
+  --mat-toolbar-container-background-color: transparent;
+  --mat-toolbar-standard-height: 56px;
+  flex: none;
+  gap: 4px;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--app-card-border);
+}
+
+.brand.compact {
+  margin-left: 2px;
+}
+
+.toolbar-society {
+  overflow: hidden;
+  margin-left: 6px;
+  font: var(--mat-sys-title-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .shell-spacer {
@@ -83,37 +382,65 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  width: 240px;
-  height: 40px;
+  width: 300px;
+  height: 36px;
   margin-right: 8px;
-  padding: 0 8px 0 12px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.1);
-  color: rgb(255 255 255 / 0.85);
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--app-card-border);
+  border-radius: 8px;
+  background: var(--app-frame);
+  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
 
   &:hover {
-    background: rgb(255 255 255 / 0.16);
+    border-color: color-mix(in srgb, var(--mat-sys-on-surface) 20%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
   }
 
   mat-icon {
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
   }
 
   kbd {
     margin-left: auto;
-    padding: 2px 6px;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    border-radius: 6px;
-    background: rgb(255 255 255 / 0.08);
+    padding: 1px 6px;
+    border: 1px solid var(--app-card-border);
+    border-radius: 5px;
+    background: var(--app-panel);
     font: var(--mat-sys-label-small);
     font-family: inherit;
   }
+}
+
+.check {
+  margin-left: auto;
+  margin-right: 0;
+  color: var(--mat-sys-primary);
+}
+
+// The page scrolls inside the panel, so the top bar and sidebar stay put.
+.shell-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 32px 40px;
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  // Only the page body animates on navigation; the frame stays put.
+  view-transition-name: page;
 }
 
 // Narrower screens: just the magnifier.
@@ -133,103 +460,42 @@
   }
 }
 
-.society-switcher {
-  --mat-form-field-outlined-outline-color: rgb(255 255 255 / 0.35);
-  --mat-form-field-outlined-hover-outline-color: rgb(255 255 255 / 0.6);
-  --mat-form-field-outlined-focus-outline-color: var(--app-accent);
-  --mat-select-enabled-trigger-text-color: #fff;
-  --mat-select-enabled-arrow-color: #fff;
-  --mat-select-focused-arrow-color: var(--app-accent);
-  width: 220px;
-  @include mat.form-field-density(-4);
-}
-
-.shell-society {
-  overflow: hidden;
-  color: rgb(255 255 255 / 0.85);
-  font: var(--mat-sys-body-large);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shell-user {
-  white-space: nowrap;
-}
-
-.check {
-  margin-left: auto;
-  margin-right: 0;
-  color: var(--mat-sys-primary);
-}
-
-.shell-container {
-  flex: 1;
-}
-
-.shell-sidenav {
-  width: 232px;
-  padding: 8px 4px;
-  border-right: 1px solid var(--app-card-border);
-
-  // The current page: a soft teal pill with an amber marker on its left edge.
-  // (The inner text and icon live in Material's own template, so they're coloured through its tokens.)
-  a.mdc-list-item--activated {
-    --mat-list-list-item-label-text-color: var(--app-heading);
-    --mat-list-list-item-hover-label-text-color: var(--app-heading);
-    --mat-list-list-item-focus-label-text-color: var(--app-heading);
-    --mat-list-list-item-leading-icon-color: var(--app-highlight);
-    --mat-list-list-item-hover-leading-icon-color: var(--app-highlight);
-    --mat-list-list-item-label-text-weight: 600;
-    position: relative;
-    background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: 8px;
-      bottom: 8px;
-      left: 0;
-      width: 4px;
-      border-radius: 0 4px 4px 0;
-      background: var(--app-accent);
-    }
-  }
-}
-
-// Group headings in the side nav: small uppercase labels that separate the sections.
-.nav-heading {
-  margin-top: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--app-highlight);
-}
-
-// Content sits in a centred column so wide screens don't stretch everything edge to edge.
-.shell-content {
-  padding: 8px 24px 32px;
-}
-
-.page {
-  max-width: 1200px;
-  margin: 0 auto;
-  // Only the page body animates on navigation; the toolbar and sidenav stay put.
-  view-transition-name: page;
-}
-
-// Phones: keep the switcher, theme and logout; drop the extras.
+// Phones: the panel fills the screen and the sidebar slides over it.
 @media (max-width: 599.98px) {
-  .brand-name,
-  .shell-user {
-    display: none;
+  .shell-main {
+    padding: 0;
+  }
+
+  .shell-panel {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .shell-toolbar {
+    padding: 0 8px 0 4px;
   }
 
   .shell-content {
-    padding: 8px 16px 24px;
+    padding: 16px 16px 28px;
+  }
+}
+
+// Printing a bill or receipt: no frame, no panel.
+@media print {
+  .shell-main {
+    padding: 0;
   }
 
-  .society-switcher {
-    width: 160px;
+  .shell-panel {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .shell-content {
+    overflow: visible;
+    padding: 0;
   }
 }

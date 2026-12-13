@@ -13,12 +13,17 @@ import { MatInputModule } from '@angular/material/input';
 import { Observable, filter } from 'rxjs';
 
 import { errorMessage } from '../core/auth/error.interceptor';
+import { closedWithResult } from './dialog-result';
 
 export interface NameDialogData<T> {
   title: string;
   label: string;
   value?: string;
   confirmText?: string;
+  /** A text area for longer text (notes). */
+  multiline?: boolean;
+  /** May be left empty (clears it). */
+  optional?: boolean;
   /** Called with the trimmed value; the dialog closes with its result, or shows a 400 inline. */
   save: (value: string) => Observable<T>;
 }
@@ -39,7 +44,11 @@ export interface NameDialogData<T> {
       <mat-dialog-content>
         <mat-form-field appearance="outline">
           <mat-label>{{ data.label }}</mat-label>
-          <input matInput formControlName="value" cdkFocusInitial />
+          @if (data.multiline) {
+            <textarea matInput formControlName="value" cdkFocusInitial rows="5"></textarea>
+          } @else {
+            <input matInput formControlName="value" cdkFocusInitial />
+          }
           @if (form.controls.value.invalid) {
             <mat-error>{{ data.label }} is required</mat-error>
           }
@@ -73,7 +82,7 @@ export class NameDialog<T> {
   protected readonly form = new FormGroup({
     value: new FormControl(this.data.value ?? '', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/)],
+      validators: this.data.optional ? [] : [Validators.required, Validators.pattern(/\S/)],
     }),
   });
   protected readonly saving = signal(false);
@@ -82,7 +91,7 @@ export class NameDialog<T> {
   protected submit(): void {
     if (this.form.invalid || this.saving()) return;
     const value = this.form.controls.value.value.trim();
-    if (value === this.data.value) {
+    if (value === (this.data.value ?? '').trim()) {
       this.ref.close();
       return;
     }
@@ -102,7 +111,10 @@ export class NameDialog<T> {
 /** Opens the dialog and emits the saved result; completes without emitting if cancelled. */
 export function nameDialog<T>(dialog: MatDialog, data: NameDialogData<T>): Observable<T> {
   return dialog
-    .open<NameDialog<T>, NameDialogData<T>, T>(NameDialog, { data, width: '400px' })
+    .open<NameDialog<T>, NameDialogData<T>, T>(NameDialog, {
+      data,
+      width: data.multiline ? '520px' : '400px',
+    })
     .afterClosed()
-    .pipe(filter((result): result is T => result !== undefined));
+    .pipe(filter(closedWithResult));
 }

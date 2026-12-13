@@ -24,7 +24,10 @@ import { Params, RouterLink } from '@angular/router';
 /** Colour intent for pills and cards. */
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-/** Centered icon + message for empty lists; project actions (e.g. an "Add" button) as content. */
+/**
+ * Centered icon + message for empty lists; project actions (e.g. an "Add" button) as content. Add a `hint`
+ * to say what will show up here and where it comes from, so an empty page still explains itself.
+ */
 @Component({
   selector: 'app-empty-state',
   imports: [MatIconModule],
@@ -32,15 +35,18 @@ export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
     <span class="icon"
       ><mat-icon>{{ icon() }}</mat-icon></span
     >
-    <p>{{ message() }}</p>
-    <ng-content />
+    <p class="message">{{ message() }}</p>
+    @if (hint()) {
+      <p class="hint">{{ hint() }}</p>
+    }
+    <div class="actions"><ng-content /></div>
   `,
   styles: `
     :host {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
       padding: 48px 16px;
       text-align: center;
       color: var(--mat-sys-on-surface-variant);
@@ -51,16 +57,37 @@ export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
       width: 56px;
       height: 56px;
       border-radius: 50%;
+      margin-bottom: 8px;
       background: var(--mat-sys-surface-container-high);
     }
     p {
       margin: 0;
+      max-width: 44ch;
+      text-wrap: balance;
+    }
+    .message {
+      color: var(--mat-sys-on-surface);
+      font: var(--mat-sys-title-small);
+    }
+    .hint {
+      font: var(--mat-sys-body-medium);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .actions:empty {
+      display: none;
     }
   `,
 })
 export class EmptyState {
   readonly icon = input('inbox');
   readonly message = input.required<string>();
+  readonly hint = input<string | null>(null);
 }
 
 /** Default icon per tone, so a status never relies on colour alone (paid ✓, pending ◷, overdue !). */
@@ -295,6 +322,7 @@ export class Reveal {
       [attr.data-tone]="tone()"
       [attr.aria-label]="label() + ': ' + (value() ?? 'loading')"
     >
+      <span class="stat-label">{{ label() }}</span>
       <span class="stat-icon"
         ><mat-icon>{{ icon() }}</mat-icon></span
       >
@@ -305,19 +333,17 @@ export class Reveal {
       } @else {
         <span class="stat-value"><span class="sk-bar" style="width: 2.2em"></span></span>
       }
-      <span class="stat-label">{{ label() }}</span>
     </a>
   `,
   styles: `
     .stat {
       display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-rows: auto auto;
-      column-gap: 14px;
+      grid-template-columns: 1fr auto;
       align-items: center;
+      row-gap: 6px;
       height: 100%;
       box-sizing: border-box;
-      padding: 16px 18px;
+      padding: 16px 18px 18px;
       border: 1px solid var(--app-card-border);
       border-radius: var(--app-radius);
       background: var(--mat-sys-surface-container-lowest);
@@ -325,43 +351,43 @@ export class Reveal {
       color: inherit;
       text-decoration: none;
       transition:
-        box-shadow 180ms ease,
-        transform 180ms ease;
+        border-color 160ms ease,
+        background-color 160ms ease;
     }
-    a.stat[href]:hover,
+    a.stat[href]:hover {
+      border-color: color-mix(in srgb, var(--mat-sys-on-surface) 22%, transparent);
+    }
     a.stat[href]:focus-visible {
-      box-shadow: var(--app-card-shadow-hover);
-      transform: translateY(-2px);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .stat {
-        transition: none;
-      }
-      a.stat[href]:hover,
-      a.stat[href]:focus-visible {
-        transform: none;
-      }
-    }
-    .stat-icon {
-      grid-row: span 2;
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container-high);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .stat-value {
-      font: var(--mat-sys-headline-medium);
-      font-weight: 500;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-      font-variant-numeric: lining-nums tabular-nums;
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
     }
     .stat-label {
+      min-width: 0;
       color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-medium);
+      font: var(--mat-sys-label-large);
+      font-weight: 500;
+    }
+    .stat-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .stat-icon mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+    .stat-value {
+      grid-column: 1 / -1;
+      font-family: var(--mat-sys-body-large-font);
+      font-size: 1.75rem;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-variant-numeric: lining-nums tabular-nums;
     }
     [data-tone='primary'] .stat-icon {
       background: var(--mat-sys-primary-container);
@@ -377,11 +403,23 @@ export class Reveal {
     }
     [data-tone='warning'] {
       border-color: color-mix(in srgb, var(--app-warning) 35%, transparent);
-      background: color-mix(
-        in srgb,
-        var(--app-warning-container) 35%,
-        var(--mat-sys-surface-container-lowest)
-      );
+    }
+    @media (max-width: 599.98px) {
+      .stat {
+        padding: 12px 14px 14px;
+        row-gap: 4px;
+      }
+      .stat-label {
+        font: var(--mat-sys-body-small);
+        font-weight: 500;
+      }
+      .stat-icon {
+        width: 24px;
+        height: 24px;
+      }
+      .stat-value {
+        font-size: 1.4rem;
+      }
     }
   `,
 })
@@ -431,14 +469,18 @@ export class StatCard {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 16px 16px 10px 20px;
+      min-height: 52px;
+      box-sizing: border-box;
+      padding: 10px 12px 10px 20px;
+      border-bottom: 1px solid var(--app-card-border);
     }
     h2 {
       margin: 0;
-      font-family: var(--app-font-display);
-      font-size: 1.15rem;
-      font-weight: 500;
+      font-family: var(--mat-sys-body-large-font);
+      font-size: 0.95rem;
+      font-weight: 600;
       line-height: 1.4;
+      letter-spacing: -0.005em;
     }
     p {
       margin: 2px 0 0;
@@ -448,8 +490,8 @@ export class StatCard {
     :host(.padded) .body {
       padding: 8px 20px 20px;
     }
-    :host(.padded) header + .body {
-      padding-top: 4px;
+    :host(.padded) .body {
+      padding-top: 16px;
     }
   `,
 })
@@ -495,7 +537,9 @@ export class Section {
       margin-left: -8px;
     }
     .text {
-      flex: 1;
+      // Keeps room for the title and subtitle; when the actions don't fit beside it they wrap to a row
+      // of their own instead of squeezing the subtitle into a narrow column.
+      flex: 1 1 220px;
       min-width: 0;
     }
     .title-row {
@@ -506,13 +550,16 @@ export class Section {
     }
     h1 {
       margin: 0;
-      font: var(--mat-sys-headline-medium);
-      font-weight: 500;
+      font-family: var(--mat-sys-body-large-font);
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 2rem;
       letter-spacing: -0.02em;
     }
     p {
-      margin: 4px 0 0;
+      margin: 2px 0 0;
       color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
     }
     .actions {
       display: flex;

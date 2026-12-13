@@ -22,6 +22,7 @@ import { confirmDialog } from '../../shared/confirm-dialog';
 import { EmptyState, PageHeader, Section, StatusPill, Skeleton } from '../../shared/ui';
 import { AssignRoleDialog, AssignRoleDialogData } from './assign-role-dialog';
 import { ResetPasswordDialog, ResetPasswordDialogData } from './reset-password-dialog';
+import { closedWithResult } from '../../shared/dialog-result';
 
 @Component({
   selector: 'app-user-detail',
@@ -224,7 +225,7 @@ export class UserDetail {
         },
       })
       .afterClosed()
-      .pipe(filter((assignment) => assignment !== undefined))
+      .pipe(filter(closedWithResult))
       .subscribe((assignment) => {
         this.user.update((u) => (u ? { ...u, roles: [...u.roles, assignment] } : u));
         this.loadFlatLabels([assignment]);

@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 
@@ -84,8 +84,8 @@ export class OnboardingApi {
 
   // ---- Setup checklist and profile ----
 
-  checklist(societyId: number) {
-    return this.http.get<OnboardingChecklist>(`${this.society(societyId)}/onboarding`);
+  checklist(societyId: number, context?: HttpContext) {
+    return this.http.get<OnboardingChecklist>(`${this.society(societyId)}/onboarding`, { context });
   }
 
   /**

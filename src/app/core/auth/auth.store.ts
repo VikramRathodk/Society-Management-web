@@ -94,3 +94,11 @@ function readToken(): string | null {
     return null;
   }
 }
+
+/**
+ * The first page after signing in (and where the logo leads): the platform overview for the platform team,
+ * whose work spans every society; the dashboard for everyone else.
+ */
+export function homeFor(auth: Pick<AuthStore, 'canOnPlatform'>): string {
+  return auth.canOnPlatform('PLATFORM.BILLING.VIEW') ? '/platform' : '/dashboard';
+}

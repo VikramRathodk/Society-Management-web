@@ -32,6 +32,7 @@ import {
 } from '../../core/models';
 import { RazorpayConstructor, RazorpayResponse, loadRazorpay } from '../../core/razorpay';
 import { Tone } from '../../shared/ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 /** Indian rupees, e.g. "₹1,250.50". */
 export function rupees(amount: number | null | undefined): string {
@@ -287,7 +288,7 @@ export function payOnlineDialog(dialog: MatDialog, data: PayOnlineData): Observa
   return dialog
     .open<PayOnlineDialog, PayOnlineData, OnlineCapture>(PayOnlineDialog, { data, width: '440px' })
     .afterClosed()
-    .pipe(filter((r): r is OnlineCapture => r !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- A reason (refunds, rejections, suspensions) ----
@@ -365,5 +366,5 @@ export function reasonDialog<T>(dialog: MatDialog, data: ReasonDialogData<T>): O
   return dialog
     .open<PaymentReasonDialog<T>, ReasonDialogData<T>, T>(PaymentReasonDialog, { data, width: '440px' })
     .afterClosed()
-    .pipe(filter((r): r is T => r !== undefined));
+    .pipe(filter(closedWithResult));
 }

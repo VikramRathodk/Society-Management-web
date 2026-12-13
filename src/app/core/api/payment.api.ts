@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
@@ -22,8 +22,8 @@ export class PaymentApi {
 
   // ---- The society's linked account ----
 
-  account(societyId: number) {
-    return this.http.get<PaymentAccount>(`${this.api}/societies/${societyId}/payment-account`);
+  account(societyId: number, context?: HttpContext) {
+    return this.http.get<PaymentAccount>(`${this.api}/societies/${societyId}/payment-account`, { context });
   }
 
   /** Creates, resumes or corrects the linked account. Errors shown in the form. */

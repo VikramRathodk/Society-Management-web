@@ -39,8 +39,19 @@
 } @else if (groups().length === 0) {
   <app-empty-state
     icon="badge"
-    [message]="search() ? 'No visitors match your search.' : 'No visitors to show.'"
-  />
+    [message]="search() ? 'No visitors match your search.' : status() ? 'No visitors with this status.' : 'No visitors to show.'"
+    [hint]="
+      search() || status()
+        ? 'Try another status, or search by name, flat or phone number.'
+        : 'Visitors logged at the gate appear here, with who approved them and when they left.'
+    "
+  >
+    @if (!search() && !status()) {
+      <a mat-stroked-button *hasPermission="'VISITOR.ENTRY.CREATE'" routerLink="/visitors/new">
+        Log a visitor
+      </a>
+    }
+  </app-empty-state>
 } @else {
   <div class="log">
     @for (group of groups(); track group.label) {

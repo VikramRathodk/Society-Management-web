@@ -27,6 +27,7 @@ import { sortBy } from '../../shared/sort';
 import { Avatar } from '../../shared/ui';
 import { ComplaintRow } from '../complaints/complaint-ui';
 import { VisitorRow } from '../visitors/visitor-ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 const AREA_FORMAT = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
@@ -711,5 +712,5 @@ export function flatDialog(dialog: MatDialog, data: FlatDialogData): Observable<
   return dialog
     .open<FlatDialog, FlatDialogData, Flat>(FlatDialog, { data, width: '400px' })
     .afterClosed()
-    .pipe(filter((result): result is Flat => result !== undefined));
+    .pipe(filter(closedWithResult));
 }

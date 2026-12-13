@@ -33,6 +33,7 @@ import {
 } from '../../core/models';
 import { Tone } from '../../shared/ui';
 import { sortBy } from '../../shared/sort';
+import { closedWithResult } from '../../shared/dialog-result';
 
 // ---- Labels ----
 
@@ -1138,5 +1139,5 @@ export function textDialog<T>(dialog: MatDialog, data: TextDialogData<T>): Obser
   return dialog
     .open<ParkingTextDialog<T>, TextDialogData<T>, T>(ParkingTextDialog, { data, width: '440px' })
     .afterClosed()
-    .pipe(filter((r): r is T => r !== undefined));
+    .pipe(filter(closedWithResult));
 }

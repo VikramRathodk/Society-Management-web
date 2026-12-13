@@ -11,10 +11,17 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { filter, firstValueFrom, map } from 'rxjs';
 
-import { AuthStore } from '../core/auth/auth.store';
+import { AuthStore, homeFor } from '../core/auth/auth.store';
 import { PushService } from '../core/push';
 import { SocietyContextStore } from '../core/society-context/society-context.store';
 import { ThemeMode, ThemeStore } from '../core/theme';
@@ -32,7 +39,8 @@ import { PlanModule } from '../core/models';
 import { SubscriptionAccessStore } from '../core/subscription/subscription-access.store';
 import { confirmDialog } from '../shared/confirm-dialog';
 import { Command, CommandPaletteService } from './command-palette';
-import { Logo } from '../shared/ui';
+import { SidebarState } from './sidebar-state';
+import { Avatar, Logo } from '../shared/ui';
 
 interface NavItem {
   label: string;
@@ -48,6 +56,14 @@ interface NavItem {
   /** The sidebar heading it sits under; none (the dashboard) sits above every heading. */
   group?: NavGroupId;
 }
+
+/** A menu item counts as the current page for its own address and the pages below it. */
+const ACTIVE_MATCH: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  fragment: 'ignored',
+  matrixParams: 'ignored',
+};
 
 type NavGroupId = 'insights' | 'community' | 'gate' | 'money' | 'facilities' | 'setup' | 'platform';
 
@@ -68,8 +84,13 @@ const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
 
 interface NavSection {
   /** Null for the items above every heading. */
+  id: NavGroupId | null;
   label: string | null;
   items: NavItem[];
+  /** Folded away by the person (never on the rail of icons, which shows every icon). */
+  folded: boolean;
+  /** What shows under the heading: everything, or when folded only the page being shown. */
+  shown: NavItem[];
 }
 
 /** Add an entry here as each feature route lands. */
@@ -79,124 +100,206 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: 'Societies',
     icon: 'apartment',
-    link: '/societies', group: 'setup',
+    link: '/societies',
+    group: 'setup',
     permission: 'SOCIETY.SETTINGS.VIEW',
   },
-  { label: 'Structure', icon: 'domain', link: '/structure', group: 'setup', permission: 'FLAT.DIRECTORY.VIEW' },
-  { label: 'Users', icon: 'group', link: '/users', group: 'setup', permission: 'USER.ACCOUNT.VIEW' },
-  { label: 'Invitations', icon: 'mail', link: '/invitations', group: 'setup', visible: canOpenInvitations },
-  { label: 'Gate', icon: 'door_front', link: '/gate', group: 'gate', permission: 'VISITOR.ENTRY.UPDATE' },
+  {
+    label: 'Structure',
+    icon: 'domain',
+    link: '/structure',
+    group: 'setup',
+    permission: 'FLAT.DIRECTORY.VIEW',
+  },
+  {
+    label: 'Users',
+    icon: 'group',
+    link: '/users',
+    group: 'setup',
+    permission: 'USER.ACCOUNT.VIEW',
+  },
+  {
+    label: 'Invitations',
+    icon: 'mail',
+    link: '/invitations',
+    group: 'setup',
+    visible: canOpenInvitations,
+  },
+  {
+    label: 'Gate',
+    icon: 'door_front',
+    link: '/gate',
+    group: 'gate',
+    permission: 'VISITOR.ENTRY.UPDATE',
+  },
   {
     // The visitor gate links to the staff gate; this is for those who only check staff.
     label: 'Staff gate',
     icon: 'how_to_reg',
-    link: '/gate/staff', group: 'gate',
-    visible: (auth, id) => auth.can('STAFF.ENTRY.VIEW', id) && !auth.can('VISITOR.ENTRY.UPDATE', id),
+    link: '/gate/staff',
+    group: 'gate',
+    visible: (auth, id) =>
+      auth.can('STAFF.ENTRY.VIEW', id) && !auth.can('VISITOR.ENTRY.UPDATE', id),
   },
-  { label: 'Visitors', icon: 'badge', link: '/visitors', group: 'gate', permission: 'VISITOR.ENTRY.VIEW' },
-  { label: 'Staff', icon: 'cleaning_services', link: '/staff', group: 'gate', permission: 'STAFF.DIRECTORY.VIEW' },
-  { label: 'Parking', icon: 'local_parking', link: '/parking', group: 'facilities', permission: 'PARKING.ADMIN.VIEW', module: 'PARKING' },
+  {
+    label: 'Visitors',
+    icon: 'badge',
+    link: '/visitors',
+    group: 'gate',
+    permission: 'VISITOR.ENTRY.VIEW',
+  },
+  {
+    label: 'Staff',
+    icon: 'cleaning_services',
+    link: '/staff',
+    group: 'gate',
+    permission: 'STAFF.DIRECTORY.VIEW',
+  },
+  {
+    label: 'Parking',
+    icon: 'local_parking',
+    link: '/parking',
+    group: 'facilities',
+    permission: 'PARKING.ADMIN.VIEW',
+    module: 'PARKING',
+  },
   {
     label: 'My parking',
     icon: 'local_parking',
-    link: '/my-parking', group: 'facilities',
+    link: '/my-parking',
+    group: 'facilities',
     visible: (auth, id) => canOpenMyParking(auth, id) && !auth.can('PARKING.ADMIN.VIEW', id),
     module: 'PARKING',
   },
-  { label: 'Parking gate', icon: 'garage', link: '/gate/parking', group: 'gate', visible: canOpenParkingGate, module: 'PARKING' },
+  {
+    label: 'Parking gate',
+    icon: 'garage',
+    link: '/gate/parking',
+    group: 'gate',
+    visible: canOpenParkingGate,
+    module: 'PARKING',
+  },
   {
     label: 'My staff',
     icon: 'cleaning_services',
-    link: '/my-staff', group: 'gate',
+    link: '/my-staff',
+    group: 'gate',
     visible: (auth, id) => canOpenMyStaff(auth, id) && !auth.can('STAFF.DIRECTORY.VIEW', id),
   },
-  { label: 'Notices', icon: 'campaign', link: '/notices', group: 'community', permission: 'NOTICE.POST.VIEW' },
+  {
+    label: 'Notices',
+    icon: 'campaign',
+    link: '/notices',
+    group: 'community',
+    permission: 'NOTICE.POST.VIEW',
+  },
   {
     label: 'Rules',
     icon: 'gavel',
-    link: '/policies', group: 'community',
+    link: '/policies',
+    group: 'community',
     permission: 'POLICY.RULE.VIEW',
     module: 'POLICIES',
   },
   {
     label: 'Meetings',
     icon: 'groups',
-    link: '/meetings', group: 'community',
+    link: '/meetings',
+    group: 'community',
     visible: canOpenMeetings,
     module: 'GOVERNANCE',
   },
   {
     label: 'Complaints',
     icon: 'report_problem',
-    link: '/complaints', group: 'community',
+    link: '/complaints',
+    group: 'community',
     permission: 'COMPLAINT.TICKET.VIEW',
   },
   {
     label: 'Maintenance',
     icon: 'receipt_long',
-    link: '/maintenance', group: 'money',
+    link: '/maintenance',
+    group: 'money',
     permission: 'MAINTENANCE.BILL.VIEW',
     module: 'MAINTENANCE',
   },
   {
     label: 'Finance',
     icon: 'account_balance',
-    link: '/finance', group: 'money',
+    link: '/finance',
+    group: 'money',
     permission: 'FINANCE.ACCOUNT.VIEW',
     module: 'FINANCE',
   },
   {
     label: 'Online payments',
     icon: 'bolt',
-    link: '/online-payments', group: 'money',
+    link: '/online-payments',
+    group: 'money',
     permission: 'PAYMENT.ONLINE.VIEW',
     module: 'ONLINE_PAYMENTS',
   },
   {
     label: 'Permissions',
     icon: 'tune',
-    link: '/permissions', group: 'setup',
+    link: '/permissions',
+    group: 'setup',
     permission: 'SOCIETY.PERMISSION.VIEW',
   },
   {
     label: 'Subscription',
     icon: 'workspace_premium',
     // The society's own plan, so with its setup rather than under Platform (the super admin's tools).
-    link: '/subscription', group: 'setup',
+    link: '/subscription',
+    group: 'setup',
     permission: 'SOCIETY.SUBSCRIPTION.VIEW',
   },
   {
-    label: 'Billing',
-    icon: 'request_quote',
-    link: '/billing', group: 'platform',
+    label: 'Overview',
+    icon: 'space_dashboard',
+    link: '/platform',
+    group: 'platform',
     permission: 'PLATFORM.BILLING.VIEW',
     platform: true,
   },
   {
-    label: 'Online payments',
-    icon: 'bolt',
-    link: '/platform-payments', group: 'platform',
+    label: 'Billing',
+    icon: 'request_quote',
+    link: '/billing',
+    group: 'platform',
+    permission: 'PLATFORM.BILLING.VIEW',
+    platform: true,
+  },
+  {
+    label: 'Society payouts',
+    icon: 'account_balance',
+    link: '/platform-payments',
+    group: 'platform',
     permission: 'PLATFORM.BILLING.VIEW',
     platform: true,
   },
   {
     label: 'Modules',
     icon: 'widgets',
-    link: '/modules', group: 'platform',
+    link: '/modules',
+    group: 'platform',
     permission: 'PLATFORM.BILLING.VIEW',
     platform: true,
   },
   {
     label: 'Registrations',
     icon: 'how_to_reg',
-    link: '/registrations', group: 'platform',
+    link: '/registrations',
+    group: 'platform',
     permission: 'SOCIETY.APPLICATION.VIEW',
     platform: true,
   },
   {
     label: 'Roles',
     icon: 'admin_panel_settings',
-    link: '/roles', group: 'platform',
+    link: '/roles',
+    group: 'platform',
     permission: 'SYSTEM.ROLE.VIEW',
     platform: true,
   },
@@ -223,6 +326,7 @@ const NAV_ITEMS: NavItem[] = [
     EmailBanner,
     SubscriptionBanner,
     Logo,
+    Avatar,
   ],
   host: { '(document:keydown)': 'onKeydown($event)' },
   templateUrl: './shell.html',
@@ -268,6 +372,34 @@ export class Shell {
     { initialValue: false },
   );
 
+  /** The person collapsed the sidebar to icons (larger screens; phones always slide it over). */
+  private readonly sidebar = inject(SidebarState);
+  protected readonly collapsed = this.sidebar.collapsed;
+  protected readonly rail = computed(() => this.collapsed() && !this.isHandset());
+
+  protected toggleCollapsed(): void {
+    this.sidebar.toggle();
+  }
+
+  protected toggleGroup(id: string): void {
+    const showing = this.navSections()
+      .filter((section) => section.id !== null && !section.folded)
+      .map((section) => section.id!);
+    this.sidebar.toggleGroup(id, showing);
+  }
+
+  /** The current address, so the menu can follow navigation. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Where the logo leads: the platform overview for the platform team, otherwise the dashboard. */
+  protected readonly home = computed(() => homeFor(this.auth));
+
   protected readonly navItems = computed(() => {
     const societyId = this.ctx.selectedSocietyId();
     return NAV_ITEMS.filter((item) => {
@@ -280,15 +412,38 @@ export class Shell {
     });
   });
 
-  /** The visible items under their headings; headings with nothing to show are dropped. */
+  /**
+   * The visible items under their headings; headings with nothing to show are dropped. Platform comes right
+   * after the dashboard: whoever sees it runs the platform, and those are their main screens (the society
+   * modules below are for the society picked in the switcher).
+   */
   protected readonly navSections = computed<NavSection[]>(() => {
     const items = this.navItems();
-    const top: NavSection = { label: null, items: items.filter((item) => !item.group) };
-    const grouped = NAV_GROUPS.map((g) => ({
+    const top = { id: null, label: null, items: items.filter((item) => !item.group) };
+    const order = [
+      ...NAV_GROUPS.filter((g) => g.id === 'platform'),
+      ...NAV_GROUPS.filter((g) => g.id !== 'platform'),
+    ];
+    const grouped = order.map((g) => ({
+      id: g.id,
       label: g.label,
       items: items.filter((item) => item.group === g.id),
     }));
-    return [top, ...grouped].filter((section) => section.items.length > 0);
+    const rail = this.rail();
+    this.url(); // follow navigation
+    const isActive = (item: NavItem) => this.router.isActive(item.link, ACTIVE_MATCH);
+    const sections = [top, ...grouped].filter((section) => section.items.length > 0);
+    // Until the person opens or folds a group, one is open: the current page's, else the first.
+    const firstGroup = sections.find((section) => section.id !== null);
+    const pick =
+      sections.find((section) => section.id !== null && section.items.some(isActive)) ?? firstGroup;
+    const open = this.sidebar.openGroups() ?? new Set(pick?.id ? [pick.id] : []);
+    return sections.map((section) => {
+      const folded = !rail && section.id !== null && !open.has(section.id);
+      // A folded group still shows the page being shown.
+      const shown = folded ? section.items.filter(isActive) : section.items;
+      return { ...section, folded, shown };
+    });
   });
 
   /** Quick actions, shown when the user may perform them. */

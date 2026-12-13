@@ -43,6 +43,7 @@ import {
 import { Tone } from '../../shared/ui';
 import { dayLabel, inr, todayIso } from '../maintenance/maintenance-ui';
 import { entryAccounts, moneyAccounts, signedInr } from './finance-ui';
+import { closedWithResult } from '../../shared/dialog-result';
 
 // ---- Labels ----
 
@@ -371,7 +372,7 @@ export function statementDialog(
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((s): s is BankStatement => s !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Import dialog (with the column mapping) ----
@@ -614,7 +615,7 @@ export function importDialog(
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((r): r is ImportDialogResult => r !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 // ---- Entry from a bank line ----
@@ -783,7 +784,7 @@ export function lineVoucherDialog(
       maxWidth: 'calc(100vw - 32px)',
     })
     .afterClosed()
-    .pipe(filter((r): r is LineVoucherResult => r !== undefined));
+    .pipe(filter(closedWithResult));
 }
 
 /**

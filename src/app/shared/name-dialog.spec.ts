@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 
 import { nameDialog } from './name-dialog';
 
@@ -57,5 +58,43 @@ describe('nameDialog', () => {
 
     await submit('  102 ');
     expect(result).toEqual({ name: '102' });
+  });
+
+  it('reports nothing when cancelled', async () => {
+    const save = vi.fn((name: string) => of({ name }));
+    const emitted = vi.fn();
+    nameDialog(dialog, { title: 'Rename wing', label: 'Name', value: 'A', save }).subscribe(
+      emitted,
+    );
+    await TestBed.inject(ApplicationRef).whenStable();
+    const cancel = [...overlay().querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Cancel',
+    )!;
+    cancel.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(save).not.toHaveBeenCalled();
+    expect(emitted).not.toHaveBeenCalled();
+  });
+
+  it('takes longer, optional text: clearing it saves an empty value', async () => {
+    const save = vi.fn((notes: string) => of({ notes }));
+    let result: { notes: string } | undefined;
+    nameDialog(dialog, {
+      title: 'Notes',
+      label: 'Notes',
+      value: 'Old',
+      multiline: true,
+      optional: true,
+      save,
+    }).subscribe((r) => (result = r));
+    await TestBed.inject(ApplicationRef).whenStable();
+    const area = overlay().querySelector('textarea')!;
+    expect(area).toBeTruthy();
+    area.value = '';
+    area.dispatchEvent(new Event('input'));
+    overlay().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(save).toHaveBeenCalledWith('');
+    expect(result).toEqual({ notes: '' });
   });
 });

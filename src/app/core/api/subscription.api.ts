@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
@@ -81,8 +81,8 @@ export class SubscriptionApi {
   }
 
   /** The society's own (SECRETARY and above, or the platform). */
-  get(societyId: number) {
-    return this.http.get<SocietySubscription>(`${this.api}/societies/${societyId}/subscription`);
+  get(societyId: number, context?: HttpContext) {
+    return this.http.get<SocietySubscription>(`${this.api}/societies/${societyId}/subscription`, { context });
   }
 
   /** Any member: paid modules and the suspension banner. Errors stay quiet (the app works without). */
@@ -151,9 +151,10 @@ export class SubscriptionApi {
 
   // ---- Invoices ----
 
-  invoicesOf(societyId: number) {
+  invoicesOf(societyId: number, context?: HttpContext) {
     return this.http.get<PlatformInvoiceSummary[]>(
       `${this.api}/societies/${societyId}/subscription/invoices`,
+      { context },
     );
   }
 

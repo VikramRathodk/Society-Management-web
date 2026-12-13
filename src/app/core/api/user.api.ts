@@ -26,9 +26,9 @@ export class UserApi {
   }
 
   /** Omit `societyId` for every user the caller can see. */
-  list(societyId?: number | null) {
+  list(societyId?: number | null, context?: HttpContext) {
     const params: Record<string, number> = societyId != null ? { societyId } : {};
-    return this.http.get<User[]>(this.baseUrl, { params });
+    return this.http.get<User[]>(this.baseUrl, { params, context });
   }
 
   get(id: number) {

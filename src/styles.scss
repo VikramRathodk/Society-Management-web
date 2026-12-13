@@ -78,13 +78,15 @@ html {
   --app-warning: light-dark(#a04800, #ffb782);
   --app-warning-container: light-dark(#ffe4cf, #4d2a0d);
   --app-page: var(--mat-sys-surface-container-low);
-  --app-radius: 16px;
+  // The signed-in app's inset layout: a quiet grey frame (sidebar), and the page panel beside it.
+  --app-frame: light-dark(#f1f4f8, #070b14);
+  --app-panel: light-dark(#ffffff, #0d1424);
+  --app-radius: 12px;
   --app-font-display: 'Poppins', Inter, sans-serif;
   // Cards and panels: a barely-there hairline plus a soft shadow (no shadow in dark mode).
-  --app-card-border: light-dark(rgb(19 41 75 / 0.1), rgb(219 234 254 / 0.08));
-  --app-card-shadow:
-    0 1px 2px light-dark(rgb(15 23 42 / 0.05), transparent),
-    0 4px 16px -6px light-dark(rgb(15 23 42 / 0.08), transparent);
+  --app-card-border: light-dark(rgb(19 41 75 / 0.11), rgb(219 234 254 / 0.09));
+  // Cards sit on the white panel: a hairline does the work, with only a whisper of shadow.
+  --app-card-shadow: 0 1px 2px light-dark(rgb(15 23 42 / 0.04), transparent);
   --app-card-shadow-hover:
     0 2px 4px light-dark(rgb(15 23 42 / 0.06), transparent),
     0 12px 28px -10px light-dark(rgb(15 23 42 / 0.18), rgb(0 0 0 / 0.55));
@@ -95,6 +97,17 @@ html {
       outlined-container-color: var(--mat-sys-surface-container-lowest),
       outlined-container-shape: var(--app-radius),
       outlined-outline-color: var(--app-card-border),
+
+    )
+  );
+  // Buttons: 8px corners like most admin templates, not Material's full pills.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 8px,
+      outlined-container-shape: 8px,
+      protected-container-shape: 8px,
+      text-container-shape: 8px,
+      tonal-container-shape: 8px,
     )
   );
   @include mat.toolbar-overrides(
@@ -324,6 +337,16 @@ html:has(app-landing) {
   }
 }
 
+// Table headings: a lightly tinted row with small medium-weight labels, as in admin templates.
+.mat-mdc-table .mat-mdc-header-row {
+  background: light-dark(#f8fafc, rgb(255 255 255 / 0.025));
+}
+
+.mat-mdc-table .mat-mdc-header-cell {
+  font-size: 13px;
+  font-weight: 500;
+}
+
 // Numbers in tables and stats line up.
 .mat-mdc-table,
 .tabular {
@@ -359,6 +382,20 @@ html:has(app-landing) {
 @media (max-width: 599.98px) {
   .phone-only {
     display: flex !important;
+  }
+
+  // Status filters (Pending, Approved, …) stay on one line that scrolls sideways, instead of wrapping into
+  // three rows that push the list below the fold.
+  .mat-mdc-chip-listbox[aria-label^='Filter'] {
+    min-width: 0;
+    max-width: 100%;
+
+    .mdc-evolution-chip-set__chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
   }
 
   .hide-on-phone {

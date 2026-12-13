@@ -19,6 +19,7 @@ import { errorMessage } from '../../core/auth/error.interceptor';
 import { RoleAssignment, User } from '../../core/models';
 import { sortBy } from '../../shared/sort';
 import { FlatPreset, RoleFields } from './role-fields';
+import { closedWithResult } from '../../shared/dialog-result';
 
 /** Suggestions shown at once; typing narrows them. */
 const SHOWN = 20;
@@ -160,5 +161,5 @@ export function addResidentDialog(
       width: '440px',
     })
     .afterClosed()
-    .pipe(filter((r): r is AddResidentResult => r !== undefined));
+    .pipe(filter(closedWithResult));
 }

@@ -1,115 +1,214 @@
-<mat-toolbar class="shell-toolbar">
-  @if (isHandset()) {
-    <button mat-icon-button (click)="sidenav.toggle()" aria-label="Toggle navigation">
-      <mat-icon>menu</mat-icon>
-    </button>
-  }
-  <a class="brand" routerLink="/dashboard" aria-label="Sahvasa home">
-    <span class="brand-mark"><app-logo /></span>
-    <span class="brand-name">Sahvasa</span>
-  </a>
-  <span class="shell-spacer"></span>
-
-  <button type="button" class="search-trigger" (click)="openPalette()" aria-label="Search (Ctrl+K)">
-    <mat-icon>search</mat-icon>
-    <span class="search-text">Search…</span>
-    <kbd>{{ modKey }} K</kbd>
-  </button>
-
-  @if (ctx.societies().length > 1) {
-    <mat-form-field class="society-switcher" appearance="outline" subscriptSizing="dynamic">
-      <mat-select
-        [value]="ctx.selectedSocietyId()"
-        (selectionChange)="selectSociety($event.value)"
-        aria-label="Society"
-      >
-        @for (society of ctx.societies(); track society.id) {
-          <mat-option [value]="society.id">{{ society.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-  } @else if (ctx.selectedSociety(); as society) {
-    <span class="shell-society">{{ society.name }}</span>
-  }
-
-  @if (push.status() === 'off') {
-    <button
-      mat-icon-button
-      (click)="push.enable()"
-      matTooltip="Enable notifications"
-      aria-label="Enable notifications"
-    >
-      <mat-icon>notifications_none</mat-icon>
-    </button>
-  }
-
-  <button mat-icon-button [matMenuTriggerFor]="themeMenu" aria-label="Theme">
-    <mat-icon>{{ themeIcon() }}</mat-icon>
-  </button>
-  <mat-menu #themeMenu="matMenu" xPosition="before">
-    @for (t of themes; track t.mode) {
-      <button
-        mat-menu-item
-        (click)="theme.set(t.mode)"
-        [attr.aria-checked]="theme.mode() === t.mode"
-        role="menuitemradio"
-      >
-        <mat-icon>{{ t.icon }}</mat-icon>
-        <span>{{ t.label }}</span>
-        @if (theme.mode() === t.mode) {
-          <mat-icon class="check">check</mat-icon>
-        }
-      </button>
-    }
-  </mat-menu>
-
-  @if (auth.user(); as user) {
-    <a mat-button class="shell-user" routerLink="/profile" aria-label="My profile">
-      <mat-icon>account_circle</mat-icon>
-      {{ user.name }}
-    </a>
-  }
-  <button mat-icon-button (click)="logout()" aria-label="Log out">
-    <mat-icon>logout</mat-icon>
-  </button>
-</mat-toolbar>
-
-<mat-sidenav-container class="shell-container">
+<!--
+  Inset layout: the sidebar sits on the grey app frame; the page sits in a raised panel beside it, with its
+  own slim top bar. On phones the sidebar slides over and the panel fills the screen. On larger screens it
+  can be collapsed to a rail of icons (autosize lets the panel follow its width).
+-->
+<mat-sidenav-container class="shell-container" autosize>
   <mat-sidenav
     #sidenav
     class="shell-sidenav"
+    [class.rail]="rail()"
     [mode]="isHandset() ? 'over' : 'side'"
     [opened]="!isHandset()"
   >
-    <mat-nav-list>
-      @for (section of navSections(); track section.label) {
-        @if (section.label) {
-          <div matSubheader class="nav-heading">{{ section.label }}</div>
-        }
-        @for (item of section.items; track item.link) {
-          <a
-            mat-list-item
-            [routerLink]="item.link"
-            routerLinkActive
-            #rla="routerLinkActive"
-            [activated]="rla.isActive"
-            (click)="isHandset() && sidenav.close()"
+    <div class="side-head">
+      <a class="brand" [routerLink]="home()" aria-label="Sahvasa home">
+        <span class="brand-mark"><app-logo /></span>
+        <span class="brand-name">Sahvasa</span>
+      </a>
+
+      @if (rail()) {
+        @if (ctx.selectedSociety(); as society) {
+          <button
+            mat-icon-button
+            class="society-rail"
+            (click)="toggleCollapsed()"
+            [matTooltip]="society.name"
+            matTooltipPosition="right"
+            [attr.aria-label]="
+              society.name + (ctx.societies().length > 1 ? ', expand the sidebar to switch' : '')
+            "
           >
-            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            <span matListItemTitle>{{ item.label }}</span>
-          </a>
+            <mat-icon>apartment</mat-icon>
+          </button>
+        }
+      } @else if (ctx.societies().length > 1) {
+        <mat-form-field class="society-switcher" appearance="outline" subscriptSizing="dynamic">
+          <mat-select
+            [value]="ctx.selectedSocietyId()"
+            (selectionChange)="selectSociety($event.value)"
+            aria-label="Society"
+          >
+            @for (society of ctx.societies(); track society.id) {
+              <mat-option [value]="society.id">{{ society.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else if (ctx.selectedSociety(); as society) {
+        <div class="society-card">
+          <mat-icon aria-hidden="true">apartment</mat-icon>
+          <span class="society-name">{{ society.name }}</span>
+        </div>
+      }
+    </div>
+
+    <mat-nav-list class="side-nav">
+      @for (section of navSections(); track section.label) {
+        @if (section.id) {
+          @if (rail()) {
+            <div class="nav-heading" aria-hidden="true"></div>
+          } @else {
+            <button
+              type="button"
+              class="nav-heading nav-group"
+              (click)="toggleGroup(section.id)"
+              [attr.aria-expanded]="!section.folded"
+              [attr.aria-controls]="'nav-group-' + section.id"
+            >
+              <span>{{ section.label }}</span>
+              <mat-icon class="chevron" [class.folded]="section.folded" aria-hidden="true"
+                >expand_more</mat-icon
+              >
+            </button>
+          }
+        }
+        @if (section.shown.length) {
+          <div class="nav-group-items" [id]="'nav-group-' + (section.id ?? 'top')">
+            @for (item of section.shown; track item.link) {
+              <a
+                mat-list-item
+                [routerLink]="item.link"
+                routerLinkActive
+                #rla="routerLinkActive"
+                [activated]="rla.isActive"
+                (click)="isHandset() && sidenav.close()"
+                [matTooltip]="item.label"
+                matTooltipPosition="right"
+                [matTooltipDisabled]="!rail()"
+              >
+                <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+                <span matListItemTitle>{{ item.label }}</span>
+              </a>
+            }
+          </div>
         }
       }
     </mat-nav-list>
+
+    @if (auth.user(); as user) {
+      <div class="side-foot">
+        <a
+          class="me"
+          routerLink="/profile"
+          aria-label="My profile"
+          (click)="isHandset() && sidenav.close()"
+          [matTooltip]="user.name"
+          matTooltipPosition="right"
+          [matTooltipDisabled]="!rail()"
+        >
+          <app-avatar [name]="user.name" [size]="32" />
+          <span class="me-text">
+            <span class="me-name">{{ user.name }}</span>
+            <span class="me-sub">My profile</span>
+          </span>
+        </a>
+        <button
+          mat-icon-button
+          (click)="logout()"
+          matTooltip="Log out"
+          [matTooltipPosition]="rail() ? 'right' : 'above'"
+          aria-label="Log out"
+        >
+          <mat-icon>logout</mat-icon>
+        </button>
+      </div>
+    }
   </mat-sidenav>
 
-  <mat-sidenav-content class="shell-content">
-    <div class="page">
-      <app-email-banner />
-      <app-setup-banner />
-      <app-subscription-banner />
-      <app-pending-invitations />
-      <router-outlet />
+  <mat-sidenav-content class="shell-main">
+    <div class="shell-panel">
+      <mat-toolbar class="shell-toolbar">
+        @if (isHandset()) {
+          <button mat-icon-button (click)="sidenav.toggle()" aria-label="Toggle navigation">
+            <mat-icon>menu</mat-icon>
+          </button>
+          <a class="brand compact" [routerLink]="home()" aria-label="Sahvasa home">
+            <span class="brand-mark"><app-logo /></span>
+          </a>
+          @if (ctx.selectedSociety(); as society) {
+            <span class="toolbar-society">{{ society.name }}</span>
+          }
+        } @else {
+          <button
+            mat-icon-button
+            class="rail-toggle"
+            (click)="toggleCollapsed()"
+            [matTooltip]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            [attr.aria-expanded]="!collapsed()"
+          >
+            <mat-icon>{{ collapsed() ? 'left_panel_open' : 'left_panel_close' }}</mat-icon>
+          </button>
+        }
+        <span class="shell-spacer"></span>
+
+        <button
+          type="button"
+          class="search-trigger"
+          (click)="openPalette()"
+          aria-label="Search (Ctrl+K)"
+        >
+          <mat-icon>search</mat-icon>
+          <span class="search-text">Search pages, flats, people…</span>
+          <kbd>{{ modKey }} K</kbd>
+        </button>
+
+        @if (push.status() === 'off') {
+          <button
+            mat-icon-button
+            (click)="push.enable()"
+            matTooltip="Enable notifications"
+            aria-label="Enable notifications"
+          >
+            <mat-icon>notifications_none</mat-icon>
+          </button>
+        }
+
+        <button
+          mat-icon-button
+          [matMenuTriggerFor]="themeMenu"
+          matTooltip="Theme"
+          aria-label="Theme"
+        >
+          <mat-icon>{{ themeIcon() }}</mat-icon>
+        </button>
+        <mat-menu #themeMenu="matMenu" xPosition="before">
+          @for (t of themes; track t.mode) {
+            <button
+              mat-menu-item
+              (click)="theme.set(t.mode)"
+              [attr.aria-checked]="theme.mode() === t.mode"
+              role="menuitemradio"
+            >
+              <mat-icon>{{ t.icon }}</mat-icon>
+              <span>{{ t.label }}</span>
+              @if (theme.mode() === t.mode) {
+                <mat-icon class="check">check</mat-icon>
+              }
+            </button>
+          }
+        </mat-menu>
+      </mat-toolbar>
+
+      <div class="shell-content">
+        <div class="page">
+          <app-email-banner />
+          <app-setup-banner />
+          <app-subscription-banner />
+          <app-pending-invitations />
+          <router-outlet />
+        </div>
+      </div>
     </div>
   </mat-sidenav-content>
 </mat-sidenav-container>
