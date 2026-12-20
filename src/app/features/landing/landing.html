@@ -31,12 +31,19 @@
       @if (cta().label !== 'Log in') {
         <span class="nav-cta"><ng-container *ngTemplateOutlet="ctaButton" /></span>
       }
-      <button mat-icon-button class="nav-menu" [matMenuTriggerFor]="sectionsMenu" aria-label="Sections of this page">
+      <button
+        mat-icon-button
+        class="nav-menu"
+        [matMenuTriggerFor]="sectionsMenu"
+        aria-label="Sections of this page"
+      >
         <mat-icon>menu</mat-icon>
       </button>
       <mat-menu #sectionsMenu="matMenu" xPosition="before">
         @for (link of navLinks(); track link.id) {
-          <a mat-menu-item [href]="'#' + link.id" (click)="scrollTo(link.id, $event)">{{ link.label }}</a>
+          <a mat-menu-item [href]="'#' + link.id" (click)="scrollTo(link.id, $event)">{{
+            link.label
+          }}</a>
         }
       </mat-menu>
     </div>
@@ -50,15 +57,19 @@
       <div class="hero-text">
         <h1>Maintenance, visitors and accounts for your housing society, in one app</h1>
         <p class="lead">
-          Bill every flat each month and see who has paid. Log visitors at the gate. Keep the society’s books
-          ready for the auditor. Made for committees of housing societies in India.
+          Bill every flat each month and see who has paid. Log visitors at the gate. Keep the
+          society’s books ready for the auditor. Made for committees of housing societies in India.
         </p>
         <div class="hero-ctas">
           <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
           @if (talkLink) {
-            <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{ talkLabel }}</a>
+            <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{
+              talkLabel
+            }}</a>
           } @else if (plans().length) {
-            <a mat-stroked-button class="big" href="#pricing" (click)="scrollTo('pricing', $event)">See pricing</a>
+            <a mat-stroked-button class="big" href="#pricing" (click)="scrollTo('pricing', $event)"
+              >See pricing</a
+            >
           }
         </div>
         @if (registerOpen()) {
@@ -70,7 +81,6 @@
           <a routerLink="/login">Log in</a>
         </p>
       </div>
-
     </div>
     <!-- The real app on a navy band that runs on into the page: the screenshot is the hero's picture. -->
     <div class="hero-stage">
@@ -98,7 +108,10 @@
       </figure>
       <ul class="wrap hero-facts" aria-label="At a glance">
         @for (f of heroFacts; track f.label) {
-          <li><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.label }}</li>
+          <li>
+            <mat-icon aria-hidden="true">{{ f.icon }}</mat-icon
+            >{{ f.label }}
+          </li>
         }
       </ul>
     </div>
@@ -111,7 +124,10 @@
       @for (f of features; track f.id; let i = $index) {
         <article class="feature" [class.flip]="i % 2 === 1" [class.phone]="f.phone">
           <div class="feature-text">
-            <p class="kicker"><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.kicker }}</p>
+            <p class="kicker">
+              <mat-icon aria-hidden="true">{{ f.icon }}</mat-icon
+              >{{ f.kicker }}
+            </p>
             <h3>{{ f.title }}</h3>
             <p>{{ f.text }}</p>
             <ul>
@@ -138,7 +154,9 @@
         <ul>
           @for (a of alsoIncluded; track a.title) {
             <li>
-              <span class="also-icon"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon></span>
+              <span class="also-icon"
+                ><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon></span
+              >
               <strong>{{ a.title }}</strong>
               <span>{{ a.text }}</span>
             </li>
@@ -152,7 +170,10 @@
   <section id="start" class="section tinted" aria-labelledby="start-title">
     <div class="wrap">
       <h2 id="start-title">Getting started</h2>
-      <p class="lead section-lead">The secretary or any committee member can set it up from a browser. Most of it is one spreadsheet.</p>
+      <p class="lead section-lead">
+        The secretary or any committee member can set it up from a browser. Most of it is one
+        spreadsheet.
+      </p>
       <ol class="steps">
         @for (s of steps; track s.title; let i = $index) {
           <li>
@@ -171,7 +192,11 @@
     <section id="pricing" class="section" aria-labelledby="pricing-title">
       <div class="wrap">
         <h2 id="pricing-title">Pricing</h2>
-        <p class="lead section-lead">One price for the whole society, not per resident. Prices are before 18% GST.</p>
+        <p class="lead section-lead">
+          One price for the whole society, not per resident.{{
+            config.business.gstin ? ' Prices are before 18% GST.' : ''
+          }}
+        </p>
         <div class="pricing-controls">
           <label class="flats-box">
             <span>How many flats in your society?</span>
@@ -186,8 +211,18 @@
             />
           </label>
           <div class="cycle-toggle" role="group" aria-label="Billing cycle">
-            <button type="button" [attr.aria-pressed]="cycle() === 'MONTHLY'" (click)="setCycle('MONTHLY')">Monthly</button>
-            <button type="button" [attr.aria-pressed]="cycle() === 'YEARLY'" (click)="setCycle('YEARLY')">
+            <button
+              type="button"
+              [attr.aria-pressed]="cycle() === 'MONTHLY'"
+              (click)="setCycle('MONTHLY')"
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="cycle() === 'YEARLY'"
+              (click)="setCycle('YEARLY')"
+            >
               Yearly <small>2 months free</small>
             </button>
           </div>
@@ -235,16 +270,27 @@
                 @if (highlighted) {
                   <a class="plan-cta" mat-flat-button routerLink="/register-society">Get started</a>
                 } @else {
-                  <a class="plan-cta" mat-stroked-button routerLink="/register-society">Get started</a>
+                  <a class="plan-cta" mat-stroked-button routerLink="/register-society"
+                    >Get started</a
+                  >
                 }
               } @else if (demoLink) {
-                <a class="plan-cta" mat-stroked-button [href]="demoLink" target="_blank" rel="noopener">Ask about {{ plan.name }}</a>
+                <a
+                  class="plan-cta"
+                  mat-stroked-button
+                  [href]="demoLink"
+                  target="_blank"
+                  rel="noopener"
+                  >Ask about {{ plan.name }}</a
+                >
               }
             </article>
           }
         </div>
         @if (registerOpen()) {
-          <p class="pricing-note">You choose your plan when your society goes live, and can change it later.</p>
+          <p class="pricing-note">
+            You choose your plan when your society goes live, and can change it later.
+          </p>
         }
 
         <div class="compare">
@@ -256,12 +302,16 @@
             (click)="compareOpen.set(!compareOpen())"
           >
             {{ compareOpen() ? 'Hide the feature comparison' : 'Compare all features' }}
-            <mat-icon aria-hidden="true">{{ compareOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+            <mat-icon aria-hidden="true">{{
+              compareOpen() ? 'expand_less' : 'expand_more'
+            }}</mat-icon>
           </button>
           @if (compareOpen()) {
             <div class="compare-scroll" id="compare-table">
               <table>
-                <caption class="sr-only">What each plan includes</caption>
+                <caption class="sr-only">
+                  What each plan includes
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Feature</th>
@@ -277,9 +327,11 @@
                       @for (cell of row.cells; track $index) {
                         <td>
                           @if (cell === true) {
-                            <mat-icon class="yes" aria-hidden="true">check</mat-icon><span class="sr-only">Included</span>
+                            <mat-icon class="yes" aria-hidden="true">check</mat-icon
+                            ><span class="sr-only">Included</span>
                           } @else if (cell === false) {
-                            <span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span>
+                            <span class="no" aria-hidden="true">—</span
+                            ><span class="sr-only">Not included</span>
                           } @else {
                             {{ cell }}
                           }
@@ -310,7 +362,14 @@
         <!-- The person behind it, and how to reach them directly. -->
         <aside class="about-card" aria-label="Founder">
           @if (about.photo) {
-            <img class="about-photo" [src]="about.photo" [alt]="about.name" width="72" height="72" loading="lazy" />
+            <img
+              class="about-photo"
+              [src]="about.photo"
+              [alt]="about.name"
+              width="72"
+              height="72"
+              loading="lazy"
+            />
           } @else {
             <span class="about-initials" aria-hidden="true">{{ initials(about.name) }}</span>
           }
@@ -319,7 +378,9 @@
             <p class="about-role">{{ about.role }}, Sahvasa</p>
           }
           @if (config.business.address) {
-            <p class="about-place"><mat-icon aria-hidden="true">location_on</mat-icon>{{ config.business.address }}</p>
+            <p class="about-place">
+              <mat-icon aria-hidden="true">location_on</mat-icon>{{ config.business.address }}
+            </p>
           }
           <div class="about-actions">
             @if (config.contactPhone && talkLink) {
@@ -397,7 +458,9 @@
           <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
         }
         @if (talkLink) {
-          <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{ talkLabel }}</a>
+          <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{
+            talkLabel
+          }}</a>
         } @else {
           <a mat-stroked-button class="big" routerLink="/login">Log in</a>
         }
@@ -452,6 +515,12 @@
         <a routerLink="/login">Log in</a>
       </nav>
 
+      <nav aria-label="Company">
+        <h3>Company</h3>
+        <a routerLink="/about">About</a>
+        <a routerLink="/contact">Contact us</a>
+      </nav>
+
       @if (config.privacyUrl || config.termsUrl) {
         <nav aria-label="Legal">
           <h3>Legal</h3>
@@ -461,6 +530,8 @@
           @if (config.termsUrl) {
             <a [routerLink]="config.termsUrl">Terms of service</a>
           }
+          <a routerLink="/refund-policy">Refunds and cancellation</a>
+          <a routerLink="/shipping-policy">Delivery policy</a>
         </nav>
       }
     </div>

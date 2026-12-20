@@ -75,18 +75,58 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/onboarding/register-society').then((m) => m.RegisterSociety),
   },
-  // Public: the privacy policy and terms, linked from the landing page footer and the sign-up form.
+  // Public: the policy pages (privacy, terms, refunds, delivery) plus contact and about, linked from the
+  // landing page footer; Razorpay checks for them.
   {
     path: 'privacy',
     title: 'Privacy policy',
-    data: { seo: { description: 'How Sahvasa collects, uses and protects the data of housing societies and their residents.' } satisfies RouteSeo },
+    data: {
+      seo: {
+        description:
+          'How Sahvasa collects, uses and protects the data of housing societies and their residents.',
+      } satisfies RouteSeo,
+    },
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.PrivacyPage),
   },
   {
     path: 'terms',
     title: 'Terms of service',
-    data: { seo: { description: 'The terms for using Sahvasa, the housing society management platform.' } satisfies RouteSeo },
+    data: {
+      seo: {
+        description: 'The terms for using Sahvasa, the housing society management platform.',
+      } satisfies RouteSeo,
+    },
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.TermsPage),
+  },
+  {
+    path: 'refund-policy',
+    title: 'Refund and cancellation policy',
+    data: {
+      seo: {
+        description: 'How refunds and cancellation of Sahvasa plans work.',
+      } satisfies RouteSeo,
+    },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.RefundPage),
+  },
+  {
+    path: 'shipping-policy',
+    title: 'Delivery policy',
+    data: {
+      seo: { description: 'How Sahvasa, an online service, is delivered.' } satisfies RouteSeo,
+    },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.ShippingPage),
+  },
+  {
+    path: 'contact',
+    title: 'Contact us',
+    data: { seo: { description: 'How to reach the team behind Sahvasa.' } satisfies RouteSeo },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.ContactPage),
+  },
+  {
+    path: 'about',
+    title: 'About Sahvasa',
+    data: { seo: { description: 'What Sahvasa is and who builds it.' } satisfies RouteSeo },
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.AboutPage),
   },
   {
     path: '',
@@ -236,7 +276,8 @@ export const routes: Routes = [
         path: 'online-payments',
         title: 'Online payments',
         canMatch: [planModuleGuard('ONLINE_PAYMENTS'), onlinePaymentsGuard],
-        loadComponent: () => import('./features/payments/online-payments').then((m) => m.OnlinePayments),
+        loadComponent: () =>
+          import('./features/payments/online-payments').then((m) => m.OnlinePayments),
       },
       {
         path: 'gate/staff',
@@ -594,7 +635,9 @@ export const routes: Routes = [
         canMatch: [permissionGuard],
         data: { permission: 'SOCIETY.SUBSCRIPTION.VIEW' },
         loadComponent: () =>
-          import('./features/subscription/society-subscription').then((m) => m.SocietySubscriptionPage),
+          import('./features/subscription/society-subscription').then(
+            (m) => m.SocietySubscriptionPage,
+          ),
       },
       {
         path: 'platform',

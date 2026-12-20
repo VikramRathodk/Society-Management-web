@@ -1,5 +1,15 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -30,8 +40,8 @@ export const LANDING = {
    * address, and the GSTIN once there is one. Each part shows only when filled in.
    */
   business: {
-    legalName: null as string | null,
-    address: 'Maharashtra' as string | null,
+    legalName: 'Vikram Ganpat Rathod' as string | null,
+    address: 'Mumbai, Maharashtra' as string | null,
     gstin: null as string | null,
   },
   /**
@@ -101,13 +111,19 @@ export type PricingCycle = 'MONTHLY' | 'YEARLY';
  */
 function sellableModules(plans: Plan[], catalog: AppModule[]): { code: string; name: string }[] {
   if (catalog.length) {
-    return catalog.filter((m) => m.paid && m.status !== 'NOT_STARTED').map((m) => ({ code: m.code, name: m.name }));
+    return catalog
+      .filter((m) => m.paid && m.status !== 'NOT_STARTED')
+      .map((m) => ({ code: m.code, name: m.name }));
   }
   const codes = [...new Set(plans.flatMap((p) => p.modules).filter((c) => c !== 'ALL'))];
-  return codes.map((code) => ({ code, name: code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ') }));
+  return codes.map((code) => ({
+    code,
+    name: code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' '),
+  }));
 }
 
-const includes = (plan: Plan, code: string) => plan.modules.includes('ALL') || plan.modules.includes(code);
+const includes = (plan: Plan, code: string) =>
+  plan.modules.includes('ALL') || plan.modules.includes(code);
 
 /**
  * The FAQ as schema.org FAQPage structured data, so search results can show the questions and answers. Built
@@ -117,7 +133,11 @@ export function faqJsonLd(faqs: { q: string; a: string }[]): string {
   return JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
   });
 }
 
@@ -141,7 +161,11 @@ function rupees(amount: number): string {
  * A plan as the landing page shows it: the society's price a month (or a year), the flats it covers
  * and what each one beyond costs, what's included, and the fine print.
  */
-export function pricingCard(plan: Plan, cycle: PricingCycle = 'MONTHLY', catalog: AppModule[] = []): PricingCard {
+export function pricingCard(
+  plan: Plan,
+  cycle: PricingCycle = 'MONTHLY',
+  catalog: AppModule[] = [],
+): PricingCard {
   const yearly = cycle === 'YEARLY';
   const price = yearly ? plan.priceYearly : plan.priceMonthly;
   const extra = yearly ? plan.extraFlatYearly : plan.extraFlatMonthly;
@@ -179,7 +203,7 @@ export function pricingCard(plan: Plan, cycle: PricingCycle = 'MONTHLY', catalog
   const points = [...flatPoints, CORE_POINT, ...modules, ...yearlyPoints];
 
   // The plan's own description as a sentence, then the fine print as a second one.
-  const fine = free ? 'Free for good.' : 'Plus 18% GST.';
+  const fine = free ? 'Free for good.' : LANDING.business.gstin ? 'Plus 18% GST.' : 'No GST.';
   const description = plan.description?.trim().replace(/[.\s]*$/, '.');
   return {
     id: plan.id,
@@ -213,8 +237,14 @@ export function compareRows(plans: Plan[], catalog: AppModule[] = []): CompareRo
             : 'Any number',
       ),
     },
-    { label: 'Gate, visitors, staff, notices, complaints and residents', cells: plans.map(() => true) },
-    ...sellableModules(plans, catalog).map((m) => ({ label: m.name, cells: plans.map((p) => includes(p, m.code)) })),
+    {
+      label: 'Gate, visitors, staff, notices, complaints and residents',
+      cells: plans.map(() => true),
+    },
+    ...sellableModules(plans, catalog).map((m) => ({
+      label: m.name,
+      cells: plans.map((p) => includes(p, m.code)),
+    })),
     { label: 'Every module we add later', cells: plans.map((p) => p.modules.includes('ALL')) },
   ];
 }
@@ -288,7 +318,9 @@ export class Landing {
   );
   /** Prices a month or a year. */
   protected readonly cycle = signal<PricingCycle>('MONTHLY');
-  protected readonly plans = computed(() => this.offered().map((p) => pricingCard(p, this.cycle(), this.catalog())));
+  protected readonly plans = computed(() =>
+    this.offered().map((p) => pricingCard(p, this.cycle(), this.catalog())),
+  );
   /** "Compare all features", one column per plan in the same order as the cards. */
   protected readonly compare = computed(() => compareRows(this.offered(), this.catalog()));
   protected readonly compareOpen = signal(false);
@@ -302,7 +334,9 @@ export class Landing {
       switchMap((flats) =>
         flats == null
           ? of(null)
-          : this.subscriptionApi.quote(flats).pipe(catchError(() => of(null as PlanRecommendation | null))),
+          : this.subscriptionApi
+              .quote(flats)
+              .pipe(catchError(() => of(null as PlanRecommendation | null))),
       ),
     ),
     { initialValue: null as PlanRecommendation | null },
@@ -317,7 +351,9 @@ export class Landing {
     return byPlan;
   });
   /** A plan is recommended for the flats entered, so it (not the featured one) gets the filled button. */
-  protected readonly anyRecommended = computed(() => [...this.quotes().values()].some((q) => q.recommended));
+  protected readonly anyRecommended = computed(() =>
+    [...this.quotes().values()].some((q) => q.recommended),
+  );
 
   protected setFlats(value: string): void {
     const n = Math.floor(Number(value));
@@ -356,7 +392,11 @@ export class Landing {
    */
   protected readonly cta = computed(() => {
     if (this.registerOpen()) {
-      return { label: this.hasFreePlan() ? 'Get started free' : 'Register your society', link: '/register-society', href: null };
+      return {
+        label: this.hasFreePlan() ? 'Get started free' : 'Register your society',
+        link: '/register-society',
+        href: null,
+      };
     }
     if (this.demoLink) return { label: 'Request a demo', link: null, href: this.demoLink };
     return { label: 'Log in', link: '/login', href: null };
@@ -412,8 +452,15 @@ export class Landing {
       icon: 'receipt_long',
       title: 'Bill every flat and see who has paid',
       text: 'Set your charges once: maintenance, sinking fund, repair fund. Each month the bills for every flat go out together, with late fees worked out for you. Record cash, cheque and UPI payments, and a receipt goes to the resident.',
-      points: ['Outstanding and overdue dues for each flat', 'Reminders to defaulters in one click', 'Export to Excel for the auditor'],
-      shot: SHOT('dues.jpg', 'Maintenance dues: ₹34,000 outstanding, and each flat with an open bill and its amount'),
+      points: [
+        'Outstanding and overdue dues for each flat',
+        'Reminders to defaulters in one click',
+        'Export to Excel for the auditor',
+      ],
+      shot: SHOT(
+        'dues.jpg',
+        'Maintenance dues: ₹34,000 outstanding, and each flat with an open bill and its amount',
+      ),
       phone: false,
     },
     {
@@ -422,8 +469,15 @@ export class Landing {
       icon: 'door_front',
       title: 'A visitor register that’s kept for you',
       text: 'The guard logs each visitor with the flat and the reason. The resident approves from their phone, and the register shows who is inside and when they left.',
-      points: ['Approve or turn away visitors from anywhere', 'Domestic help check in with their own code', 'Search past visitors by name, flat or phone'],
-      shot: SHOT('visitors.jpg', 'Today’s visitors: deliveries, a plumber and a guest, with who is waiting, inside or gone'),
+      points: [
+        'Approve or turn away visitors from anywhere',
+        'Domestic help check in with their own code',
+        'Search past visitors by name, flat or phone',
+      ],
+      shot: SHOT(
+        'visitors.jpg',
+        'Today’s visitors: deliveries, a plumber and a guest, with who is waiting, inside or gone',
+      ),
       phone: false,
     },
     {
@@ -432,20 +486,47 @@ export class Landing {
       icon: 'smartphone',
       title: 'Residents see their own bills on their phone',
       text: 'Each resident sees what their flat owes, what the charges are made of and the receipts for what they paid. They don’t see anyone else’s dues.',
-      points: ['Bills and receipts for their own flat only', 'Raise a complaint and follow it to closed', 'Notices from the committee in one place'],
-      shot: SHOT('bill.jpg', 'A resident’s December bill on a phone: maintenance, sinking fund and repair fund, paid by UPI'),
+      points: [
+        'Bills and receipts for their own flat only',
+        'Raise a complaint and follow it to closed',
+        'Notices from the committee in one place',
+      ],
+      shot: SHOT(
+        'bill.jpg',
+        'A resident’s December bill on a phone: maintenance, sinking fund and repair fund, paid by UPI',
+      ),
       phone: true,
     },
   ];
 
   /** The rest, as a plain list under the three. */
   protected readonly alsoIncluded = [
-    { icon: 'account_balance', title: 'Accounts', text: 'Double-entry books, bank reconciliation, and the trial balance and balance sheet.' },
-    { icon: 'how_to_vote', title: 'Meetings', text: 'AGM notices, attendance and quorum, secret e-voting and minutes.' },
-    { icon: 'campaign', title: 'Notices and complaints', text: 'One notice board, and complaints tracked until they’re closed.' },
-    { icon: 'badge', title: 'Staff', text: 'Domestic help and society staff, with ID and attendance.' },
+    {
+      icon: 'account_balance',
+      title: 'Accounts',
+      text: 'Double-entry books, bank reconciliation, and the trial balance and balance sheet.',
+    },
+    {
+      icon: 'how_to_vote',
+      title: 'Meetings',
+      text: 'AGM notices, attendance and quorum, secret e-voting and minutes.',
+    },
+    {
+      icon: 'campaign',
+      title: 'Notices and complaints',
+      text: 'One notice board, and complaints tracked until they’re closed.',
+    },
+    {
+      icon: 'badge',
+      title: 'Staff',
+      text: 'Domestic help and society staff, with ID and attendance.',
+    },
     { icon: 'local_parking', title: 'Parking', text: 'Slots, stickers and visitor parking.' },
-    { icon: 'admin_panel_settings', title: 'Roles', text: 'Everyone sees only what their role allows, from the secretary to the guard.' },
+    {
+      icon: 'admin_panel_settings',
+      title: 'Roles',
+      text: 'Everyone sees only what their role allows, from the secretary to the guard.',
+    },
   ];
 
   /** How a society goes live: the setup wizard's three steps, in its own words. */
@@ -575,7 +656,9 @@ export class Landing {
       const visible = new Set<string>();
       const spy = (this.spy = new IntersectionObserver(
         (entries) => {
-          entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
+          entries.forEach((e) =>
+            e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id),
+          );
           const order = this.sectionIds.filter((id) => visible.has(id));
           this.activeSection.set(order.at(-1) ?? null);
         },
@@ -632,12 +715,15 @@ export class Landing {
       .map((l) => l.id)
       .sort(
         (a, b) =>
-          (this.document.getElementById(a)?.offsetTop ?? 0) - (this.document.getElementById(b)?.offsetTop ?? 0),
+          (this.document.getElementById(a)?.offsetTop ?? 0) -
+          (this.document.getElementById(b)?.offsetTop ?? 0),
       );
   }
 
   /** The contact number as a tel: link (spaces dropped). */
-  protected readonly phoneLink = LANDING.contactPhone ? 'tel:' + LANDING.contactPhone.replace(/\s+/g, '') : null;
+  protected readonly phoneLink = LANDING.contactPhone
+    ? 'tel:' + LANDING.contactPhone.replace(/\s+/g, '')
+    : null;
 
   /** "Vikram Rathod" → "VR", for the founder card when there's no photo. */
   protected initials(name: string | null): string {

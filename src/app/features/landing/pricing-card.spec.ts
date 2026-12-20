@@ -57,13 +57,13 @@ const FREE: Plan = {
 };
 
 describe('pricingCard', () => {
-  it('shows the society price a month, the flats included, extra flats, the yearly saving and GST', () => {
+  it('shows the society price a month, the flats included, extra flats, the yearly saving and no GST (not registered)', () => {
     const card = pricingCard(STANDARD, 'MONTHLY', CATALOG);
     expect(card.name).toBe('Standard');
     expect(card.price).toBe('₹699');
     expect(card.per).toBe('/ month');
     expect(card.featured).toBe(true);
-    expect(card.blurb).toBe('Plus 18% GST.');
+    expect(card.blurb).toBe('No GST.');
     expect(card.points[0]).toBe('Up to 50 flats included');
     expect(card.points).toContain('₹12 a month for each extra flat');
     expect(card.points).toContain('Finance & accounts');
@@ -89,7 +89,7 @@ describe('pricingCard', () => {
 
   it('ends the description as a sentence and adds the fine print after it', () => {
     expect(pricingCard({ ...STANDARD, description: 'For mid-size societies' }).blurb).toBe(
-      'For mid-size societies. Plus 18% GST.',
+      'For mid-size societies. No GST.',
     );
     expect(pricingCard({ ...FREE, description: 'For small buildings. ' }).blurb).toBe(
       'For small buildings. Free for good.',

@@ -243,7 +243,9 @@ section[id] {
     height: auto;
     border: 1px solid var(--line);
     border-radius: 12px;
-    box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 16px 40px -20px rgb(15 23 42 / 0.25);
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.06),
+      0 16px 40px -20px rgb(15 23 42 / 0.25);
   }
 
   figcaption {
@@ -292,7 +294,9 @@ section[id] {
 
 .hero-shot img {
   border-color: rgb(15 23 42 / 0.12);
-  box-shadow: 0 2px 4px rgb(15 23 42 / 0.06), 0 32px 64px -24px rgb(15 23 42 / 0.45);
+  box-shadow:
+    0 2px 4px rgb(15 23 42 / 0.06),
+    0 32px 64px -24px rgb(15 23 42 / 0.45);
 }
 
 .hero-facts {
@@ -653,7 +657,7 @@ section[id] {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
   gap: 40px;
 
   nav {
@@ -787,7 +791,6 @@ section[id] {
   .section {
     padding: 64px 0;
   }
-
 
   .mobile-cta {
     position: fixed;
