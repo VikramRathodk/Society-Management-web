@@ -21,7 +21,7 @@ import { Flat, VisitorSlot, Wing } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { sortBy } from '../../shared/sort';
 import { vehicleNumber } from '../../core/validators';
-import { mobileValidator } from '../../core/phone';
+import { mobileValidator, MobileInput } from '../../core/phone';
 import { FieldErrorPipe } from '../../shared/field-error';
 import { PageHeader, Section } from '../../shared/ui';
 
@@ -32,6 +32,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-visitor-create',
   imports: [
+    MobileInput,
     FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,

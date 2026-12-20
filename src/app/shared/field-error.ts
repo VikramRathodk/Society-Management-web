@@ -16,7 +16,6 @@ export function fieldErrorMessage(control: AbstractControl | null, label?: strin
     return label ? `Enter ${label}` : 'This is required';
   }
   if (e['mobile']) return MOBILE_MESSAGE;
-  if (e['loginPhone']) return 'Enter your 10-digit mobile number';
   if (e['email']) return 'Enter a valid email address';
   if (e['personName']) return 'Enter a name with letters only';
   if (e['placeName']) return 'Enter a place name with letters only';

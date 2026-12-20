@@ -18,7 +18,7 @@ import { PaymentAccount, PaymentAccountRequest, Society } from '../../core/model
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { EmptyState, PageHeader, Section, Skeleton, StatusPill } from '../../shared/ui';
 import { placeName } from '../../core/validators';
-import { mobileValidator } from '../../core/phone';
+import { mobileValidator, MobileInput } from '../../core/phone';
 import { FieldErrorPipe } from '../../shared/field-error';
 import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
 
@@ -30,6 +30,7 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
 @Component({
   selector: 'app-online-payment-setup',
   imports: [
+    MobileInput,
     FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,
@@ -142,7 +143,7 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Phone</mat-label>
-                <input matInput formControlName="phone" />
+                <input appMobileInput matInput formControlName="phone" />
                 <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
               </mat-form-field>
             </div>

@@ -28,7 +28,7 @@ import { SocietyContextStore } from '../../core/society-context/society-context.
 import { AuthPanel, AuthPanelItem } from '../../shared/auth-panel';
 import { ThemeToggle } from '../../shared/theme-toggle';
 import { Logo, StatusPill } from '../../shared/ui';
-import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
+import { MOBILE_MESSAGE, mobileValidator, MobileInput } from '../../core/phone';
 import { passwordMix, personName, placeName, societyName } from '../../core/validators';
 import { APPLICATION_STATUS } from './onboarding-ui';
 
@@ -44,6 +44,7 @@ type Mode = 'register' | 'status';
 @Component({
   selector: 'app-register-society',
   imports: [
+    MobileInput,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,

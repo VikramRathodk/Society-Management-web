@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
+import { MOBILE_MESSAGE, mobileValidator, MobileInput } from '../../core/phone';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,6 +28,7 @@ function presetFrom(params: ParamMap): FlatPreset | null {
 @Component({
   selector: 'app-user-create',
   imports: [
+    MobileInput,
     FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,

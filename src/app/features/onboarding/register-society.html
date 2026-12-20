@@ -200,12 +200,10 @@
                     <mat-form-field appearance="outline">
                       <mat-label>Mobile number</mat-label>
                       <input
+                        appMobileInput
                         matInput
                         formControlName="applicantPhone"
-                        type="tel"
-                        inputmode="tel"
                         autocomplete="tel"
-                        maxlength="16"
                       />
                       @if (form.controls.applicantPhone.hasError('required')) {
                         <mat-error>Mobile number is required</mat-error>
@@ -317,7 +315,7 @@
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Phone you registered with</mat-label>
-                <input matInput formControlName="phone" type="tel" inputmode="tel" />
+                <input appMobileInput matInput formControlName="phone" />
                 @if (lookup.controls.phone.hasError('mobile')) {
                   <mat-error>{{ mobileMessage }}</mat-error>
                 }

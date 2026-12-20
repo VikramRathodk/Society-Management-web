@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
+import { MOBILE_MESSAGE, mobileValidator, MobileInput } from '../../core/phone';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -40,6 +40,7 @@ export interface InviteDialogData {
 @Component({
   selector: 'app-invite-dialog',
   imports: [
+    MobileInput,
     FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
@@ -74,7 +75,7 @@ export interface InviteDialogData {
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Phone</mat-label>
-            <input matInput formControlName="phone" type="tel" autocomplete="off" />
+            <input appMobileInput matInput formControlName="phone" autocomplete="off" />
             <mat-hint>The invitation can only be accepted with this number.</mat-hint>
 
             <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>

@@ -14,7 +14,7 @@ import { MatInputModule } from '@angular/material/input';
 
 import { EnquiryApi } from '../../core/api/enquiry.api';
 import { errorMessage } from '../../core/auth/error.interceptor';
-import { MOBILE_MESSAGE, mobileValidator, normalizeMobile } from '../../core/phone';
+import { MOBILE_MESSAGE, mobileValidator, normalizeMobile, MobileInput } from '../../core/phone';
 import { personName, placeName } from '../../core/validators';
 
 /** Limits shared with the server (EnquiryRequest). */
@@ -40,6 +40,7 @@ function replyWay(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-enquiry-form',
   imports: [
+    MobileInput,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -90,14 +91,7 @@ function replyWay(group: AbstractControl): ValidationErrors | null {
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Mobile number</mat-label>
-            <input
-              matInput
-              formControlName="phone"
-              type="tel"
-              inputmode="tel"
-              autocomplete="tel"
-              maxlength="16"
-            />
+            <input appMobileInput matInput formControlName="phone" autocomplete="tel" />
             @if (form.controls.phone.hasError('mobile')) {
               <mat-error>{{ mobileMessage }}</mat-error>
             }

@@ -20,7 +20,7 @@ import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SocietyApi } from '../../core/api/society.api';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import { placeName } from '../../core/validators';
-import { mobileValidator } from '../../core/phone';
+import { mobileValidator, MobileInput } from '../../core/phone';
 import { FieldErrorPipe } from '../../shared/field-error';
 import { Society } from '../../core/models';
 
@@ -34,6 +34,7 @@ const LOGO_MAX_BYTES = 1024 * 1024;
 @Component({
   selector: 'app-society-profile-form',
   imports: [
+    MobileInput,
     FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
@@ -117,7 +118,7 @@ const LOGO_MAX_BYTES = 1024 * 1024;
       <div class="row">
         <mat-form-field appearance="outline">
           <mat-label>Contact phone</mat-label>
-          <input matInput formControlName="contactPhone" inputmode="tel" required />
+          <input appMobileInput matInput formControlName="contactPhone" required />
 
           <mat-error>{{ form.controls.contactPhone | fieldError }}</mat-error>
         </mat-form-field>

@@ -25,19 +25,10 @@
         <mat-form-field appearance="outline">
           <mat-label>Mobile number</mat-label>
           <mat-icon matPrefix aria-hidden="true">call</mat-icon>
-          <input
-            matInput
-            formControlName="phone"
-            type="tel"
-            inputmode="tel"
-            autocomplete="username"
-            maxlength="20"
-          />
+          <input appMobileInput matInput formControlName="phone" autocomplete="username" />
           @if (form.controls.phone.hasError('required')) {
             <mat-error>Enter your mobile number</mat-error>
-          } @else if (
-            form.controls.phone.hasError('loginPhone') || form.controls.phone.hasError('maxlength')
-          ) {
+          } @else if (form.controls.phone.hasError('mobile')) {
             <mat-error>Enter your 10-digit mobile number</mat-error>
           }
         </mat-form-field>

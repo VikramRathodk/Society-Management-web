@@ -35,7 +35,7 @@ import {
   StaffType,
 } from '../../core/models';
 import { personName } from '../../core/validators';
-import { mobileValidator } from '../../core/phone';
+import { mobileValidator, MobileInput } from '../../core/phone';
 import { FieldErrorPipe } from '../../shared/field-error';
 import { DAYS, ID_TYPES, STAFF_TYPES, StaffPhoto, StaffPhotos, hhmm, typeLabel } from './staff-ui';
 
@@ -565,6 +565,7 @@ export interface EditStaffData {
 @Component({
   selector: 'app-edit-staff-dialog',
   imports: [
+    MobileInput,
     FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
@@ -584,7 +585,7 @@ export interface EditStaffData {
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Mobile number</mat-label>
-          <input matInput formControlName="phone" inputmode="tel" />
+          <input appMobileInput matInput formControlName="phone" />
           <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">

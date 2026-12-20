@@ -33,18 +33,6 @@ export function passwordMix(control: AbstractControl): ValidationErrors | null {
   return /\p{L}/u.test(v) && /\d/.test(v) ? null : { passwordMix: true };
 }
 
-/**
- * The phone typed at sign-in: digits (with spaces, dashes, brackets or a leading +), 10 to 14 of them.
- * Looser than `mobileValidator` so an older account with an unusual number can still sign in.
- */
-export function loginPhone(control: AbstractControl): ValidationErrors | null {
-  const v = ((control.value as string | null) ?? '').trim();
-  if (!v) return null;
-  if (!/^\+?[\d\s()-]+$/.test(v)) return { loginPhone: true };
-  const digits = v.replace(/\D/g, '').length;
-  return digits >= 10 && digits <= 14 ? null : { loginPhone: true };
-}
-
 /** An Indian vehicle number: letters and digits with optional spaces or dashes, e.g. "MH 01 AB 1234". */
 export function vehicleNumber(control: AbstractControl): ValidationErrors | null {
   const v = ((control.value as string | null) ?? '').trim();

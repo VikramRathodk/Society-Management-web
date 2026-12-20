@@ -17,7 +17,7 @@
     <div class="row">
       <mat-form-field appearance="outline">
         <mat-label>Phone</mat-label>
-        <input matInput formControlName="phone" type="tel" />
+        <input appMobileInput matInput formControlName="phone" />
 
         <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
       </mat-form-field>
