@@ -423,6 +423,10 @@ export class Dashboard {
           ...d,
           pending: d.pending?.filter((v) => v.id !== updated.id),
           recent: d.recent?.map((v) => (v.id === updated.id ? updated : v)),
+          counts: lessWaiting(
+            d.counts,
+            visitor.status === 'PENDING' && updated.status !== 'PENDING',
+          ),
         }));
       },
       complete: done,
@@ -495,4 +499,16 @@ function greetingFor(date: Date): string {
   if (hour < 12) return 'Good morning';
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
+}
+
+/** The "Waiting for approval" card drops by one once a pending visitor is decided, without a reload. */
+export function lessWaiting(
+  counts: DashboardCounts | null | undefined,
+  decided: boolean,
+): DashboardCounts | null | undefined {
+  if (!decided || !counts?.visitors) return counts;
+  return {
+    ...counts,
+    visitors: { ...counts.visitors, waiting: Math.max(0, counts.visitors.waiting - 1) },
+  };
 }

@@ -209,10 +209,10 @@ export class VisitorAvatar {
             </span>
           }
           @if (visitor().enteredAt) {
-            <span>In {{ visitor().enteredAt | date: 'h:mm a' }}</span>
+            <span>In {{ visitor().enteredAt | date: stampFormat(visitor().enteredAt) }}</span>
           }
           @if (visitor().exitedAt) {
-            <span>Out {{ visitor().exitedAt | date: 'h:mm a' }}</span>
+            <span>Out {{ visitor().exitedAt | date: stampFormat(visitor().exitedAt) }}</span>
           }
         </div>
       }
@@ -297,6 +297,22 @@ export class VisitorRow {
 
   protected readonly status = computed(() => VISITOR_STATUS[this.visitor().status]);
   protected readonly when = computed(() => timeAgo(this.visitor().loggedAt));
+
+  /** Entry and exit times carry their date when it isn't the day the visitor was logged. */
+  protected stampFormat(at: string | null | undefined): string {
+    return visitStampFormat(at, this.visitor().loggedAt);
+  }
+}
+
+/** Time only on the day the visit was logged; with the date otherwise, so a later entry isn't read as that day. */
+export function visitStampFormat(
+  at: string | null | undefined,
+  loggedAt: string | null | undefined,
+): string {
+  if (!at || !loggedAt) return 'h:mm a';
+  return new Date(at).toDateString() === new Date(loggedAt).toDateString()
+    ? 'h:mm a'
+    : 'd MMM, h:mm a';
 }
 
 /**
