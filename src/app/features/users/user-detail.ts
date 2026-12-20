@@ -22,11 +22,14 @@ import { confirmDialog } from '../../shared/confirm-dialog';
 import { EmptyState, PageHeader, Section, StatusPill, Skeleton } from '../../shared/ui';
 import { AssignRoleDialog, AssignRoleDialogData } from './assign-role-dialog';
 import { ResetPasswordDialog, ResetPasswordDialogData } from './reset-password-dialog';
+import { personName } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { closedWithResult } from '../../shared/dialog-result';
 
 @Component({
   selector: 'app-user-detail',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -63,8 +66,8 @@ export class UserDetail {
   protected readonly savingProfile = signal(false);
 
   protected readonly profileForm = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
-    email: ['', Validators.email],
+    name: ['', [Validators.required, Validators.maxLength(100), personName]],
+    email: ['', [Validators.email, Validators.maxLength(255)]],
   });
 
   private readonly societyId = this.ctx.selectedSocietyId;

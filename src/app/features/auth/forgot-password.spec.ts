@@ -48,11 +48,11 @@ describe('ResetPassword', () => {
 
   it('saves the new password with the token from the link', () => {
     const { fixture, el, http } = create();
-    type(el, '[formcontrolname="password"]', 'brand-new-pass');
-    type(el, '[formcontrolname="confirm"]', 'brand-new-pass');
+    type(el, '[formcontrolname="password"]', 'brand-new-pass1');
+    type(el, '[formcontrolname="confirm"]', 'brand-new-pass1');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const req = http.expectOne((r) => r.url.endsWith('/api/auth/password-reset/confirm'));
-    expect(req.request.body).toEqual({ token: 'tok-9', newPassword: 'brand-new-pass' });
+    expect(req.request.body).toEqual({ token: 'tok-9', newPassword: 'brand-new-pass1' });
     req.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
     expect(el.textContent).toContain('Password changed');
@@ -60,7 +60,7 @@ describe('ResetPassword', () => {
 
   it('does not send two different passwords', () => {
     const { el, http } = create();
-    type(el, '[formcontrolname="password"]', 'brand-new-pass');
+    type(el, '[formcontrolname="password"]', 'brand-new-pass1');
     type(el, '[formcontrolname="confirm"]', 'brand-new-pasS');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     http.expectNone((r) => r.url.endsWith('/api/auth/password-reset/confirm'));
@@ -68,8 +68,8 @@ describe('ResetPassword', () => {
 
   it('shows why an expired link failed, with a way to ask again', () => {
     const { fixture, el, http } = create();
-    type(el, '[formcontrolname="password"]', 'brand-new-pass');
-    type(el, '[formcontrolname="confirm"]', 'brand-new-pass');
+    type(el, '[formcontrolname="password"]', 'brand-new-pass1');
+    type(el, '[formcontrolname="confirm"]', 'brand-new-pass1');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     http
       .expectOne((r) => r.url.endsWith('/api/auth/password-reset/confirm'))

@@ -5,7 +5,8 @@
     title="Live in days,"
     accent="not months."
     [items]="steps"
-    [steps]="true"></app-auth-panel>
+    [steps]="true"
+  ></app-auth-panel>
 
   <section class="form-side">
     <div class="form-top">
@@ -33,15 +34,17 @@
             <strong data-testid="application-number">#{{ s.view.number }}</strong>
           </div>
           <div class="actions">
-            <button mat-flat-button class="amber" type="button" (click)="signIn(s.phone)">Sign in</button>
+            <button mat-flat-button class="amber" type="button" (click)="signIn(s.phone)">
+              Sign in
+            </button>
             <a mat-button routerLink="/">Back to home</a>
           </div>
         } @else {
           <h1>Thanks! We'll call you.</h1>
           <p class="lead">
             We've got your registration for <strong>{{ s.view.societyName }}</strong
-            >. Someone from our team will call you on <strong>{{ s.phone }}</strong> to confirm, then
-            set it up for you.
+            >. Someone from our team will call you on <strong>{{ s.phone }}</strong> to confirm,
+            then set it up for you.
           </p>
           <div class="number">
             <span>Registration number</span>
@@ -49,7 +52,9 @@
           </div>
           <p class="muted">Keep it to check on your registration here.</p>
           <div class="actions">
-            <button mat-flat-button class="amber" type="button" (click)="showStatus()">Check status</button>
+            <button mat-flat-button class="amber" type="button" (click)="showStatus()">
+              Check status
+            </button>
             <a mat-button routerLink="/">Back to home</a>
           </div>
         }
@@ -75,8 +80,8 @@
           } @else {
             <h1>Bring your society on board</h1>
             <p class="lead">
-              Takes a few minutes. Your account is ready as soon as you register: sign in and set it up yourself,
-              wings and flats, residents from a sheet, and the committee.
+              Takes a few minutes. Your account is ready as soon as you register: sign in and set it
+              up yourself, wings and flats, residents from a sheet, and the committee.
             </p>
             <form [formGroup]="form" (ngSubmit)="submit()">
               <!-- Two steps: the society, then you. Both stay in the page (hidden), so going back keeps
@@ -88,177 +93,212 @@
               <p class="step-label" aria-live="polite">Step {{ step() }} of 2</p>
 
               <div class="step" role="group" aria-labelledby="step-society" [hidden]="step() !== 1">
-              <p class="group" id="step-society"><mat-icon aria-hidden="true">apartment</mat-icon>Your society</p>
-              <mat-form-field appearance="outline">
-                <mat-label>Society name</mat-label>
-                <input matInput formControlName="societyName" autocomplete="organization" />
-                @if (form.controls.societyName.invalid) {
-                  <mat-error>Society name is required</mat-error>
-                }
-              </mat-form-field>
-              <!-- State from the list; City suggests the state's main cities but takes any town. -->
-              <div class="row">
-                <mat-form-field appearance="outline">
-                  <mat-label>State</mat-label>
-                  <input
-                    matInput
-                    formControlName="state"
-                    [matAutocomplete]="stateList"
-                    autocomplete="address-level1"
-                  />
-                  <mat-autocomplete #stateList="matAutocomplete">
-                    @for (s of stateOptions(); track s.code) {
-                      <mat-option [value]="s.name">{{ s.name }}</mat-option>
-                    }
-                  </mat-autocomplete>
-                  @if (form.controls.state.hasError('required')) {
-                    <mat-error>State is required</mat-error>
-                  } @else if (form.controls.state.hasError('unknownState')) {
-                    <mat-error>Choose a state from the list</mat-error>
-                  }
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>City</mat-label>
-                  <input
-                    matInput
-                    formControlName="city"
-                    [matAutocomplete]="cityList"
-                    autocomplete="address-level2"
-                  />
-                  <mat-autocomplete #cityList="matAutocomplete">
-                    @for (c of cityOptions(); track c) {
-                      <mat-option [value]="c">{{ c }}</mat-option>
-                    }
-                  </mat-autocomplete>
-                  @if (!selectedState()) {
-                    <mat-hint>Pick the state first to see its cities</mat-hint>
-                  }
-                  @if (form.controls.city.invalid) {
-                    <mat-error>City is required</mat-error>
-                  }
-                </mat-form-field>
-              </div>
-              <mat-form-field appearance="outline">
-                <mat-label>Address (optional)</mat-label>
-                <textarea
-                  matInput
-                  formControlName="address"
-                  rows="2"
-                  autocomplete="street-address"
-                ></textarea>
-              </mat-form-field>
-
-              <button mat-flat-button type="button" class="submit amber" (click)="next()">
-                Continue<mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
-              </button>
-              </div>
-
-              <div class="step" role="group" aria-labelledby="step-you" [hidden]="step() !== 2">
-              <p class="group" id="step-you"><mat-icon aria-hidden="true">person</mat-icon>About you</p>
-              @if (auth.user(); as me) {
-                <p class="signed-in">
-                  <mat-icon aria-hidden="true">account_circle</mat-icon>
-                  Registering as {{ me.name }} ({{ me.phone }}). You'll be the secretary on this
-                  account.
+                <p class="group" id="step-society">
+                  <mat-icon aria-hidden="true">apartment</mat-icon>Your society
                 </p>
-              } @else {
                 <mat-form-field appearance="outline">
-                  <mat-label>Your name</mat-label>
-                  <input matInput formControlName="applicantName" autocomplete="name" />
-                  @if (form.controls.applicantName.invalid) {
-                    <mat-error>Your name is required</mat-error>
+                  <mat-label>Society name</mat-label>
+                  <input
+                    matInput
+                    formControlName="societyName"
+                    autocomplete="organization"
+                    maxlength="150"
+                  />
+                  @if (form.controls.societyName.hasError('required')) {
+                    <mat-error>Society name is required</mat-error>
+                  } @else if (form.controls.societyName.hasError('societyName')) {
+                    <mat-error>Enter the society's full name</mat-error>
                   }
                 </mat-form-field>
+                <!-- State from the list; City suggests the state's main cities but takes any town. -->
                 <div class="row">
                   <mat-form-field appearance="outline">
-                    <mat-label>Mobile number</mat-label>
+                    <mat-label>State</mat-label>
                     <input
                       matInput
-                      formControlName="applicantPhone"
-                      type="tel"
-                      inputmode="tel"
-                      autocomplete="tel"
+                      formControlName="state"
+                      [matAutocomplete]="stateList"
+                      autocomplete="address-level1"
                     />
-                    @if (form.controls.applicantPhone.hasError('required')) {
-                      <mat-error>Mobile number is required</mat-error>
-                    } @else if (form.controls.applicantPhone.invalid) {
-                      <mat-error>{{ mobileMessage }}</mat-error>
+                    <mat-autocomplete #stateList="matAutocomplete">
+                      @for (s of stateOptions(); track s.code) {
+                        <mat-option [value]="s.name">{{ s.name }}</mat-option>
+                      }
+                    </mat-autocomplete>
+                    @if (form.controls.state.hasError('required')) {
+                      <mat-error>State is required</mat-error>
+                    } @else if (form.controls.state.hasError('unknownState')) {
+                      <mat-error>Choose a state from the list</mat-error>
                     }
                   </mat-form-field>
                   <mat-form-field appearance="outline">
-                    <mat-label>Email</mat-label>
+                    <mat-label>City</mat-label>
                     <input
                       matInput
-                      type="email"
-                      formControlName="applicantEmail"
-                      autocomplete="email"
+                      formControlName="city"
+                      [matAutocomplete]="cityList"
+                      autocomplete="address-level2"
+                      maxlength="100"
                     />
-                    @if (form.controls.applicantEmail.hasError('required')) {
-                      <mat-error>Email is required</mat-error>
-                    } @else if (form.controls.applicantEmail.invalid) {
-                      <mat-error>Not an email address</mat-error>
+                    <mat-autocomplete #cityList="matAutocomplete">
+                      @for (c of cityOptions(); track c) {
+                        <mat-option [value]="c">{{ c }}</mat-option>
+                      }
+                    </mat-autocomplete>
+                    @if (!selectedState()) {
+                      <mat-hint>Pick the state first to see its cities</mat-hint>
+                    }
+                    @if (form.controls.city.hasError('required')) {
+                      <mat-error>City is required</mat-error>
+                    } @else if (form.controls.city.hasError('placeName')) {
+                      <mat-error>Enter a city name with letters only</mat-error>
                     }
                   </mat-form-field>
                 </div>
                 <mat-form-field appearance="outline">
-                  <mat-label>Choose a password</mat-label>
-                  <input
+                  <mat-label>Address (optional)</mat-label>
+                  <textarea
                     matInput
-                    [type]="hidePassword() ? 'password' : 'text'"
-                    formControlName="password"
-                    autocomplete="new-password"
-                  />
-                  <button
-                    mat-icon-button
-                    matSuffix
-                    type="button"
-                    (click)="hidePassword.set(!hidePassword())"
-                    [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
-                  >
-                    <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
-                  </button>
-                  <mat-hint>At least 8 characters. You'll sign in with your phone and this password.</mat-hint>
-                  @if (form.controls.password.invalid) {
-                    <mat-error>At least 8 characters</mat-error>
-                  }
+                    formControlName="address"
+                    rows="2"
+                    autocomplete="street-address"
+                    maxlength="500"
+                  ></textarea>
                 </mat-form-field>
-              }
-              <mat-form-field appearance="outline" class="message">
-                <mat-label>Anything we should know (optional)</mat-label>
-                <textarea
-                  matInput
-                  formControlName="message"
-                  rows="2"
-                  placeholder="e.g. best time to call"
-                ></textarea>
-              </mat-form-field>
 
-              @if (error(); as message) {
-                <p class="form-error" role="alert">
-                  <mat-icon aria-hidden="true">error</mat-icon>{{ message }}
-                </p>
-              }
-              <div class="step-actions">
-                <button mat-stroked-button type="button" class="back-btn" (click)="step.set(1)">
-                  <mat-icon aria-hidden="true">arrow_back</mat-icon>Back
-                </button>
-                <button mat-flat-button type="submit" class="submit amber" [disabled]="saving()">
-                  @if (saving()) {
-                    <mat-spinner diameter="20" />
-                  } @else {
-                    Register society
-                  }
+                <button mat-flat-button type="button" class="submit amber" (click)="next()">
+                  Continue<mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
                 </button>
               </div>
-              <p class="fine">
-                Free to start, no card needed. By registering you agree to
-                the <a routerLink="/terms">terms</a> and <a routerLink="/privacy">privacy policy</a>.
-              </p>
+
+              <div class="step" role="group" aria-labelledby="step-you" [hidden]="step() !== 2">
+                <p class="group" id="step-you">
+                  <mat-icon aria-hidden="true">person</mat-icon>About you
+                </p>
+                @if (auth.user(); as me) {
+                  <p class="signed-in">
+                    <mat-icon aria-hidden="true">account_circle</mat-icon>
+                    Registering as {{ me.name }} ({{ me.phone }}). You'll be the secretary on this
+                    account.
+                  </p>
+                } @else {
+                  <mat-form-field appearance="outline">
+                    <mat-label>Your name</mat-label>
+                    <input
+                      matInput
+                      formControlName="applicantName"
+                      autocomplete="name"
+                      maxlength="100"
+                    />
+                    @if (form.controls.applicantName.hasError('required')) {
+                      <mat-error>Your name is required</mat-error>
+                    } @else if (form.controls.applicantName.hasError('personName')) {
+                      <mat-error>Enter a name with letters only</mat-error>
+                    }
+                  </mat-form-field>
+                  <div class="row">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Mobile number</mat-label>
+                      <input
+                        matInput
+                        formControlName="applicantPhone"
+                        type="tel"
+                        inputmode="tel"
+                        autocomplete="tel"
+                        maxlength="16"
+                      />
+                      @if (form.controls.applicantPhone.hasError('required')) {
+                        <mat-error>Mobile number is required</mat-error>
+                      } @else if (form.controls.applicantPhone.invalid) {
+                        <mat-error>{{ mobileMessage }}</mat-error>
+                      }
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Email</mat-label>
+                      <input
+                        matInput
+                        type="email"
+                        formControlName="applicantEmail"
+                        autocomplete="email"
+                        maxlength="255"
+                      />
+                      @if (form.controls.applicantEmail.hasError('required')) {
+                        <mat-error>Email is required</mat-error>
+                      } @else if (form.controls.applicantEmail.invalid) {
+                        <mat-error>Enter a valid email address</mat-error>
+                      }
+                    </mat-form-field>
+                  </div>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Choose a password</mat-label>
+                    <input
+                      matInput
+                      [type]="hidePassword() ? 'password' : 'text'"
+                      formControlName="password"
+                      autocomplete="new-password"
+                      maxlength="72"
+                    />
+                    <button
+                      mat-icon-button
+                      matSuffix
+                      type="button"
+                      (click)="hidePassword.set(!hidePassword())"
+                      [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+                    >
+                      <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+                    </button>
+                    <mat-hint
+                      >At least 8 characters, with a letter and a number. You'll sign in with your
+                      phone and this password.</mat-hint
+                    >
+                    @if (form.controls.password.hasError('required')) {
+                      <mat-error>Choose a password</mat-error>
+                    } @else if (form.controls.password.hasError('minlength')) {
+                      <mat-error>At least 8 characters</mat-error>
+                    } @else if (form.controls.password.hasError('passwordMix')) {
+                      <mat-error>Use at least one letter and one number</mat-error>
+                    }
+                  </mat-form-field>
+                }
+                <mat-form-field appearance="outline" class="message">
+                  <mat-label>Anything we should know (optional)</mat-label>
+                  <textarea
+                    matInput
+                    formControlName="message"
+                    rows="2"
+                    maxlength="1000"
+                    placeholder="e.g. best time to call"
+                  ></textarea>
+                </mat-form-field>
+
+                @if (error(); as message) {
+                  <p class="form-error" role="alert">
+                    <mat-icon aria-hidden="true">error</mat-icon>{{ message }}
+                  </p>
+                }
+                <div class="step-actions">
+                  <button mat-stroked-button type="button" class="back-btn" (click)="step.set(1)">
+                    <mat-icon aria-hidden="true">arrow_back</mat-icon>Back
+                  </button>
+                  <button mat-flat-button type="submit" class="submit amber" [disabled]="saving()">
+                    @if (saving()) {
+                      <mat-spinner diameter="20" />
+                    } @else {
+                      Register society
+                    }
+                  </button>
+                </div>
+                <p class="fine">
+                  Free to start, no card needed. By registering you agree to the
+                  <a routerLink="/terms">terms</a> and <a routerLink="/privacy">privacy policy</a>.
+                </p>
               </div>
               @if (!auth.user()) {
                 <p class="switch">
                   Already have an account?
-                  <a routerLink="/login" [queryParams]="{ returnUrl: '/register-society' }">Sign in</a>
+                  <a routerLink="/login" [queryParams]="{ returnUrl: '/register-society' }"
+                    >Sign in</a
+                  >
                   and register from there.
                 </p>
               }
@@ -266,7 +306,9 @@
           }
         } @else {
           <h1>Check a registration</h1>
-          <p class="lead">Use the number we showed you after registering, and the phone you registered with.</p>
+          <p class="lead">
+            Use the number we showed you after registering, and the phone you registered with.
+          </p>
           <form [formGroup]="lookup" (ngSubmit)="check()">
             <div class="row">
               <mat-form-field appearance="outline">

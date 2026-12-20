@@ -1,5 +1,5 @@
 import { AppModule, Plan, PlanQuote } from '../../core/models';
-import { cardQuote, compareRows, pricingCard, whatsAppNumber } from './landing';
+import { cardQuote, compareRows, pricingCard } from './landing';
 
 const STANDARD: Plan = {
   id: 2,
@@ -111,9 +111,13 @@ describe('pricingCard', () => {
       'Finance & accounts',
       'Rules & policies',
     ]);
-    expect(pricingCard(FREE, 'MONTHLY', CATALOG).modules).toEqual(['Visitors, notices, complaints and residents']);
+    expect(pricingCard(FREE, 'MONTHLY', CATALOG).modules).toEqual([
+      'Visitors, notices, complaints and residents',
+    ]);
     // Without the catalog, the plan's codes stand in, readably.
-    expect(pricingCard({ ...STANDARD, modules: ['ONLINE_PAYMENTS'] }).modules).toContain('Online payments');
+    expect(pricingCard({ ...STANDARD, modules: ['ONLINE_PAYMENTS'] }).modules).toContain(
+      'Online payments',
+    );
   });
 });
 
@@ -131,7 +135,14 @@ describe('pricing card key points', () => {
 
 describe('compareRows', () => {
   it('ticks each module for the plans that include it, in plan order', () => {
-    const premium: Plan = { ...STANDARD, id: 3, name: 'Premium', modules: ['ALL'], maxFlats: null, includedFlats: 75 };
+    const premium: Plan = {
+      ...STANDARD,
+      id: 3,
+      name: 'Premium',
+      modules: ['ALL'],
+      maxFlats: null,
+      includedFlats: 75,
+    };
     const rows = compareRows([FREE, STANDARD, premium], CATALOG);
     expect(rows[0]).toEqual({ label: 'Flats', cells: ['Up to 15', '50 included', '75 included'] });
     expect(rows[1].cells).toEqual([true, true, true]);
@@ -139,15 +150,11 @@ describe('compareRows', () => {
     expect(finance.cells).toEqual([false, true, true]);
     const meetings = rows.find((r) => r.label.startsWith('Meetings'))!;
     expect(meetings.cells).toEqual([false, false, true]);
-    expect(rows.at(-1)).toEqual({ label: 'Every module we add later', cells: [false, false, true] });
+    expect(rows.at(-1)).toEqual({
+      label: 'Every module we add later',
+      cells: [false, false, true],
+    });
     expect(rows.some((r) => r.label.startsWith('Facilities'))).toBe(false);
-  });
-});
-
-describe('whatsAppNumber', () => {
-  it('turns an Indian number into the digits wa.me expects', () => {
-    expect(whatsAppNumber('+91 99211 20829')).toBe('919921120829');
-    expect(whatsAppNumber('99211 20829')).toBe('919921120829');
   });
 });
 
@@ -175,8 +182,9 @@ describe('cardQuote', () => {
     expect(cardQuote(quote({ plan: FREE, fits: false, recommended: false }), 'MONTHLY').total).toBe(
       'Too small for 58 flats',
     );
-    expect(cardQuote(quote({ plan: FREE, flats: 10, extraFlats: 0, monthly: 0, yearly: 0 }), 'MONTHLY').total).toBe(
-      'Free for your 10 flats',
-    );
+    expect(
+      cardQuote(quote({ plan: FREE, flats: 10, extraFlats: 0, monthly: 0, yearly: 0 }), 'MONTHLY')
+        .total,
+    ).toBe('Free for your 10 flats');
   });
 });

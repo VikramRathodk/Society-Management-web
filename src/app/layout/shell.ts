@@ -303,6 +303,14 @@ const NAV_ITEMS: NavItem[] = [
     platform: true,
   },
   {
+    label: 'Enquiries',
+    icon: 'mail',
+    link: '/enquiries',
+    group: 'platform',
+    permission: 'PLATFORM.ENQUIRY.VIEW',
+    platform: true,
+  },
+  {
     label: 'Roles',
     icon: 'admin_panel_settings',
     link: '/roles',

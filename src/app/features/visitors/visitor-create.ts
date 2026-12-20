@@ -20,6 +20,9 @@ import { errorMessage } from '../../core/auth/error.interceptor';
 import { Flat, VisitorSlot, Wing } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { sortBy } from '../../shared/sort';
+import { vehicleNumber } from '../../core/validators';
+import { mobileValidator } from '../../core/phone';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { PageHeader, Section } from '../../shared/ui';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -29,6 +32,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-visitor-create',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -58,15 +62,17 @@ export class VisitorCreate {
     wingId: this.fb.control<number | null>(null, Validators.required),
     flatId: this.fb.control<number | null>(null, Validators.required),
     visitorName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
-    visitorPhone: ['', Validators.maxLength(15)],
+    visitorPhone: ['', [Validators.maxLength(16), mobileValidator]],
     purpose: ['', Validators.maxLength(100)],
-    vehicleNumber: ['', Validators.maxLength(20)],
+    vehicleNumber: ['', [Validators.maxLength(20), vehicleNumber]],
     visitorSlotId: this.fb.control<number | null>(null),
   });
   /** Free visitor slots, for parking the visitor right away (parking in the plan and the permission). */
   protected readonly visitorSlots = signal<VisitorSlot[]>([]);
   protected readonly canPark = computed(
-    () => this.plan.allows('PARKING') && this.auth.can('PARKING.VISITOR.UPDATE', this.ctx.selectedSocietyId()),
+    () =>
+      this.plan.allows('PARKING') &&
+      this.auth.can('PARKING.VISITOR.UPDATE', this.ctx.selectedSocietyId()),
   );
   protected readonly wings = signal<Wing[]>([]);
   protected readonly flats = signal<Flat[]>([]);
@@ -117,7 +123,9 @@ export class VisitorCreate {
         switchMap((societyId) =>
           societyId == null || !this.canPark()
             ? of([])
-            : this.parkingApi.visitorSlots(societyId, { silent: true }).pipe(catchError(() => of([]))),
+            : this.parkingApi
+                .visitorSlots(societyId, { silent: true })
+                .pipe(catchError(() => of([]))),
         ),
         takeUntilDestroyed(),
       )
@@ -151,7 +159,8 @@ export class VisitorCreate {
       this.form.markAllAsTouched();
       return;
     }
-    const { flatId, visitorName, visitorPhone, purpose, vehicleNumber, visitorSlotId } = this.form.getRawValue();
+    const { flatId, visitorName, visitorPhone, purpose, vehicleNumber, visitorSlotId } =
+      this.form.getRawValue();
     this.saving.set(true);
     this.error.set(null);
     this.api
@@ -171,16 +180,24 @@ export class VisitorCreate {
           visitorSlotId == null
             ? of({ visitor, parked: null as string | null })
             : this.parkingApi.parkVisitor(visitor.id, visitorSlotId, vehicleNumber).pipe(
-                switchMap((p) => of({ visitor, parked: `parked in ${p.slotNumber}` as string | null })),
-                catchError((err: HttpErrorResponse) => of({ visitor, parked: `not parked: ${errorMessage(err)}` })),
+                switchMap((p) =>
+                  of({ visitor, parked: `parked in ${p.slotNumber}` as string | null }),
+                ),
+                catchError((err: HttpErrorResponse) =>
+                  of({ visitor, parked: `not parked: ${errorMessage(err)}` }),
+                ),
               ),
         ),
       )
       .subscribe({
         next: ({ visitor, parked }) => {
-          this.snack.open(`${visitor.visitorName} logged — waiting for approval${parked ? ' · ' + parked : ''}`, undefined, {
-            duration: 4000,
-          });
+          this.snack.open(
+            `${visitor.visitorName} logged — waiting for approval${parked ? ' · ' + parked : ''}`,
+            undefined,
+            {
+              duration: 4000,
+            },
+          );
           this.router.navigate(['/visitors']);
         },
         error: (err: HttpErrorResponse) => {

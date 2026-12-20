@@ -19,6 +19,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SocietyApi } from '../../core/api/society.api';
 import { errorMessage } from '../../core/auth/error.interceptor';
+import { placeName } from '../../core/validators';
+import { mobileValidator } from '../../core/phone';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { Society } from '../../core/models';
 
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -31,6 +34,7 @@ const LOGO_MAX_BYTES = 1024 * 1024;
 @Component({
   selector: 'app-society-profile-form',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -95,6 +99,7 @@ const LOGO_MAX_BYTES = 1024 * 1024;
         <mat-form-field appearance="outline">
           <mat-label>City</mat-label>
           <input matInput formControlName="city" required />
+          <mat-error>{{ form.controls.city | fieldError }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>State</mat-label>
@@ -113,16 +118,14 @@ const LOGO_MAX_BYTES = 1024 * 1024;
         <mat-form-field appearance="outline">
           <mat-label>Contact phone</mat-label>
           <input matInput formControlName="contactPhone" inputmode="tel" required />
-          @if (form.controls.contactPhone.invalid) {
-            <mat-error>A phone number of 10 to 14 digits</mat-error>
-          }
+
+          <mat-error>{{ form.controls.contactPhone | fieldError }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Contact email</mat-label>
           <input matInput formControlName="contactEmail" type="email" />
-          @if (form.controls.contactEmail.invalid) {
-            <mat-error>Not an email address</mat-error>
-          }
+
+          <mat-error>{{ form.controls.contactEmail | fieldError }}</mat-error>
         </mat-form-field>
       </div>
 
@@ -217,11 +220,11 @@ export class SocietyProfileForm {
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
     registrationNumber: [''],
     address: [''],
-    city: [''],
+    city: ['', [Validators.maxLength(100), placeName]],
     state: [''],
     pincode: ['', Validators.pattern(/^\s*([1-9][0-9]{5})?\s*$/)],
-    contactPhone: ['', Validators.pattern(/^\s*(\+?[0-9]{10,14})?\s*$/)],
-    contactEmail: ['', Validators.email],
+    contactPhone: ['', mobileValidator],
+    contactEmail: ['', [Validators.email, Validators.maxLength(255)]],
     notes: [''],
   });
   protected readonly saving = signal(false);

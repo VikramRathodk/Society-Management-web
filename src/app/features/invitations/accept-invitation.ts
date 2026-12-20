@@ -25,6 +25,8 @@ import { InvitationPreview, InvitationStatus } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { confirmDialog } from '../../shared/confirm-dialog';
 import { dayLabel, residentTypeLabel } from './invitation-ui';
+import { passwordMix, personName } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { Logo } from '../../shared/ui';
 
 type Load = { preview: InvitationPreview } | { error: string };
@@ -50,6 +52,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-accept-invitation',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -89,8 +92,11 @@ export class AcceptInvitation {
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
-      name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      name: ['', [Validators.required, Validators.maxLength(100), personName]],
+      password: [
+        '',
+        [Validators.required, Validators.minLength(8), Validators.maxLength(72), passwordMix],
+      ],
       confirm: ['', Validators.required],
     },
     { validators: passwordsMatch },
@@ -152,7 +158,8 @@ export class AcceptInvitation {
     // Declining can't be undone, and the button sits right under "join": ask first.
     confirmDialog(this.dialog, {
       title: 'Decline this invitation?',
-      message: "You won't be able to use this link again. The society would have to invite you afresh.",
+      message:
+        "You won't be able to use this link again. The society would have to invite you afresh.",
       confirmText: 'Decline',
     })
       .pipe(

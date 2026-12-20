@@ -46,16 +46,14 @@
         <mat-form-field appearance="outline">
           <mat-label>Name</mat-label>
           <input matInput formControlName="name" />
-          @if (profileForm.controls.name.invalid) {
-            <mat-error>Name is required</mat-error>
-          }
+
+          <mat-error>{{ profileForm.controls.name | fieldError: 'the name' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Email</mat-label>
           <input matInput formControlName="email" type="email" />
-          @if (profileForm.controls.email.invalid) {
-            <mat-error>Enter a valid email</mat-error>
-          }
+
+          <mat-error>{{ profileForm.controls.email | fieldError }}</mat-error>
         </mat-form-field>
         @if (canEditProfile()) {
           <div class="form-actions">

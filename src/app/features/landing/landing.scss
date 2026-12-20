@@ -255,57 +255,49 @@ section[id] {
   }
 }
 
-// The screenshot sits half on the page, half on a navy band that carries four plain facts.
+// The navy band under the hero, carrying four plain facts.
 .hero-stage {
-  margin-top: 56px;
-  padding-bottom: 40px;
-  background: linear-gradient(transparent 0 38%, var(--app-brand-bar) 38%);
+  margin-top: 64px;
+  padding: 28px 0;
+  background: var(--app-brand-bar);
+}
 
-  .hero-shot figcaption {
-    color: rgb(255 255 255 / 0.65);
+// Words on the left, the society at dusk on the right.
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 56px;
+}
+
+.hero-grid .hero-text {
+  h1 {
+    font-size: clamp(2.1rem, 1.3rem + 2.4vw, 3.1rem);
   }
 }
 
-// Centred like every other .wrap (.shot's own margin reset would pin it left).
-.hero-stage .hero-shot {
-  margin: 0 auto;
-}
-
-// The phone stands in front of the dashboard's right corner (wide screens only: on phones the dashboard is enough).
-.hero-frame {
-  position: relative;
-}
-
-.hero-frame .hero-phone {
-  position: absolute;
-  right: -20px;
-  bottom: -48px;
-  width: clamp(150px, 16vw, 210px);
-  border-radius: 22px;
-  border: 6px solid #0f1b33;
-  box-shadow: 0 30px 60px -20px rgb(15 23 42 / 0.55);
+.hero-art {
+  width: 100%;
+  max-width: 540px;
+  justify-self: end;
 }
 
 @media (max-width: 959.98px) {
-  .hero-frame .hero-phone {
-    display: none;
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
   }
-}
 
-.hero-shot img {
-  border-color: rgb(15 23 42 / 0.12);
-  box-shadow:
-    0 2px 4px rgb(15 23 42 / 0.06),
-    0 32px 64px -24px rgb(15 23 42 / 0.45);
+  .hero-art {
+    max-width: 460px;
+    justify-self: center;
+  }
 }
 
 .hero-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 32px;
-  padding-top: 28px;
-  border-top: 1px solid rgb(255 255 255 / 0.14);
   list-style: none;
 
   li {
@@ -704,6 +696,11 @@ section[id] {
   display: none;
 }
 
+// The main action's placeholder while it loads: takes the button's space, shows nothing.
+.cta-pending {
+  visibility: hidden;
+}
+
 // ---- Smaller screens ----
 
 @media (max-width: 959.98px) {
@@ -770,10 +767,6 @@ section[id] {
 
   .hero {
     padding-top: 40px;
-  }
-
-  .hero-stage {
-    margin-top: 36px;
   }
 
   .hero-facts {

@@ -75,7 +75,7 @@ describe('RegisterSociety', () => {
     type('applicantName', 'Anita');
     type('applicantPhone', '9876543210');
     type('applicantEmail', 'anita@example.com');
-    type('password', 'chosen-pass');
+    type('password', 'chosen-pass1');
     submit();
     const req = http.expectOne('/api/society-applications/public');
     expect(req.request.body).toEqual({
@@ -87,7 +87,7 @@ describe('RegisterSociety', () => {
       applicantName: 'Anita',
       applicantPhone: '9876543210',
       applicantEmail: 'anita@example.com',
-      password: 'chosen-pass',
+      password: 'chosen-pass1',
     });
     req.flush({
       number: 42,
@@ -130,7 +130,7 @@ describe('RegisterSociety', () => {
     submit();
     http.expectNone('/api/society-applications/public');
     type('applicantEmail', '');
-    type('password', 'chosen-pass');
+    type('password', 'chosen-pass1');
     submit();
     http.expectNone('/api/society-applications/public');
   });
@@ -143,7 +143,7 @@ describe('RegisterSociety', () => {
     type('applicantName', 'Anita');
     type('applicantPhone', '9876543210');
     type('applicantEmail', 'anita@example.com');
-    type('password', 'chosen-pass');
+    type('password', 'chosen-pass1');
     submit();
     http.expectNone('/api/society-applications/public');
   });
@@ -155,7 +155,7 @@ describe('RegisterSociety', () => {
     type('applicantName', 'Anita');
     type('applicantPhone', '9876543210');
     type('applicantEmail', 'anita@example.com');
-    type('password', 'chosen-pass');
+    type('password', 'chosen-pass1');
     submit();
     http.expectOne('/api/society-applications/public').flush({
       number: 43,

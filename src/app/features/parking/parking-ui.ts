@@ -1,9 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -33,6 +43,8 @@ import {
 } from '../../core/models';
 import { Tone } from '../../shared/ui';
 import { sortBy } from '../../shared/sort';
+import { vehicleNumber } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { closedWithResult } from '../../shared/dialog-result';
 
 // ---- Labels ----
@@ -64,7 +76,9 @@ export function kindLabel(kind: ViolationKind): string {
 }
 
 /** "Covered car · Basement 1". */
-export function slotLabel(slot: Pick<ParkingSlot, 'vehicleType' | 'covered' | 'area' | 'purpose'>): string {
+export function slotLabel(
+  slot: Pick<ParkingSlot, 'vehicleType' | 'covered' | 'area' | 'purpose'>,
+): string {
   const kind = slot.purpose === 'VISITOR' ? 'Visitor' : vehicleTypeLabel(slot.vehicleType);
   const cover = slot.vehicleType === 'CAR' ? (slot.covered ? 'covered' : 'open') : '';
   return [[kind, cover].filter(Boolean).join(', '), slot.area].filter(Boolean).join(' · ');
@@ -123,13 +137,19 @@ export class FlatPicker {
   constructor(private readonly structure: StructureApi) {}
 
   load(societyId: number): void {
-    this.structure.wings(societyId).pipe(catchError(() => of([]))).subscribe((w) => this.wings.set(sortBy(w, (x) => x.name)));
+    this.structure
+      .wings(societyId)
+      .pipe(catchError(() => of([])))
+      .subscribe((w) => this.wings.set(sortBy(w, (x) => x.name)));
   }
 
   pickWing(wingId: number | null): void {
     this.flats.set([]);
     if (wingId == null) return;
-    this.structure.flats(wingId).pipe(catchError(() => of([]))).subscribe((f) => this.flats.set(sortBy(f, (x) => x.flatNumber)));
+    this.structure
+      .flats(wingId)
+      .pipe(catchError(() => of([])))
+      .subscribe((f) => this.flats.set(sortBy(f, (x) => x.flatNumber)));
   }
 }
 
@@ -157,7 +177,11 @@ export interface SlotDialogData {
     <h2 mat-dialog-title>{{ data.slot ? 'Slot ' + data.slot.slotNumber : 'Add parking slots' }}</h2>
     <mat-dialog-content>
       @if (!data.slot) {
-        <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" aria-label="How many">
+        <mat-button-toggle-group
+          [value]="mode()"
+          (change)="mode.set($event.value)"
+          aria-label="How many"
+        >
           <mat-button-toggle value="one">One slot</mat-button-toggle>
           <mat-button-toggle value="many">A numbered range</mat-button-toggle>
         </mat-button-toggle-group>
@@ -219,7 +243,9 @@ export interface SlotDialogData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="saving()">{{ data.slot ? 'Save' : 'Add' }}</button>
+      <button mat-flat-button (click)="save()" [disabled]="saving()">
+        {{ data.slot ? 'Save' : 'Add' }}
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -283,12 +309,23 @@ export class SlotDialog {
       purpose: v.purpose,
       area: v.area.trim() || null,
       covered: v.covered,
-      monthlyCharge: v.monthlyCharge === null || (v.monthlyCharge as unknown) === '' ? null : Number(v.monthlyCharge),
+      monthlyCharge:
+        v.monthlyCharge === null || (v.monthlyCharge as unknown) === ''
+          ? null
+          : Number(v.monthlyCharge),
     };
     let request: Observable<unknown>;
     if (this.s) request = this.api.updateSlot(this.s.id, { slotNumber: v.slotNumber, ...common });
-    else if (this.mode() === 'one') request = this.api.createSlot(this.data.societyId, { slotNumber: v.slotNumber, ...common });
-    else request = this.api.createSlots(this.data.societyId, { prefix: v.prefix, from: v.from, to: v.to, digits: v.digits, ...common });
+    else if (this.mode() === 'one')
+      request = this.api.createSlot(this.data.societyId, { slotNumber: v.slotNumber, ...common });
+    else
+      request = this.api.createSlots(this.data.societyId, {
+        prefix: v.prefix,
+        from: v.from,
+        to: v.to,
+        digits: v.digits,
+        ...common,
+      });
     this.saving.set(true);
     this.error.set(null);
     request.subscribe({
@@ -321,7 +358,14 @@ export interface AllotDialogData {
 
 @Component({
   selector: 'app-allot-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     <h2 mat-dialog-title>Allot slot {{ data.slot.slotNumber }}</h2>
     <mat-dialog-content>
@@ -363,7 +407,9 @@ export interface AllotDialogData {
           <input matInput type="date" formControlName="from" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="wide">
-          <mat-label>{{ skipping() ? 'Why this goes ahead of the queue' : 'Note (optional)' }}</mat-label>
+          <mat-label>{{
+            skipping() ? 'Why this goes ahead of the queue' : 'Note (optional)'
+          }}</mat-label>
           <textarea matInput rows="2" formControlName="note" maxlength="500"></textarea>
           @if (skipping()) {
             <mat-hint>Flats are waiting ahead of this one; say why</mat-hint>
@@ -413,10 +459,13 @@ export class AllotDialog {
 
   /** Requests for this slot's vehicle type, in queue order. */
   protected readonly queue = signal(
-    this.data.waiting.filter((r) => r.vehicleType === this.data.slot.vehicleType).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+    this.data.waiting
+      .filter((r) => r.vehicleType === this.data.slot.vehicleType)
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
   );
 
-  private readonly start: ParkingRequest | undefined = this.queue().find((r) => r.id === this.data.requestId) ?? this.queue()[0];
+  private readonly start: ParkingRequest | undefined =
+    this.queue().find((r) => r.id === this.data.requestId) ?? this.queue()[0];
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly form = this.fb.group({
     requestId: this.fb.control<number | null>(this.start?.id ?? null),
@@ -457,7 +506,12 @@ export class AllotDialog {
     this.saving.set(true);
     this.error.set(null);
     this.api
-      .allot(this.data.slot.id, { flatId: v.flatId, from: v.from || null, note: v.note.trim() || null, requestId: v.requestId })
+      .allot(this.data.slot.id, {
+        flatId: v.flatId,
+        from: v.from || null,
+        note: v.note.trim() || null,
+        requestId: v.requestId,
+      })
       .subscribe({
         next: () => this.ref.close(true),
         error: (err: HttpErrorResponse) => {
@@ -470,7 +524,11 @@ export class AllotDialog {
 
 export function allotDialog(dialog: MatDialog, data: AllotDialogData): Observable<true> {
   return dialog
-    .open<AllotDialog, AllotDialogData, true>(AllotDialog, { data, width: '520px', maxWidth: '95vw' })
+    .open<AllotDialog, AllotDialogData, true>(AllotDialog, {
+      data,
+      width: '520px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((x): x is true => x === true));
 }
@@ -479,7 +537,15 @@ export function allotDialog(dialog: MatDialog, data: AllotDialogData): Observabl
 
 @Component({
   selector: 'app-ask-slot-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+  ],
   template: `
     <h2 mat-dialog-title>Ask for a parking slot</h2>
     <mat-dialog-content>
@@ -547,19 +613,29 @@ export class AskSlotDialog {
   protected save(): void {
     const v = this.form.getRawValue();
     this.saving.set(true);
-    this.api.ask(this.flatId, { vehicleType: v.vehicleType, coveredPreferred: v.coveredPreferred, note: v.note.trim() || null }).subscribe({
-      next: (r) => this.ref.close(r),
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
-        this.error.set(errorMessage(err));
-      },
-    });
+    this.api
+      .ask(this.flatId, {
+        vehicleType: v.vehicleType,
+        coveredPreferred: v.coveredPreferred,
+        note: v.note.trim() || null,
+      })
+      .subscribe({
+        next: (r) => this.ref.close(r),
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.error.set(errorMessage(err));
+        },
+      });
   }
 }
 
 export function askSlotDialog(dialog: MatDialog, flatId: number): Observable<ParkingRequest> {
   return dialog
-    .open<AskSlotDialog, { flatId: number }, ParkingRequest>(AskSlotDialog, { data: { flatId }, width: '480px', maxWidth: '95vw' })
+    .open<AskSlotDialog, { flatId: number }, ParkingRequest>(AskSlotDialog, {
+      data: { flatId },
+      width: '480px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((r): r is ParkingRequest => !!r));
 }
@@ -576,14 +652,27 @@ export interface VehicleDialogData {
 
 @Component({
   selector: 'app-vehicle-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     <h2 mat-dialog-title>{{ v ? v.registrationNumber : 'Register a vehicle' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="grid">
         <mat-form-field appearance="outline">
           <mat-label>Registration number</mat-label>
-          <input matInput formControlName="registrationNumber" placeholder="MH12AB1234" autocomplete="off" />
+          <input
+            matInput
+            formControlName="registrationNumber"
+            placeholder="MH12AB1234"
+            autocomplete="off"
+          />
           @if (locked) {
             <mat-hint>Approved: ask the committee to change it</mat-hint>
           }
@@ -622,7 +711,11 @@ export interface VehicleDialogData {
         <label class="file">
           <mat-icon>upload_file</mat-icon>
           <span>{{ rc()?.name ?? 'RC scan (optional, PDF or photo)' }}</span>
-          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" (change)="pick($event)" />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            (change)="pick($event)"
+          />
         </label>
       }
       @if (error(); as message) {
@@ -631,7 +724,9 @@ export interface VehicleDialogData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="saving()">{{ v ? 'Save' : 'Register' }}</button>
+      <button mat-flat-button (click)="save()" [disabled]="saving()">
+        {{ v ? 'Save' : 'Register' }}
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -678,7 +773,10 @@ export class VehicleDialog {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
-    registrationNumber: [{ value: this.v?.registrationNumber ?? '', disabled: this.locked }, Validators.required],
+    registrationNumber: [
+      { value: this.v?.registrationNumber ?? '', disabled: this.locked },
+      Validators.required,
+    ],
     vehicleType: [{ value: this.v?.vehicleType ?? ('CAR' as VehicleType), disabled: this.locked }],
     make: [this.v?.make ?? ''],
     model: [this.v?.model ?? ''],
@@ -699,13 +797,20 @@ export class VehicleDialog {
     const details = { make: f.make.trim(), model: f.model.trim(), colour: f.colour.trim() };
     const request: Observable<Vehicle> = this.v
       ? this.api.updateVehicle(this.v.id, {
-          ...(this.locked ? {} : { registrationNumber: f.registrationNumber, vehicleType: f.vehicleType }),
+          ...(this.locked
+            ? {}
+            : { registrationNumber: f.registrationNumber, vehicleType: f.vehicleType }),
           ...details,
           ...(f.slotId == null ? { clearSlot: true } : { slotId: f.slotId }),
         })
       : this.api.registerVehicle(
           this.data.flatId,
-          { registrationNumber: f.registrationNumber, vehicleType: f.vehicleType, ...details, slotId: f.slotId },
+          {
+            registrationNumber: f.registrationNumber,
+            vehicleType: f.vehicleType,
+            ...details,
+            slotId: f.slotId,
+          },
           this.rc(),
         );
     this.saving.set(true);
@@ -722,7 +827,11 @@ export class VehicleDialog {
 
 export function vehicleDialog(dialog: MatDialog, data: VehicleDialogData): Observable<Vehicle> {
   return dialog
-    .open<VehicleDialog, VehicleDialogData, Vehicle>(VehicleDialog, { data, width: '560px', maxWidth: '95vw' })
+    .open<VehicleDialog, VehicleDialogData, Vehicle>(VehicleDialog, {
+      data,
+      width: '560px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((v): v is Vehicle => !!v));
 }
@@ -731,15 +840,30 @@ export function vehicleDialog(dialog: MatDialog, data: VehicleDialogData): Obser
 
 @Component({
   selector: 'app-report-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [
+    FieldErrorPipe,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     <h2 mat-dialog-title>Report wrong parking</h2>
     <mat-dialog-content>
-      <p class="hint">If the vehicle is registered, its flat is told and may explain. They won't see who reported it.</p>
+      <p class="hint">
+        If the vehicle is registered, its flat is told and may explain. They won't see who reported
+        it.
+      </p>
       <form [formGroup]="form" class="grid">
         <mat-form-field appearance="outline">
           <mat-label>Vehicle number</mat-label>
           <input matInput formControlName="vehicleNumber" autocomplete="off" cdkFocusInitial />
+          <mat-error>{{
+            form.controls.vehicleNumber | fieldError: 'the vehicle number'
+          }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>What's wrong</mat-label>
@@ -761,7 +885,12 @@ export function vehicleDialog(dialog: MatDialog, data: VehicleDialogData): Obser
       <label class="file">
         <mat-icon>photo_camera</mat-icon>
         <span>{{ photo()?.name ?? 'Photo (optional)' }}</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" (change)="pick($event)" />
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          (change)="pick($event)"
+        />
       </label>
       @if (error(); as message) {
         <p class="dialog-error" role="alert">{{ message }}</p>
@@ -815,7 +944,7 @@ export class ReportDialog {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
-    vehicleNumber: [this.data.vehicleNumber ?? '', Validators.required],
+    vehicleNumber: [this.data.vehicleNumber ?? '', [Validators.required, vehicleNumber]],
     kind: ['WRONG_SLOT' as ViolationKind],
     place: ['', Validators.required],
     note: [''],
@@ -835,7 +964,16 @@ export class ReportDialog {
     this.saving.set(true);
     this.error.set(null);
     this.api
-      .report(this.data.societyId, { vehicleNumber: v.vehicleNumber, kind: v.kind, place: v.place.trim(), note: v.note.trim() || null }, this.photo())
+      .report(
+        this.data.societyId,
+        {
+          vehicleNumber: v.vehicleNumber,
+          kind: v.kind,
+          place: v.place.trim(),
+          note: v.note.trim() || null,
+        },
+        this.photo(),
+      )
       .subscribe({
         next: (violation) => this.ref.close(violation),
         error: (err: HttpErrorResponse) => {
@@ -846,7 +984,11 @@ export class ReportDialog {
   }
 }
 
-export function reportDialog(dialog: MatDialog, societyId: number, vehicleNumber?: string): Observable<Violation> {
+export function reportDialog(
+  dialog: MatDialog,
+  societyId: number,
+  vehicleNumber?: string,
+): Observable<Violation> {
   return dialog
     .open<ReportDialog, { societyId: number; vehicleNumber?: string }, Violation>(ReportDialog, {
       data: { societyId, vehicleNumber },
@@ -861,9 +1003,18 @@ export function reportDialog(dialog: MatDialog, societyId: number, vehicleNumber
 
 @Component({
   selector: 'app-decide-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatButtonToggleModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   template: `
-    <h2 mat-dialog-title>{{ data.violation.vehicleNumber }} · {{ kindLabel(data.violation.kind) }}</h2>
+    <h2 mat-dialog-title>
+      {{ data.violation.vehicleNumber }} · {{ kindLabel(data.violation.kind) }}
+    </h2>
     <mat-dialog-content>
       <p class="hint">
         {{ data.violation.flat ? 'Flat ' + data.violation.flat : 'Not a registered vehicle' }}
@@ -876,8 +1027,12 @@ export function reportDialog(dialog: MatDialog, societyId: number, vehicleNumber
       }
       <mat-button-toggle-group [formControl]="outcome" aria-label="Decision">
         <mat-button-toggle value="DISMISS">Dismiss</mat-button-toggle>
-        <mat-button-toggle value="WARN" [disabled]="!data.violation.registered">Warn</mat-button-toggle>
-        <mat-button-toggle value="FINE" [disabled]="!data.violation.registered">Fine</mat-button-toggle>
+        <mat-button-toggle value="WARN" [disabled]="!data.violation.registered"
+          >Warn</mat-button-toggle
+        >
+        <mat-button-toggle value="FINE" [disabled]="!data.violation.registered"
+          >Fine</mat-button-toggle
+        >
       </mat-button-toggle-group>
       @if (outcome.value === 'FINE') {
         <mat-form-field appearance="outline">
@@ -922,10 +1077,17 @@ export function reportDialog(dialog: MatDialog, societyId: number, vehicleNumber
 export class DecideDialog {
   private readonly api = inject(ParkingApi);
   private readonly ref = inject<MatDialogRef<DecideDialog, Violation>>(MatDialogRef);
-  protected readonly data = inject<{ violation: Violation; suggestedFine: number }>(MAT_DIALOG_DATA);
+  protected readonly data = inject<{ violation: Violation; suggestedFine: number }>(
+    MAT_DIALOG_DATA,
+  );
   protected readonly kindLabel = kindLabel;
-  protected readonly outcome = new FormControl<ViolationOutcome>(this.data.violation.registered ? 'WARN' : 'DISMISS', { nonNullable: true });
-  protected readonly amount = new FormControl<number>(this.data.suggestedFine, { nonNullable: true });
+  protected readonly outcome = new FormControl<ViolationOutcome>(
+    this.data.violation.registered ? 'WARN' : 'DISMISS',
+    { nonNullable: true },
+  );
+  protected readonly amount = new FormControl<number>(this.data.suggestedFine, {
+    nonNullable: true,
+  });
   protected readonly note = new FormControl('', { nonNullable: true });
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -934,17 +1096,23 @@ export class DecideDialog {
     this.saving.set(true);
     this.error.set(null);
     const amount = this.outcome.value === 'FINE' ? Number(this.amount.value) : null;
-    this.api.decide(this.data.violation.id, this.outcome.value, amount, this.note.value.trim()).subscribe({
-      next: (v) => this.ref.close(v),
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
-        this.error.set(errorMessage(err));
-      },
-    });
+    this.api
+      .decide(this.data.violation.id, this.outcome.value, amount, this.note.value.trim())
+      .subscribe({
+        next: (v) => this.ref.close(v),
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.error.set(errorMessage(err));
+        },
+      });
   }
 }
 
-export function decideDialog(dialog: MatDialog, violation: Violation, suggestedFine = 500): Observable<Violation> {
+export function decideDialog(
+  dialog: MatDialog,
+  violation: Violation,
+  suggestedFine = 500,
+): Observable<Violation> {
   return dialog
     .open<DecideDialog, { violation: Violation; suggestedFine: number }, Violation>(DecideDialog, {
       data: { violation, suggestedFine },
@@ -968,11 +1136,21 @@ export interface ParkVisitorData {
 /** Picks a free visitor slot for a visitor already logged; the slot frees itself when they leave. */
 @Component({
   selector: 'app-park-visitor-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    FieldErrorPipe,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     <h2 mat-dialog-title>Park {{ data.visitorName }}</h2>
     <mat-dialog-content>
-      <p class="hint">Visiting {{ data.flatNumber }}. The slot is freed when they are marked out.</p>
+      <p class="hint">
+        Visiting {{ data.flatNumber }}. The slot is freed when they are marked out.
+      </p>
       @if (slots() === null) {
         <p class="hint">Loading the visitor slots…</p>
       } @else if (slots()!.length === 0) {
@@ -983,13 +1161,18 @@ export interface ParkVisitorData {
             <mat-label>Visitor slot</mat-label>
             <mat-select formControlName="slotId" cdkFocusInitial>
               @for (s of slots(); track s.slotId) {
-                <mat-option [value]="s.slotId">{{ s.slotNumber }}{{ s.area ? ' · ' + s.area : '' }}</mat-option>
+                <mat-option [value]="s.slotId"
+                  >{{ s.slotNumber }}{{ s.area ? ' · ' + s.area : '' }}</mat-option
+                >
               }
             </mat-select>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Vehicle number</mat-label>
             <input matInput formControlName="vehicleNumber" autocomplete="off" />
+            <mat-error>{{
+              form.controls.vehicleNumber | fieldError: 'the vehicle number'
+            }}</mat-error>
           </mat-form-field>
         </form>
       }
@@ -999,7 +1182,9 @@ export interface ParkVisitorData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button (click)="save()" [disabled]="saving() || !slots()?.length">Park</button>
+      <button mat-flat-button (click)="save()" [disabled]="saving() || !slots()?.length">
+        Park
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -1032,15 +1217,18 @@ export class ParkVisitorDialog {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly form = this.fb.group({
     slotId: this.fb.control<number | null>(null, Validators.required),
-    vehicleNumber: [this.data.vehicleNumber ?? ''],
+    vehicleNumber: [this.data.vehicleNumber ?? '', vehicleNumber],
   });
 
   constructor() {
-    this.api.visitorSlots(this.data.societyId).pipe(catchError(() => of([] as VisitorSlot[]))).subscribe((list) => {
-      const free = list.filter((s) => !s.occupied);
-      this.slots.set(free);
-      if (free.length) this.form.controls.slotId.setValue(free[0].slotId);
-    });
+    this.api
+      .visitorSlots(this.data.societyId)
+      .pipe(catchError(() => of([] as VisitorSlot[])))
+      .subscribe((list) => {
+        const free = list.filter((s) => !s.occupied);
+        this.slots.set(free);
+        if (free.length) this.form.controls.slotId.setValue(free[0].slotId);
+      });
   }
 
   protected save(): void {
@@ -1061,9 +1249,16 @@ export class ParkVisitorDialog {
   }
 }
 
-export function parkVisitorDialog(dialog: MatDialog, data: ParkVisitorData): Observable<VisitorParking> {
+export function parkVisitorDialog(
+  dialog: MatDialog,
+  data: ParkVisitorData,
+): Observable<VisitorParking> {
   return dialog
-    .open<ParkVisitorDialog, ParkVisitorData, VisitorParking>(ParkVisitorDialog, { data, width: '480px', maxWidth: '95vw' })
+    .open<ParkVisitorDialog, ParkVisitorData, VisitorParking>(ParkVisitorDialog, {
+      data,
+      width: '480px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((p): p is VisitorParking => !!p));
 }
@@ -1081,7 +1276,13 @@ export interface TextDialogData<T> {
 
 @Component({
   selector: 'app-parking-text-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
@@ -1090,7 +1291,13 @@ export interface TextDialogData<T> {
       }
       <mat-form-field appearance="outline">
         <mat-label>{{ data.label }}</mat-label>
-        <textarea matInput rows="3" [formControl]="text" maxlength="1000" cdkFocusInitial></textarea>
+        <textarea
+          matInput
+          rows="3"
+          [formControl]="text"
+          maxlength="1000"
+          cdkFocusInitial
+        ></textarea>
       </mat-form-field>
       @if (error(); as message) {
         <p class="dialog-error" role="alert">{{ message }}</p>

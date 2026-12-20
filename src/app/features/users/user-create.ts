@@ -14,6 +14,8 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { PageHeader, Section } from '../../shared/ui';
+import { passwordMix, personName } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { FlatPreset, RoleFields } from './role-fields';
 
 function presetFrom(params: ParamMap): FlatPreset | null {
@@ -26,6 +28,7 @@ function presetFrom(params: ParamMap): FlatPreset | null {
 @Component({
   selector: 'app-user-create',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -55,10 +58,13 @@ export class UserCreate {
   });
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    name: ['', [Validators.required, Validators.maxLength(100), personName]],
     phone: ['', [Validators.required, mobileValidator]],
-    email: ['', Validators.email],
-    password: ['', Validators.required],
+    email: ['', [Validators.email, Validators.maxLength(255)]],
+    password: [
+      '',
+      [Validators.required, Validators.minLength(8), Validators.maxLength(72), passwordMix],
+    ],
   });
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);

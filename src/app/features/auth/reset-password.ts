@@ -16,6 +16,8 @@ import { RouterLink } from '@angular/router';
 import { AuthApi } from '../../core/api/auth.api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { errorMessage } from '../../core/auth/error.interceptor';
+import { passwordMix } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { Logo } from '../../shared/ui';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -26,7 +28,16 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 /** Where the "Reset your password" link lands: choose a new password. Every old session is signed out. */
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink, Logo],
+  imports: [
+    FieldErrorPipe,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    RouterLink,
+    Logo,
+  ],
   template: `
     <main class="auth-page">
       <section class="card">
@@ -34,22 +45,33 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
         @if (done()) {
           <mat-icon class="icon ok" aria-hidden="true">lock_reset</mat-icon>
           <h1>Password changed</h1>
-          <p class="lead">Sign in with your new password. Every device signed in before has been signed out.</p>
+          <p class="lead">
+            Sign in with your new password. Every device signed in before has been signed out.
+          </p>
           <a mat-flat-button class="wide" routerLink="/login">Sign in</a>
         } @else {
           <h1>Choose a new password</h1>
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <mat-form-field appearance="outline">
               <mat-label>New password</mat-label>
-              <input matInput formControlName="password" type="password" autocomplete="new-password" />
+              <input
+                matInput
+                formControlName="password"
+                type="password"
+                autocomplete="new-password"
+              />
               <mat-hint>At least 8 characters</mat-hint>
-              @if (form.controls.password.invalid) {
-                <mat-error>At least 8 characters</mat-error>
-              }
+
+              <mat-error>{{ form.controls.password | fieldError: 'a new password' }}</mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>New password again</mat-label>
-              <input matInput formControlName="confirm" type="password" autocomplete="new-password" />
+              <input
+                matInput
+                formControlName="confirm"
+                type="password"
+                autocomplete="new-password"
+              />
             </mat-form-field>
             @if (form.hasError('mismatch') && form.controls.confirm.touched) {
               <p class="form-error" role="alert">The two passwords are different</p>
@@ -57,7 +79,9 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
             @if (error(); as message) {
               <p class="form-error" role="alert">{{ message }}</p>
             }
-            <button mat-flat-button class="wide" type="submit" [disabled]="saving()">Save new password</button>
+            <button mat-flat-button class="wide" type="submit" [disabled]="saving()">
+              Save new password
+            </button>
           </form>
           @if (error()) {
             <a class="back" routerLink="/forgot-password">Ask for a new link</a>
@@ -77,7 +101,10 @@ export class ResetPassword {
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      password: [
+        '',
+        [Validators.required, Validators.minLength(8), Validators.maxLength(72), passwordMix],
+      ],
       confirm: ['', Validators.required],
     },
     { validators: passwordsMatch },

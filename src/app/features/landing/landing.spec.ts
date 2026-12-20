@@ -22,12 +22,13 @@ describe('Landing', () => {
 
   afterEach(() => document.documentElement.classList.remove('theme-dark', 'theme-light'));
 
-  it('shows the real screenshots: the dashboard and a phone in the hero, then one per feature', () => {
+  it('shows the society at dusk in the hero, then one real screenshot per feature', () => {
     const el: HTMLElement = render().nativeElement;
+    expect(
+      el.querySelector('.hero app-hero-building svg[role=img]')?.getAttribute('aria-label'),
+    ).toContain('flats that have paid');
     const srcs = [...el.querySelectorAll('.shot img')].map((i) => i.getAttribute('src'));
     expect(srcs).toEqual([
-      'landing/screens/dashboard.jpg',
-      'landing/screens/bill.jpg',
       'landing/screens/dues.jpg',
       'landing/screens/visitors.jpg',
       'landing/screens/bill.jpg',

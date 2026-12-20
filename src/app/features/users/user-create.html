@@ -10,28 +10,23 @@
     <mat-form-field appearance="outline">
       <mat-label>Name</mat-label>
       <input matInput formControlName="name" />
-      @if (form.controls.name.invalid) {
-        <mat-error>Name is required</mat-error>
-      }
+
+      <mat-error>{{ form.controls.name | fieldError: 'the name' }}</mat-error>
     </mat-form-field>
 
     <div class="row">
       <mat-form-field appearance="outline">
         <mat-label>Phone</mat-label>
         <input matInput formControlName="phone" type="tel" />
-        @if (form.controls.phone.hasError('required')) {
-          <mat-error>Phone is required</mat-error>
-        } @else if (form.controls.phone.hasError('mobile')) {
-          <mat-error>{{ mobileMessage }}</mat-error>
-        }
+
+        <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Email (optional)</mat-label>
         <input matInput formControlName="email" type="email" />
-        @if (form.controls.email.invalid) {
-          <mat-error>Enter a valid email</mat-error>
-        }
+
+        <mat-error>{{ form.controls.email | fieldError }}</mat-error>
       </mat-form-field>
     </div>
 
@@ -52,9 +47,8 @@
       >
         <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
       </button>
-      @if (form.controls.password.invalid) {
-        <mat-error>Password is required</mat-error>
-      }
+
+      <mat-error>{{ form.controls.password | fieldError: 'a password' }}</mat-error>
     </mat-form-field>
   </app-section>
 

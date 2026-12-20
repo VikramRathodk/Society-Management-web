@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { LANDING } from '../landing/landing';
+import { EnquiryForm } from './enquiry-form';
 import { Logo } from '../../shared/ui';
 
 /** When the policy pages last changed: update it with any change to their text. */
@@ -38,8 +39,9 @@ export const OPERATOR = {
       <section>
         <h2>Contact</h2>
         <p>
-          Questions or requests about this page: <a [href]="'mailto:' + email">{{ email }}</a
-          >{{ phone ? ' or call ' + phone : '' }}.
+          Questions or requests about this page: email
+          <a [href]="'mailto:' + email">{{ email }}</a> or use our
+          <a routerLink="/contact">contact form</a>.
         </p>
       </section>
       <nav class="more" aria-label="Policies">
@@ -149,7 +151,6 @@ export class LegalFrame {
   readonly dated = input(true);
   protected readonly updated = POLICIES_UPDATED;
   protected readonly email = LANDING.contactEmail;
-  protected readonly phone = LANDING.contactPhone;
 }
 
 /** /privacy — what personal data the platform holds, why, who else handles it, and people's rights. */
@@ -624,10 +625,10 @@ export class RefundPage {}
 })
 export class ShippingPage {}
 
-/** /contact — who runs Sahvasa and how to reach them. */
+/** /contact — who runs Sahvasa, how to reach them, and the enquiry form. */
 @Component({
   selector: 'app-contact-page',
-  imports: [LegalFrame],
+  imports: [LegalFrame, EnquiryForm],
   template: `
     <app-legal-frame heading="Contact us" [dated]="false">
       <section>
@@ -638,19 +639,20 @@ export class ShippingPage {}
               Email: <a [href]="'mailto:' + email">{{ email }}</a>
             </li>
           }
-          @if (phone && phoneLink) {
-            <li>
-              Phone: <a [href]="phoneLink">{{ phone }}</a>
-            </li>
-          }
-          @if (whatsApp) {
-            <li>WhatsApp: <a [href]="whatsApp" target="_blank" rel="noopener">message us</a></li>
-          }
         </ul>
         <p>
           Residents and guards: your society's committee manages your account, so contact them first
           for access or flat details.
         </p>
+      </section>
+
+      <section>
+        <h2>Send us a message</h2>
+        <p>
+          Tell us about your society or ask anything. We reply by email or phone, usually within one
+          working day.
+        </p>
+        <app-enquiry-form />
       </section>
     </app-legal-frame>
   `,
@@ -658,14 +660,6 @@ export class ShippingPage {}
 export class ContactPage {
   protected readonly op = OPERATOR;
   protected readonly email = LANDING.contactEmail;
-  protected readonly phone = LANDING.contactPhone;
-  protected readonly phoneLink = phoneDigits() ? `tel:+${phoneDigits()}` : null;
-  protected readonly whatsApp = phoneDigits() ? `https://wa.me/${phoneDigits()}` : null;
-}
-
-/** The contact phone as digits with the country code, e.g. '919921120829'; '' when there is none. */
-function phoneDigits(): string {
-  return (LANDING.contactPhone ?? '').replace(/\D/g, '');
 }
 
 /** /about — what Sahvasa is and who runs it. */

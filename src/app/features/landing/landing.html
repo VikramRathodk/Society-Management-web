@@ -2,7 +2,10 @@
 
 <!-- The one main action, used in the nav, hero, closing and the phone bar. -->
 <ng-template #ctaButton let-extra="extra">
-  @if (cta().link; as link) {
+  @if (!ctaReady()) {
+    <!-- Holds the button's place until the action is known (see ctaReady). -->
+    <span mat-flat-button class="cta-pending {{ extra }}" aria-hidden="true">Get started free</span>
+  } @else if (cta().link; as link) {
     <a mat-flat-button [class]="extra" [routerLink]="link">{{ cta().label }}</a>
   } @else {
     <a mat-flat-button [class]="extra" [href]="cta().href">{{ cta().label }}</a>
@@ -51,9 +54,9 @@
 </header>
 
 <main id="main" tabindex="-1">
-  <!-- Hero: what it is, one action, and the real app under it -->
+  <!-- Hero: what it is and one action, beside a drawn society whose lit windows are the flats that have paid -->
   <section class="hero">
-    <div class="wrap">
+    <div class="wrap hero-grid">
       <div class="hero-text">
         <h1>Maintenance, visitors and accounts for your housing society, in one app</h1>
         <p class="lead">
@@ -62,10 +65,8 @@
         </p>
         <div class="hero-ctas">
           <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
-          @if (talkLink) {
-            <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{
-              talkLabel
-            }}</a>
+          @if (cta().link !== '/contact') {
+            <a mat-stroked-button class="big" routerLink="/contact">Ask a question</a>
           } @else if (plans().length) {
             <a mat-stroked-button class="big" href="#pricing" (click)="scrollTo('pricing', $event)"
               >See pricing</a
@@ -81,31 +82,10 @@
           <a routerLink="/login">Log in</a>
         </p>
       </div>
+      <app-hero-building class="hero-art" />
     </div>
-    <!-- The real app on a navy band that runs on into the page: the screenshot is the hero's picture. -->
+    <!-- The building stands on a navy band that carries four plain facts. -->
     <div class="hero-stage">
-      <figure class="wrap shot hero-shot">
-        <!-- The committee's screen, with a resident's phone in front of it: one society, both sides. -->
-        <div class="hero-frame">
-          <img
-            [src]="shots.hero.src"
-            [alt]="shots.hero.alt"
-            width="1360"
-            height="540"
-            fetchpriority="high"
-            decoding="async"
-          />
-          <img
-            class="hero-phone"
-            [src]="shots.phone.src"
-            [alt]="shots.phone.alt"
-            width="390"
-            height="760"
-            decoding="async"
-          />
-        </div>
-        <figcaption>{{ shots.caption }}</figcaption>
-      </figure>
       <ul class="wrap hero-facts" aria-label="At a glance">
         @for (f of heroFacts; track f.label) {
           <li>
@@ -274,13 +254,8 @@
                     >Get started</a
                   >
                 }
-              } @else if (demoLink) {
-                <a
-                  class="plan-cta"
-                  mat-stroked-button
-                  [href]="demoLink"
-                  target="_blank"
-                  rel="noopener"
+              } @else {
+                <a class="plan-cta" mat-stroked-button routerLink="/contact"
                   >Ask about {{ plan.name }}</a
                 >
               }
@@ -383,11 +358,9 @@
             </p>
           }
           <div class="about-actions">
-            @if (config.contactPhone && talkLink) {
-              <a mat-flat-button [href]="talkLink" target="_blank" rel="noopener">
-                <mat-icon aria-hidden="true">chat</mat-icon>WhatsApp
-              </a>
-            }
+            <a mat-flat-button routerLink="/contact">
+              <mat-icon aria-hidden="true">chat</mat-icon>Send a message
+            </a>
             @if (config.contactEmail) {
               <a mat-stroked-button [href]="'mailto:' + config.contactEmail">
                 <mat-icon aria-hidden="true">mail</mat-icon>Email
@@ -457,10 +430,8 @@
         @if (cta().label !== 'Log in') {
           <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
         }
-        @if (talkLink) {
-          <a mat-stroked-button class="big" [href]="talkLink" target="_blank" rel="noopener">{{
-            talkLabel
-          }}</a>
+        @if (cta().link !== '/contact') {
+          <a mat-stroked-button class="big" routerLink="/contact">Ask a question</a>
         } @else {
           <a mat-stroked-button class="big" routerLink="/login">Log in</a>
         }
@@ -485,19 +456,12 @@
           <span class="brand-name">Sahvasa</span>
         </span>
         <p>Software for housing society committees in India.</p>
-        @if (config.contactEmail || phoneLink) {
-          <p class="footer-contact">
-            @if (config.contactEmail) {
-              <a [href]="'mailto:' + config.contactEmail">{{ config.contactEmail }}</a>
-            }
-            @if (phoneLink) {
-              <a [href]="phoneLink">{{ config.contactPhone }}</a>
-            }
-            @if (config.contactPhone && talkLink) {
-              <a [href]="talkLink" target="_blank" rel="noopener">WhatsApp</a>
-            }
-          </p>
-        }
+        <p class="footer-contact">
+          @if (config.contactEmail) {
+            <a [href]="'mailto:' + config.contactEmail">{{ config.contactEmail }}</a>
+          }
+          <a routerLink="/contact">Send us a message</a>
+        </p>
       </div>
 
       <nav aria-label="Product">

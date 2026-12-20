@@ -17,6 +17,9 @@ import { errorMessage } from '../../core/auth/error.interceptor';
 import { PaymentAccount, PaymentAccountRequest, Society } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { EmptyState, PageHeader, Section, Skeleton, StatusPill } from '../../shared/ui';
+import { placeName } from '../../core/validators';
+import { mobileValidator } from '../../core/phone';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
 
 /**
@@ -27,6 +30,7 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
 @Component({
   selector: 'app-online-payment-setup',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -41,7 +45,10 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
     StatusPill,
   ],
   template: `
-    <app-page-header title="Online payments" subtitle="Let residents pay maintenance by UPI, card or netbanking" />
+    <app-page-header
+      title="Online payments"
+      subtitle="Let residents pay maintenance by UPI, card or netbanking"
+    />
 
     @if (loading()) {
       <app-skeleton variant="form" />
@@ -53,7 +60,9 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
       <app-section title="Status" padded>
         @if (a.status; as status) {
           <p class="status">
-            <app-status-pill [tone]="statusInfo(status).tone">{{ statusInfo(status).label }}</app-status-pill>
+            <app-status-pill [tone]="statusInfo(status).tone">{{
+              statusInfo(status).label
+            }}</app-status-pill>
             @if (a.accepting) {
               <app-status-pill tone="success">Residents can pay online</app-status-pill>
             }
@@ -72,8 +81,8 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
           @if (status === 'ACTIVATED' && !a.enabled) {
             <p>
               Switch on <strong>Residents can pay online</strong> in the
-              <a [routerLink]="['/societies', a.societyId, 'settings']">society settings</a> (Online payments) to
-              start. There you also choose who pays the gateway fee.
+              <a [routerLink]="['/societies', a.societyId, 'settings']">society settings</a> (Online
+              payments) to start. There you also choose who pays the gateway fee.
             </p>
           }
           <dl class="facts">
@@ -86,8 +95,9 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
           </dl>
         } @else {
           <p>
-            Online payments aren't set up yet. Send the society's details below. Razorpay checks them and the bank
-            account (from minutes to a few days), then the money residents pay goes to this bank account.
+            Online payments aren't set up yet. Send the society's details below. Razorpay checks
+            them and the bank account (from minutes to a few days), then the money residents pay
+            goes to this bank account.
           </p>
         }
       </app-section>
@@ -128,10 +138,12 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
               <mat-form-field appearance="outline">
                 <mat-label>Email</mat-label>
                 <input matInput type="email" formControlName="email" />
+                <mat-error>{{ form.controls.email | fieldError: 'the email address' }}</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Phone</mat-label>
                 <input matInput formControlName="phone" />
+                <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
               </mat-form-field>
             </div>
             <mat-form-field appearance="outline" class="wide">
@@ -146,6 +158,7 @@ import { ACCOUNT_STATUS, BUSINESS_TYPES } from './payments-ui';
               <mat-form-field appearance="outline">
                 <mat-label>City</mat-label>
                 <input matInput formControlName="city" />
+                <mat-error>{{ form.controls.city | fieldError: 'the city' }}</mat-error>
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>State</mat-label>
@@ -242,7 +255,9 @@ export class OnlinePaymentSetup {
   protected readonly loadError = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly canManage = computed(() => this.auth.can('PAYMENT.ACCOUNT.MANAGE', this.ctx.selectedSocietyId()));
+  protected readonly canManage = computed(() =>
+    this.auth.can('PAYMENT.ACCOUNT.MANAGE', this.ctx.selectedSocietyId()),
+  );
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     legalName: ['', Validators.required],
@@ -250,11 +265,11 @@ export class OnlinePaymentSetup {
     pan: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/)]],
     signatoryPan: ['', Validators.pattern(/^([A-Za-z]{5}[0-9]{4}[A-Za-z])?$/)],
     contactName: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
-    phone: ['', [Validators.required, Validators.pattern(/^(\+?91)?[\s-]?[0-9][0-9\s-]{8,11}$/)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    phone: ['', [Validators.required, mobileValidator]],
     street1: ['', Validators.required],
     street2: [''],
-    city: ['', Validators.required],
+    city: ['', [Validators.required, Validators.maxLength(100), placeName]],
     state: ['', Validators.required],
     postalCode: ['', [Validators.required, Validators.pattern(/^[1-9][0-9]{5}$/)]],
     accountNumber: ['', [Validators.required, Validators.pattern(/^[0-9\s]{9,22}$/)]],
@@ -276,7 +291,10 @@ export class OnlinePaymentSetup {
     const societyId = this.ctx.selectedSocietyId();
     if (societyId == null) return;
     this.loading.set(true);
-    forkJoin([this.api.account(societyId), this.societies.get(societyId).pipe(catchError(() => of(null)))])
+    forkJoin([
+      this.api.account(societyId),
+      this.societies.get(societyId).pipe(catchError(() => of(null))),
+    ])
       .pipe(catchError(() => of(null)))
       .subscribe((result) => {
         this.loading.set(false);
@@ -331,7 +349,9 @@ export class OnlinePaymentSetup {
         this.form.patchValue({ pan: '', signatoryPan: '', accountNumber: '' });
         this.form.markAsUntouched();
         this.snack.open(
-          a.status === 'FAILED' ? "Razorpay didn't accept the details; see the status" : 'Sent to Razorpay',
+          a.status === 'FAILED'
+            ? "Razorpay didn't accept the details; see the status"
+            : 'Sent to Razorpay',
           undefined,
           { duration: 4000 },
         );

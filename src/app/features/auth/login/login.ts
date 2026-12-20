@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { loginPhone } from '../../../core/validators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -47,9 +48,9 @@ export class Login {
     // Filled in when arriving from a just-finished registration (navigation state, never the address).
     phone: [
       ((history.state as { phone?: unknown } | null)?.phone as string | undefined) ?? '',
-      [Validators.required, Validators.maxLength(15)],
+      [Validators.required, Validators.maxLength(20), loginPhone],
     ],
-    password: ['', Validators.required],
+    password: ['', [Validators.required, Validators.maxLength(72)]],
   });
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);

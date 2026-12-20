@@ -14,6 +14,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 
 import { UserApi } from '../../core/api/user.api';
+import { passwordMix } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { errorMessage } from '../../core/auth/error.interceptor';
 
 export interface ResetPasswordDialogData {
@@ -28,6 +30,7 @@ export interface ResetPasswordDialogData {
 @Component({
   selector: 'app-reset-password-dialog',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
@@ -62,13 +65,8 @@ export interface ResetPasswordDialogData {
             <mat-icon>{{ hide() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
           <mat-hint>At least 8 characters</mat-hint>
-          @if (form.controls.newPassword.hasError('required')) {
-            <mat-error>New password is required</mat-error>
-          } @else if (form.controls.newPassword.hasError('minlength')) {
-            <mat-error>At least 8 characters</mat-error>
-          } @else if (form.controls.newPassword.hasError('maxlength')) {
-            <mat-error>At most 72 characters</mat-error>
-          }
+
+          <mat-error>{{ form.controls.newPassword | fieldError: 'a new password' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Confirm new password</mat-label>
@@ -113,7 +111,10 @@ export class ResetPasswordDialog {
   // Same limits as the backend: at least 8 characters, at most 72 (all BCrypt reads).
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
-      newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      newPassword: [
+        '',
+        [Validators.required, Validators.minLength(8), Validators.maxLength(72), passwordMix],
+      ],
       confirmPassword: ['', Validators.required],
     },
     { validators: passwordsMatch },

@@ -22,12 +22,15 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { RoleAssignment } from '../../core/models';
 import { PushService } from '../../core/push';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
+import { passwordMix, personName } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { PageHeader, Section } from '../../shared/ui';
 
 /** The signed-in user's own name and email; reachable for residents, who can't open /users. */
 @Component({
   selector: 'app-profile',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -48,8 +51,8 @@ export class Profile {
   protected readonly push = inject(PushService);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
-    email: ['', Validators.email],
+    name: ['', [Validators.required, Validators.maxLength(100), personName]],
+    email: ['', [Validators.email, Validators.maxLength(255)]],
   });
   protected readonly saving = signal(false);
   protected readonly canEdit = computed(() => this.auth.can('USER.PROFILE.UPDATE'));
@@ -58,7 +61,10 @@ export class Profile {
   protected readonly passwordForm = inject(NonNullableFormBuilder).group(
     {
       currentPassword: ['', Validators.required],
-      newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      newPassword: [
+        '',
+        [Validators.required, Validators.minLength(8), Validators.maxLength(72), passwordMix],
+      ],
       confirmPassword: ['', Validators.required],
     },
     { validators: passwordsMatch },
@@ -122,7 +128,9 @@ export class Profile {
           this.changingPassword.set(false);
           // Through the directive, so the "submitted" state that shows errors is cleared too.
           formDir.resetForm();
-          this.snack.open('Password changed. Other devices were signed out.', undefined, { duration: 4000 });
+          this.snack.open('Password changed. Other devices were signed out.', undefined, {
+            duration: 4000,
+          });
         };
         if (!phone) return done();
         this.auth.login({ phone, password: newPassword }).subscribe({ next: done, error: done });

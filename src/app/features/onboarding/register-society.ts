@@ -29,6 +29,7 @@ import { AuthPanel, AuthPanelItem } from '../../shared/auth-panel';
 import { ThemeToggle } from '../../shared/theme-toggle';
 import { Logo, StatusPill } from '../../shared/ui';
 import { MOBILE_MESSAGE, mobileValidator } from '../../core/phone';
+import { passwordMix, personName, placeName, societyName } from '../../core/validators';
 import { APPLICATION_STATUS } from './onboarding-ui';
 
 type Mode = 'register' | 'status';
@@ -84,9 +85,21 @@ export class RegisterSociety {
   protected readonly lookupError = signal<string | null>(null);
   /** What happens after this form, on the picture side: the landing page's "How it starts". */
   protected readonly steps: AuthPanelItem[] = [
-    { icon: 'app_registration', text: 'Register your society', detail: 'This form. Takes a few minutes.' },
-    { icon: 'login', text: 'Your account is ready at once', detail: 'Sign in the moment you register.' },
-    { icon: 'apartment', text: 'Add wings, flats and residents', detail: 'From a pattern and a spreadsheet.' },
+    {
+      icon: 'app_registration',
+      text: 'Register your society',
+      detail: 'This form. Takes a few minutes.',
+    },
+    {
+      icon: 'login',
+      text: 'Your account is ready at once',
+      detail: 'Sign in the moment you register.',
+    },
+    {
+      icon: 'apartment',
+      text: 'Add wings, flats and residents',
+      detail: 'From a pattern and a spreadsheet.',
+    },
     { icon: 'qr_code_2', text: 'Invite everyone', detail: 'Residents join by link or QR code.' },
   ];
   protected readonly statusOf = (s: ApplicationStatusView) => APPLICATION_STATUS[s.status];
@@ -98,24 +111,23 @@ export class RegisterSociety {
   );
 
   protected readonly form = this.fb.group({
-    societyName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
+    societyName: ['', [Validators.required, Validators.maxLength(150), societyName]],
     state: [
       '',
       [Validators.required, Validators.maxLength(60), (c: AbstractControl) => this.knownState(c)],
     ],
-    city: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    city: ['', [Validators.required, Validators.maxLength(100), placeName]],
     address: ['', Validators.maxLength(500)],
-    applicantName: ['', Validators.maxLength(255)],
+    applicantName: ['', [Validators.maxLength(100), personName]],
     applicantPhone: ['', mobileValidator],
     applicantEmail: ['', [Validators.email, Validators.maxLength(255)]],
-    password: ['', [Validators.minLength(8), Validators.maxLength(72)]],
+    password: ['', [Validators.minLength(8), Validators.maxLength(72), passwordMix]],
     message: ['', Validators.maxLength(1000)],
   });
 
-  private readonly stateText = toSignal(
-    this.form.controls.state.valueChanges.pipe(startWith('')),
-    { initialValue: '' },
-  );
+  private readonly stateText = toSignal(this.form.controls.state.valueChanges.pipe(startWith('')), {
+    initialValue: '',
+  });
   /** States matching what is typed in the State field. */
   protected readonly stateOptions = computed(() => {
     const q = this.stateText().trim().toLowerCase();
@@ -129,9 +141,8 @@ export class RegisterSociety {
     this.form.controls.state.valueChanges.pipe(
       map((v) => this.findState(v)?.code ?? null),
       distinctUntilChanged(),
-      switchMap(
-        (code): Observable<string[]> =>
-          code ? this.locations.cities(code).pipe(catchError(() => of([] as string[]))) : of([]),
+      switchMap((code): Observable<string[]> =>
+        code ? this.locations.cities(code).pipe(catchError(() => of([] as string[]))) : of([]),
       ),
     ),
     { initialValue: [] as string[] },
@@ -159,7 +170,12 @@ export class RegisterSociety {
     }
     // New applicants need their own name, mobile number, email and password.
     if (!this.auth.isAuthenticated()) {
-      for (const name of ['applicantName', 'applicantPhone', 'applicantEmail', 'password'] as const) {
+      for (const name of [
+        'applicantName',
+        'applicantPhone',
+        'applicantEmail',
+        'password',
+      ] as const) {
         this.form.controls[name].addValidators(Validators.required);
       }
     }

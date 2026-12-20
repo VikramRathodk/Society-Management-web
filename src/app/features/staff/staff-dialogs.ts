@@ -34,6 +34,9 @@ import {
   StaffLookup,
   StaffType,
 } from '../../core/models';
+import { personName } from '../../core/validators';
+import { mobileValidator } from '../../core/phone';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { DAYS, ID_TYPES, STAFF_TYPES, StaffPhoto, StaffPhotos, hhmm, typeLabel } from './staff-ui';
 
 // ---- Work details (shared by adding, linking and editing) ----
@@ -46,7 +49,11 @@ export type LinkForm = FormGroup<{
   notify: FormControl<boolean>;
 }>;
 
-export function linkForm(fb: NonNullableFormBuilder, link?: StaffLink | null, notify = true): LinkForm {
+export function linkForm(
+  fb: NonNullableFormBuilder,
+  link?: StaffLink | null,
+  notify = true,
+): LinkForm {
   return fb.group({
     work: [link?.work ?? '', Validators.maxLength(100)],
     days: [link?.days ?? ([] as DayOfWeek[])],
@@ -69,7 +76,13 @@ export function linkRequest(form: LinkForm): LinkRequest {
 
 @Component({
   selector: 'app-link-fields',
-  imports: [ReactiveFormsModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSlideToggleModule,
+  ],
   template: `
     <div [formGroup]="form()" class="fields">
       <mat-form-field appearance="outline">
@@ -141,6 +154,7 @@ export interface AddStaffData {
 @Component({
   selector: 'app-add-staff-dialog',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
@@ -157,11 +171,19 @@ export interface AddStaffData {
     <mat-dialog-content>
       @switch (step()) {
         @case ('phone') {
-          <p class="hint">Start with their mobile number: if they already work in the society, you only link them.</p>
+          <p class="hint">
+            Start with their mobile number: if they already work in the society, you only link them.
+          </p>
           <form (ngSubmit)="find()">
             <mat-form-field appearance="outline">
               <mat-label>Mobile number</mat-label>
-              <input matInput [formControl]="phone" inputmode="tel" autocomplete="off" cdkFocusInitial />
+              <input
+                matInput
+                [formControl]="phone"
+                inputmode="tel"
+                autocomplete="off"
+                cdkFocusInitial
+              />
               @if (phone.invalid && phone.touched) {
                 <mat-error>Enter a 10-digit mobile number</mat-error>
               }
@@ -171,18 +193,30 @@ export interface AddStaffData {
         @case ('found') {
           @if (found(); as person) {
             <div class="person">
-              <app-staff-photo [staffId]="person.id" [name]="person.name" [hasPhoto]="!!person.photoUrl" [size]="56" />
+              <app-staff-photo
+                [staffId]="person.id"
+                [name]="person.name"
+                [hasPhoto]="!!person.photoUrl"
+                [size]="56"
+              />
               <div>
                 <strong>{{ person.name }}</strong>
-                <span>{{ typeLabel(person.staffType) }} · {{ person.verified ? 'Verified' : 'Not verified yet' }}</span>
+                <span
+                  >{{ typeLabel(person.staffType) }} ·
+                  {{ person.verified ? 'Verified' : 'Not verified yet' }}</span
+                >
               </div>
             </div>
             @if (person.blocked) {
-              <p class="warn" role="alert">The committee has blocked this person; they can't be added.</p>
+              <p class="warn" role="alert">
+                The committee has blocked this person; they can't be added.
+              </p>
             } @else if (person.linkedToFlat) {
               <p class="warn" role="alert">They already work for {{ data.flatLabel }}.</p>
             } @else {
-              <p class="hint">Already registered in the society. Link them to {{ data.flatLabel }}:</p>
+              <p class="hint">
+                Already registered in the society. Link them to {{ data.flatLabel }}:
+              </p>
               <app-link-fields [form]="link" />
             }
           }
@@ -192,9 +226,8 @@ export interface AddStaffData {
             <mat-form-field appearance="outline">
               <mat-label>Name</mat-label>
               <input matInput formControlName="name" cdkFocusInitial />
-              @if (details.controls.name.invalid) {
-                <mat-error>Name is required</mat-error>
-              }
+
+              <mat-error>{{ details.controls.name | fieldError: 'the name' }}</mat-error>
             </mat-form-field>
             <mat-form-field appearance="outline">
               <mat-label>Works as</mat-label>
@@ -223,12 +256,21 @@ export interface AddStaffData {
             <label class="file">
               <mat-icon>photo_camera</mat-icon>
               <span>{{ photo()?.name ?? 'Photo (optional)' }}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="user" (change)="pick($event, 'photo')" />
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="user"
+                (change)="pick($event, 'photo')"
+              />
             </label>
             <label class="file">
               <mat-icon>badge</mat-icon>
               <span>{{ idProof()?.name ?? 'ID proof scan (optional)' }}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" (change)="pick($event, 'idProof')" />
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                (change)="pick($event, 'idProof')"
+              />
             </label>
           </div>
           <app-link-fields [form]="link" />
@@ -250,7 +292,9 @@ export interface AddStaffData {
         @case ('found') {
           @if (found(); as person) {
             @if (!person.blocked && !person.linkedToFlat) {
-              <button mat-flat-button type="button" (click)="linkExisting()" [disabled]="busy()">Link to {{ data.flatLabel }}</button>
+              <button mat-flat-button type="button" (click)="linkExisting()" [disabled]="busy()">
+                Link to {{ data.flatLabel }}
+              </button>
             }
           }
         }
@@ -341,10 +385,13 @@ export class AddStaffDialog {
 
   protected readonly phone = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\s*(\+?91[\s-]?)?0?[6-9](\s?-?\d){9}\s*$/)],
+    validators: [
+      Validators.required,
+      Validators.pattern(/^\s*(\+?91[\s-]?)?0?[6-9](\s?-?\d){9}\s*$/),
+    ],
   });
   protected readonly details = this.fb.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    name: ['', [Validators.required, Validators.maxLength(100), personName]],
     staffType: ['MAID' as StaffType, Validators.required],
     idType: [null as IdType | null],
     idNumber: [''],
@@ -431,7 +478,11 @@ export class AddStaffDialog {
 
 export function addStaffDialog(dialog: MatDialog, data: AddStaffData): Observable<Staff> {
   return dialog
-    .open<AddStaffDialog, AddStaffData, Staff>(AddStaffDialog, { data, width: '560px', maxWidth: '95vw' })
+    .open<AddStaffDialog, AddStaffData, Staff>(AddStaffDialog, {
+      data,
+      width: '560px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((s): s is Staff => !!s));
 }
@@ -477,19 +528,25 @@ export class EditLinkDialog {
   protected save(): void {
     if (this.saving()) return;
     this.saving.set(true);
-    this.api.updateLink(this.data.link.flatId, this.data.staff.id, linkRequest(this.form)).subscribe({
-      next: (staff) => this.ref.close(staff),
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
-        this.error.set(errorMessage(err));
-      },
-    });
+    this.api
+      .updateLink(this.data.link.flatId, this.data.staff.id, linkRequest(this.form))
+      .subscribe({
+        next: (staff) => this.ref.close(staff),
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          this.error.set(errorMessage(err));
+        },
+      });
   }
 }
 
 export function editLinkDialog(dialog: MatDialog, data: EditLinkData): Observable<Staff> {
   return dialog
-    .open<EditLinkDialog, EditLinkData, Staff>(EditLinkDialog, { data, width: '520px', maxWidth: '95vw' })
+    .open<EditLinkDialog, EditLinkData, Staff>(EditLinkDialog, {
+      data,
+      width: '520px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((s): s is Staff => !!s));
 }
@@ -507,7 +564,15 @@ export interface EditStaffData {
 /** Name, type and ID for anyone; employment details for society staff (secretary). */
 @Component({
   selector: 'app-edit-staff-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    FieldErrorPipe,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     <h2 mat-dialog-title>{{ data.staff ? 'Edit ' + data.staff.name : 'Add society staff' }}</h2>
     <mat-dialog-content>
@@ -515,10 +580,12 @@ export interface EditStaffData {
         <mat-form-field appearance="outline">
           <mat-label>Name</mat-label>
           <input matInput formControlName="name" />
+          <mat-error>{{ form.controls.name | fieldError: 'the name' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Mobile number</mat-label>
           <input matInput formControlName="phone" inputmode="tel" />
+          <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Works as</mat-label>
@@ -538,14 +605,22 @@ export interface EditStaffData {
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline" class="wide">
-          <mat-label>{{ data.staff?.idLast4 ? 'New ID number (now ends ' + data.staff?.idLast4 + ')' : 'ID number' }}</mat-label>
+          <mat-label>{{
+            data.staff?.idLast4
+              ? 'New ID number (now ends ' + data.staff?.idLast4 + ')'
+              : 'ID number'
+          }}</mat-label>
           <input matInput formControlName="idNumber" autocomplete="off" />
           <mat-hint>Only the last 4 characters are kept</mat-hint>
         </mat-form-field>
         @if (society) {
           <mat-form-field appearance="outline" class="wide">
             <mat-label>Designation</mat-label>
-            <input matInput formControlName="designation" placeholder="Night guard, estate manager…" />
+            <input
+              matInput
+              formControlName="designation"
+              placeholder="Night guard, estate manager…"
+            />
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Shift starts</mat-label>
@@ -614,12 +689,13 @@ export class EditStaffDialog {
   protected readonly types = STAFF_TYPES;
   protected readonly idTypes = ID_TYPES;
   /** Employment details are shown for society staff, to whoever manages them. */
-  protected readonly society = (!this.data.staff || this.data.staff.kind === 'SOCIETY') && this.data.manager;
+  protected readonly society =
+    (!this.data.staff || this.data.staff.kind === 'SOCIETY') && this.data.manager;
 
   private readonly s = this.data.staff;
   protected readonly form = inject(NonNullableFormBuilder).group({
-    name: [this.s?.name ?? '', [Validators.required, Validators.pattern(/\S/)]],
-    phone: [this.s?.phone ?? '', Validators.required],
+    name: [this.s?.name ?? '', [Validators.required, Validators.maxLength(100), personName]],
+    phone: [this.s?.phone ?? '', [Validators.required, mobileValidator]],
     staffType: [this.s?.staffType ?? ('GUARD' as StaffType)],
     idType: [this.s?.idType ?? (null as IdType | null)],
     idNumber: [''],
@@ -644,7 +720,9 @@ export class EditStaffDialog {
       shiftStart: v.shiftStart || null,
       shiftEnd: v.shiftEnd || null,
       // The salary is kept as it was when the editor can't see it.
-      monthlySalary: this.data.manager ? (v.monthlySalary ?? null) : (this.s?.society?.monthlySalary ?? null),
+      monthlySalary: this.data.manager
+        ? (v.monthlySalary ?? null)
+        : (this.s?.society?.monthlySalary ?? null),
       joinedOn: v.joinedOn || null,
       leftOn: v.leftOn || null,
       userId: this.s?.society?.userId ?? null,
@@ -685,7 +763,11 @@ export class EditStaffDialog {
 
 export function editStaffDialog(dialog: MatDialog, data: EditStaffData): Observable<Staff> {
   return dialog
-    .open<EditStaffDialog, EditStaffData, Staff>(EditStaffDialog, { data, width: '600px', maxWidth: '95vw' })
+    .open<EditStaffDialog, EditStaffData, Staff>(EditStaffDialog, {
+      data,
+      width: '600px',
+      maxWidth: '95vw',
+    })
     .afterClosed()
     .pipe(filter((s): s is Staff => !!s));
 }
@@ -704,14 +786,26 @@ export interface ReasonData {
 
 @Component({
   selector: 'app-staff-reason-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
       <p>{{ data.message }}</p>
       <mat-form-field appearance="outline">
         <mat-label>{{ data.label }}</mat-label>
-        <textarea matInput [formControl]="reason" rows="3" maxlength="500" cdkFocusInitial></textarea>
+        <textarea
+          matInput
+          [formControl]="reason"
+          rows="3"
+          maxlength="500"
+          cdkFocusInitial
+        ></textarea>
         @if (reason.invalid && reason.touched) {
           <mat-error>Say why</mat-error>
         }
@@ -722,7 +816,13 @@ export interface ReasonData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" mat-dialog-close>Cancel</button>
-      <button mat-flat-button type="button" [class.danger]="data.danger" (click)="save()" [disabled]="saving()">
+      <button
+        mat-flat-button
+        type="button"
+        [class.danger]="data.danger"
+        (click)="save()"
+        [disabled]="saving()"
+      >
         {{ data.confirmText }}
       </button>
     </mat-dialog-actions>

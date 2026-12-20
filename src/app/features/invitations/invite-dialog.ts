@@ -21,6 +21,8 @@ import { errorMessage } from '../../core/auth/error.interceptor';
 import { FlatInviteOption, IssuedInvitation, ResidentType } from '../../core/models';
 import { RoleFields } from '../users/role-fields';
 import { InviteShare } from './invite-share';
+import { personName } from '../../core/validators';
+import { FieldErrorPipe } from '../../shared/field-error';
 import { residentTypeLabel } from './invitation-ui';
 
 export interface InviteDialogData {
@@ -38,6 +40,7 @@ export interface InviteDialogData {
 @Component({
   selector: 'app-invite-dialog',
   imports: [
+    FieldErrorPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
@@ -66,25 +69,22 @@ export interface InviteDialogData {
           <mat-form-field appearance="outline">
             <mat-label>Name</mat-label>
             <input matInput formControlName="name" autocomplete="off" />
-            @if (form.controls.name.invalid) {
-              <mat-error>Name is required</mat-error>
-            }
+
+            <mat-error>{{ form.controls.name | fieldError: 'the name' }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Phone</mat-label>
             <input matInput formControlName="phone" type="tel" autocomplete="off" />
             <mat-hint>The invitation can only be accepted with this number.</mat-hint>
-            @if (form.controls.phone.invalid) {
-              <mat-error>{{ mobileMessage }}</mat-error>
-            }
+
+            <mat-error>{{ form.controls.phone | fieldError: 'the mobile number' }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Email (optional)</mat-label>
             <input matInput formControlName="email" type="email" autocomplete="off" />
             <mat-hint>We'll email them the link too.</mat-hint>
-            @if (form.controls.email.invalid) {
-              <mat-error>Enter an email address, or leave it empty</mat-error>
-            }
+
+            <mat-error>{{ form.controls.email | fieldError }}</mat-error>
           </mat-form-field>
           @if (flatOptions.length) {
             @if (flatOptions.length > 1) {
@@ -152,7 +152,7 @@ export class InviteDialog {
 
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly form = this.fb.group({
-    name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
+    name: ['', [Validators.required, Validators.maxLength(100), personName]],
     phone: ['', [Validators.required, mobileValidator]],
     email: ['', [Validators.email, Validators.maxLength(255)]],
     // Resident mode only.

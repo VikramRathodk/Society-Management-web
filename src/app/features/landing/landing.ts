@@ -22,6 +22,7 @@ import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { AppModule, Plan, PlanQuote, PlanRecommendation } from '../../core/models';
 import { Logo, motionAllowed } from '../../shared/ui';
+import { HeroBuilding } from './hero-building';
 
 /**
  * Sales and business details. Anything that needs a real fact stays hidden until it is filled in, so the
@@ -30,8 +31,6 @@ import { Logo, motionAllowed } from '../../shared/ui';
 export const LANDING = {
   /** e.g. 'hello@yourdomain.in': the footer's contact. */
   contactEmail: 'rathodvikramk382@gmail.com' as string | null,
-  /** e.g. '+91 98xxx xxxxx': call and WhatsApp links (an Indian mobile number). */
-  contactPhone: '+91 99211 20829' as string | null,
   /** Links in the footer's Legal column; each one shows once it is filled in. */
   privacyUrl: '/privacy' as string | null,
   termsUrl: '/terms' as string | null,
@@ -54,7 +53,7 @@ export const LANDING = {
     note: [
       'I build Sahvasa so that a housing society’s committee can run maintenance, the gate and the accounts from one place, instead of notebooks, spreadsheets and WhatsApp groups.',
       'It’s built in Maharashtra, for the way societies here work: monthly maintenance with sinking and repair funds, a visitor register at the gate, AGMs with quorum and voting, and books an auditor can check.',
-      'If you’re on a committee and want to try it, message me on WhatsApp or email. I’ll help you set it up.',
+      'If you’re on a committee and want to try it, send me a message from the contact page. I’ll help you set it up.',
     ] as string[],
     photo: null as string | null,
   },
@@ -141,10 +140,12 @@ export function faqJsonLd(faqs: { q: string; a: string }[]): string {
   });
 }
 
-/** "+91 99211 20829" → "919921120829" for wa.me links; a 10-digit number gets India's 91 in front. */
-export function whatsAppNumber(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  return digits.length === 10 ? `91${digits}` : digits;
+/**
+ * Plans the public page may show. A plan whose code starts with TEST (e.g. a ₹1 plan for checking that
+ * payments work) never appears here, even while it is briefly offered.
+ */
+export function isPublicPlan(plan: Pick<Plan, 'code'>): boolean {
+  return !/^test/i.test(plan.code);
 }
 
 /** "₹20" for whole rupees, "₹12.50" otherwise. */
@@ -287,20 +288,30 @@ export function cardQuote(q: PlanQuote, cycle: PricingCycle): CardQuote {
  */
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, Logo],
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    Logo,
+    HeroBuilding,
+  ],
   templateUrl: './landing.html',
   styleUrls: ['./landing.scss', './landing-sections.scss'],
 })
 export class Landing {
   private readonly document = inject(DOCUMENT);
 
-  /** "Register your society" shows only while self-signup is open. */
-  protected readonly registerOpen = toSignal(
+  /** Whether self-signup is open; null until the server answers. */
+  private readonly signupOpen = toSignal<boolean | null, null>(
     inject(OnboardingApi)
       .selfSignupEnabled()
       .pipe(catchError(() => of(false))),
-    { initialValue: false },
+    { initialValue: null },
   );
+  /** "Register your society" shows only while self-signup is open. */
+  protected readonly registerOpen = computed(() => this.signupOpen() === true);
 
   private readonly subscriptionApi = inject(SubscriptionApi);
 
@@ -312,9 +323,18 @@ export class Landing {
     { initialValue: [] as AppModule[] },
   );
   /** The plans on offer; the pricing section and its nav link show once there is one. */
-  private readonly offered = toSignal(
+  private readonly loadedPlans = toSignal<Plan[] | null, null>(
     this.subscriptionApi.publicPlans().pipe(catchError(() => of([] as Plan[]))),
-    { initialValue: [] as Plan[] },
+    { initialValue: null },
+  );
+  private readonly offered = computed(() => (this.loadedPlans() ?? []).filter(isPublicPlan));
+  /**
+   * The main action is known once the server has said whether sign-up is open and which plans there are.
+   * Until then the buttons keep their place but stay hidden, so a first visit never sees "Request a
+   * demo" flip to "Get started free" or the page jump.
+   */
+  protected readonly ctaReady = computed(
+    () => this.signupOpen() !== null && this.loadedPlans() !== null,
   );
   /** Prices a month or a year. */
   protected readonly cycle = signal<PricingCycle>('MONTHLY');
@@ -346,7 +366,9 @@ export class Landing {
     const r = this.recommendation();
     const byPlan = new Map<number, CardQuote>();
     if (r && r.flats === this.flats()) {
-      r.quotes.forEach((q) => byPlan.set(q.plan.id, cardQuote(q, this.cycle())));
+      r.quotes
+        .filter((q) => isPublicPlan(q.plan))
+        .forEach((q) => byPlan.set(q.plan.id, cardQuote(q, this.cycle())));
     }
     return byPlan;
   });
@@ -366,15 +388,6 @@ export class Landing {
 
   protected readonly config = LANDING;
   protected readonly year = new Date().getFullYear();
-  /**
-   * "Request a demo": WhatsApp with a ready message when there's a phone number (a mailto: link does
-   * nothing on a computer without an email app set up), else the email.
-   */
-  protected readonly demoLink = LANDING.contactPhone
-    ? `https://wa.me/${whatsAppNumber(LANDING.contactPhone)}?text=${encodeURIComponent('Hi, I would like a demo of Sahvasa for our society.')}`
-    : LANDING.contactEmail
-      ? `mailto:${LANDING.contactEmail}?subject=${encodeURIComponent('Demo request')}`
-      : null;
 
   /** A plan that costs nothing is on offer: the page can honestly say "Get started free". */
   protected readonly hasFreePlan = computed(() =>
@@ -398,8 +411,7 @@ export class Landing {
         href: null,
       };
     }
-    if (this.demoLink) return { label: 'Request a demo', link: null, href: this.demoLink };
-    return { label: 'Log in', link: '/login', href: null };
+    return { label: 'Request a demo', link: '/contact', href: null };
   });
 
   /**
@@ -416,25 +428,6 @@ export class Landing {
     parts.push('Set up in minutes');
     return parts.join(' · ');
   });
-
-  /**
-   * "Talk to us": WhatsApp to the contact number (how committees in India prefer to ask first), else
-   * the demo email. Null when neither is filled in.
-   */
-  protected readonly talkLink = LANDING.contactPhone
-    ? `https://wa.me/${whatsAppNumber(LANDING.contactPhone)}?text=${encodeURIComponent('Hi, I would like to know more about Sahvasa for our society.')}`
-    : this.demoLink;
-  protected readonly talkLabel = LANDING.contactPhone ? 'Talk to us on WhatsApp' : 'Request a demo';
-
-  /** The real app: the hero's dashboard, and one screen per feature below. */
-  protected readonly shots = {
-    hero: SHOT(
-      'dashboard.jpg',
-      'The committee dashboard: December bills, 46 of 56 flats paid, ₹34,000 outstanding, and maintenance collected by month',
-    ),
-    phone: SHOT('bill.jpg', 'A resident’s December bill on a phone, paid by UPI'),
-    caption: 'The committee’s dashboard and a resident’s phone. Screenshots use a sample society.',
-  };
 
   /** Four plain facts under the hero screenshot; all true of the product today. */
   protected readonly heroFacts = [
@@ -577,15 +570,27 @@ export class Landing {
         : []),
       {
         q: 'When a resident pays online, where does the money go?',
-        a: 'Straight to your society’s own bank account. The payment gateway collects it and transfers it to the account you link, and the payment is recorded against the flat and in your books automatically.',
+        a: 'To your society’s own bank account, not to us. Once your society links its account, Razorpay collects the payment and transfers it there, and it is recorded against the flat and in your books automatically.',
       },
+      ...(this.plans().length
+        ? [
+            {
+              q: 'How do we pay for a paid plan?',
+              a: `Each period’s invoice appears in the app and by email. Pay it online by UPI, card or net banking through Razorpay. ${
+                LANDING.business.gstin
+                  ? 'Prices are plus 18% GST.'
+                  : 'No GST is added to the price.'
+              }`,
+            },
+          ]
+        : []),
       {
         q: 'Can residents see each other’s dues?',
         a: 'No. Each resident sees only their own flat’s bills and payments. Committee members see what their role allows.',
       },
       {
         q: 'Who sets it up? Do we need someone technical?',
-        a: 'No. The secretary or any committee member can do it from a browser, and we’re on WhatsApp or a call if you’d like a hand.',
+        a: 'No. The secretary or any committee member can do it from a browser. If you’d like a hand, send us a message and we’ll help you set it up.',
       },
       {
         q: 'We keep everything in Excel today. How hard is it to move?',
@@ -597,11 +602,11 @@ export class Landing {
       },
       {
         q: 'Is our society’s data safe?',
-        a: 'Only people your society invites can sign in, and everything travels over an encrypted connection. Each role sees only what it needs, and every accounting entry is kept in an audit log.',
+        a: 'Only people your society invites can sign in, and everything travels over an encrypted connection. The data is stored in India, in Mumbai. Each role sees only what it needs, and every accounting entry is kept in an audit log. We never sell your data or show ads.',
       },
       {
         q: 'What if we want to stop?',
-        a: 'Just tell us and we’ll cancel your plan. Before that, you can export your bills, payments, accounts and other records as CSV files.',
+        a: 'Cancel any time: you keep your plan until the end of the period you paid for, and you aren’t charged again. Before you go, export your bills, payments, accounts and other records as CSV files. Your data is deleted within 90 days of leaving.',
       },
     ];
   });
@@ -719,11 +724,6 @@ export class Landing {
           (this.document.getElementById(b)?.offsetTop ?? 0),
       );
   }
-
-  /** The contact number as a tel: link (spaces dropped). */
-  protected readonly phoneLink = LANDING.contactPhone
-    ? 'tel:' + LANDING.contactPhone.replace(/\s+/g, '')
-    : null;
 
   /** "Vikram Rathod" → "VR", for the founder card when there's no photo. */
   protected initials(name: string | null): string {

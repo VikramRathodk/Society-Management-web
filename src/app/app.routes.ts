@@ -679,6 +679,13 @@ export const routes: Routes = [
           import('./features/onboarding/application-list').then((m) => m.ApplicationList),
       },
       {
+        path: 'enquiries',
+        title: 'Enquiries',
+        canMatch: [permissionGuard],
+        data: { permission: 'PLATFORM.ENQUIRY.VIEW', platform: true },
+        loadComponent: () => import('./features/enquiries/enquiry-list').then((m) => m.EnquiryList),
+      },
+      {
         path: 'roles/:code',
         title: 'Role',
         canMatch: [permissionGuard],

@@ -9,9 +9,7 @@
 
   <section class="form-side">
     <div class="form-top">
-      <a class="back" routerLink="/">
-        <mat-icon aria-hidden="true">arrow_back</mat-icon>Home
-      </a>
+      <a class="back" routerLink="/"> <mat-icon aria-hidden="true">arrow_back</mat-icon>Home </a>
       <app-theme-toggle />
     </div>
 
@@ -27,11 +25,20 @@
         <mat-form-field appearance="outline">
           <mat-label>Mobile number</mat-label>
           <mat-icon matPrefix aria-hidden="true">call</mat-icon>
-          <input matInput formControlName="phone" type="tel" inputmode="tel" autocomplete="username" />
+          <input
+            matInput
+            formControlName="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="username"
+            maxlength="20"
+          />
           @if (form.controls.phone.hasError('required')) {
             <mat-error>Enter your mobile number</mat-error>
-          } @else if (form.controls.phone.hasError('maxlength')) {
-            <mat-error>That number is too long</mat-error>
+          } @else if (
+            form.controls.phone.hasError('loginPhone') || form.controls.phone.hasError('maxlength')
+          ) {
+            <mat-error>Enter your 10-digit mobile number</mat-error>
           }
         </mat-form-field>
 
@@ -43,6 +50,7 @@
             formControlName="password"
             [type]="hidePassword() ? 'password' : 'text'"
             autocomplete="current-password"
+            maxlength="72"
           />
           <button
             mat-icon-button
@@ -78,8 +86,8 @@
 
       <div class="other-paths">
         <p>
-          <strong>Resident or guard?</strong> Your society sends you an invite by link or QR code. Open it to set
-          your password.
+          <strong>Resident or guard?</strong> Your society sends you an invite by link or QR code.
+          Open it to set your password.
         </p>
         @if (registerOpen()) {
           <p>
