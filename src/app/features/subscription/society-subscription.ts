@@ -6,6 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
+import { ChangeQuote } from '../../core/models';
+
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { UserApi } from '../../core/api/user.api';
 import { Notifier } from '../../core/notifier';
@@ -24,6 +26,7 @@ import {
   choosePlanDialog,
   cycleLabel,
   dayLabel,
+  describeChange,
   eventLabel,
   inr,
   modulesLabel,
@@ -32,7 +35,7 @@ import {
 
 /**
  * The selected society's plan, invoices and receipts (SECRETARY and above, or the platform):
- * "Pay now" through Razorpay, the billing contact, asking for another plan, and the history.
+ * "Pay now" through Razorpay, the billing contact, changing the plan, and the history.
  * `?invoice=<id>` (from an email link) opens that invoice.
  */
 @Component({
@@ -172,24 +175,37 @@ export class SocietySubscriptionPage {
       );
   }
 
-  /** Asks the platform for another plan, starting from `planId` (or the current one). */
-  protected askForChange(planId: number | null): void {
+  /**
+   * Changes the society's plan or cycle, starting from `planId` (or the current one). The dialog says what the
+   * choice does before it is confirmed: an upgrade applies today with an invoice for the days left (opened
+   * for payment straight away), a cheaper plan or another cycle from the next period.
+   */
+  protected changePlan(planId: number | null): void {
     const societyId = this.ctx.selectedSocietyId();
     const s = this.subscription();
     if (societyId == null || !s) return;
     this.api.plans().subscribe((plans) =>
-      choosePlanDialog(this.dialog, {
-        title: 'Ask for another plan',
-        intro: 'The platform will get in touch. Changes apply from the next billing period.',
-        confirmText: 'Send request',
+      choosePlanDialog<ChangeQuote>(this.dialog, {
+        title: 'Change plan',
+        intro: 'Upgrades start today. A cheaper plan or another billing cycle starts with the next period.',
+        confirmText: 'Confirm change',
         plans: plans.filter((p) => p.active),
         planId: planId ?? s.pendingPlan?.id ?? s.plan.id,
         cycle: s.pendingCycle ?? s.cycle,
-        withNote: true,
-        save: (planId, cycle, note) => this.api.requestChange(societyId, planId, cycle, note),
-      }).subscribe(() => {
-        this.notifier.show('Request sent to the platform', 'Close');
+        preview: (id, cycle) => this.api.changePreview(societyId, id, cycle).pipe(map(describeChange)),
+        save: (id, cycle) => this.api.changeOwnPlan(societyId, id!, cycle),
+      }).subscribe((q) => {
+        this.notifier.show(changedMessage(q), 'Close');
+        this.accessStore.refresh();
         this.retry();
+        if (q.invoiceId != null) {
+          const id = q.invoiceId;
+          // Offer to pay the new invoice once the list has it.
+          this.api.invoicesOf(societyId).subscribe((list) => {
+            const invoice = list.find((i) => i.id === id);
+            if (invoice && invoice.balance > 0) void this.pay(invoice);
+          });
+        }
       }),
     );
   }
@@ -236,5 +252,16 @@ export class SocietySubscriptionPage {
         this.loadError.set(err.status === 404 ? 'none' : 'failed');
       },
     });
+  }
+}
+
+function changedMessage(q: ChangeQuote): string {
+  switch (q.timing) {
+    case 'KEEP':
+      return 'Scheduled change cancelled';
+    case 'NEXT_PERIOD':
+      return `${q.plan.name} starts with the next period`;
+    case 'NOW':
+      return q.invoiceId != null ? `Now on ${q.plan.name}. Opening the invoice for payment…` : `Now on ${q.plan.name}`;
   }
 }

@@ -242,6 +242,8 @@ export interface PlatformInvoice {
   creditedAmount: number;
   payments: PlatformPayment[];
   creditNotes: PlatformCreditNote[];
+  /** Why the invoice isn't a whole period (an upgrade charged for the days left); null for a normal one. */
+  note: string | null;
 }
 
 export interface RecordPlatformPaymentRequest {
@@ -268,4 +270,23 @@ export interface BillingRunResult {
   reminded: number;
   pastDue: number;
   suspended: number;
+}
+
+/** When a plan change by the society applies. */
+export type ChangeTiming = 'NOW' | 'NEXT_PERIOD' | 'KEEP';
+
+/**
+ * What choosing a plan and cycle does: NOW (an upgrade, with `prorated` charged for the days left, or leaving
+ * a free plan, with the first period invoiced), NEXT_PERIOD (a cheaper plan or another cycle) or KEEP (back to
+ * the current plan, cancelling a scheduled change). After the change, the invoice issued, if any.
+ */
+export interface ChangeQuote {
+  timing: ChangeTiming;
+  plan: Plan;
+  cycle: SubscriptionCycle;
+  chargePerPeriod: number;
+  prorated: number | null;
+  daysLeft: number;
+  startsOn: string;
+  invoiceId: number | null;
 }

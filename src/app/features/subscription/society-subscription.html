@@ -3,9 +3,9 @@
     <app-status-pill headerMeta [tone]="s.tone">{{ s.label }}</app-status-pill>
   }
   @if (subscription() && canUpdate() && subscription()!.status !== 'CANCELLED') {
-    <button mat-stroked-button (click)="askForChange(null)">
+    <button mat-stroked-button (click)="changePlan(null)">
       <mat-icon>swap_vert</mat-icon>
-      Ask for another plan
+      Change plan
     </button>
   }
 </app-page-header>
@@ -95,7 +95,7 @@
                 + GST.
               </p>
               @if (canUpdate() && s.status !== 'CANCELLED') {
-                <button mat-flat-button (click)="askForChange(q.plan.id)">Ask for {{ q.plan.name }}</button>
+                <button mat-flat-button (click)="changePlan(q.plan.id)">Switch to {{ q.plan.name }}</button>
               }
             </div>
           }

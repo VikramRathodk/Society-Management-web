@@ -3,7 +3,8 @@
  * platform's Billing page: labels and tones, paying through Razorpay Checkout, and the dialogs.
  */
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Injectable, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -17,7 +18,7 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable, filter, firstValueFrom } from 'rxjs';
+import { Observable, catchError, filter, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { AuthStore } from '../../core/auth/auth.store';
@@ -25,6 +26,7 @@ import { ModuleCatalogStore } from '../../core/catalog/module-catalog.store';
 import { RazorpayConstructor, RazorpayResponse, loadRazorpay } from '../../core/razorpay';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import {
+  ChangeQuote,
   Plan,
   PlanModule,
   PlanRequest,
@@ -40,6 +42,27 @@ import { inr, todayIso } from '../maintenance/maintenance-ui';
 import { closedWithResult } from '../../shared/dialog-result';
 
 export { dayLabel, inr, periodLabel } from '../maintenance/maintenance-ui';
+import { dayLabel as day } from '../maintenance/maintenance-ui';
+
+/** One sentence on what a plan change does, shown before the society confirms it. */
+export function describeChange(q: ChangeQuote): string {
+  const per = q.cycle === 'YEARLY' ? 'a year' : 'a month';
+  const then = `${inr(q.chargePerPeriod)} + GST ${per}`;
+  switch (q.timing) {
+    case 'KEEP':
+      return `Keeps your current plan and cancels the change waiting for ${day(q.startsOn)}.`;
+    case 'NEXT_PERIOD':
+      return `Switches to ${q.plan.name} on ${day(q.startsOn)}, when this period ends. From then: ${then}.`;
+    case 'NOW':
+      if (q.prorated == null) {
+        return `Switches to ${q.plan.name} today. The first period, ${then}, is invoiced today.`;
+      }
+      if (q.prorated < 1) {
+        return `Switches to ${q.plan.name} today at no extra cost for the rest of this period. From then: ${then}.`;
+      }
+      return `Switches to ${q.plan.name} today. You pay ${inr(q.prorated)} + GST now for the ${q.daysLeft} day${q.daysLeft === 1 ? '' : 's'} left in this period, then ${then}.`;
+  }
+}
 
 // ---- Labels ----
 
@@ -248,6 +271,13 @@ const DIALOG_STYLES = `
     display: flex;
     flex-direction: column;
     margin-bottom: 12px;
+  }
+  .preview {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--mat-sys-surface-container);
+    font: var(--mat-sys-body-medium);
   }
   .hint {
     margin: 0 0 8px;
@@ -471,6 +501,8 @@ export interface ChoosePlanData<T> {
   cycle: SubscriptionCycle;
   /** Asks for a note (a request to the platform). */
   withNote?: boolean;
+  /** What the chosen plan and cycle would do, shown under the form as it changes. */
+  preview?: (planId: number, cycle: SubscriptionCycle) => Observable<string>;
   save: (planId: number | null, cycle: SubscriptionCycle, note: string | null) => Observable<T>;
 }
 
@@ -512,6 +544,9 @@ export interface ChoosePlanData<T> {
             <mat-button-toggle [value]="c.value">{{ c.label }}</mat-button-toggle>
           }
         </mat-button-toggle-group>
+        @if (data.preview) {
+          <p class="preview" role="status" aria-live="polite">{{ previewText() ?? 'Working out the cost…' }}</p>
+        }
         @if (data.withNote) {
           <mat-form-field appearance="outline">
             <mat-label>Note for the platform (optional)</mat-label>
@@ -545,6 +580,25 @@ export class ChoosePlanDialog<T> {
   });
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** What the current choice does (null while it is being worked out). */
+  protected readonly previewText = signal<string | null>(null);
+
+  constructor() {
+    const preview = this.data.preview;
+    if (!preview) return;
+    this.form.valueChanges
+      .pipe(
+        startWith(null),
+        map(() => this.form.getRawValue()),
+        switchMap((v) => {
+          this.previewText.set(null);
+          if (v.planId == null) return of('Choose a plan.');
+          return preview(v.planId, v.cycle).pipe(catchError((err: HttpErrorResponse) => of(errorMessage(err))));
+        }),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((text) => this.previewText.set(text));
+  }
 
   protected submit(): void {
     if (this.form.invalid || this.saving()) {

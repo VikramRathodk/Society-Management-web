@@ -6,6 +6,7 @@ import { inlineErrors } from '../auth/error.interceptor';
 import {
   SubscriptionCycle,
   BillingRunResult,
+  ChangeQuote,
   CheckoutOrder,
   Plan,
   PlanRecommendation,
@@ -131,6 +132,23 @@ export class SubscriptionApi {
     return this.http.put<SocietySubscription>(
       `${this.api}/societies/${societyId}/subscription/billing-contact`,
       { userId },
+      { context: inlineErrors() },
+    );
+  }
+
+  /** What choosing this plan and cycle would do (no change yet). */
+  changePreview(societyId: number, planId: number, cycle: SubscriptionCycle) {
+    return this.http.get<ChangeQuote>(`${this.api}/societies/${societyId}/subscription/change-preview`, {
+      params: { planId, cycle },
+      context: inlineErrors(),
+    });
+  }
+
+  /** The society changes its own plan or cycle (an upgrade applies now with an invoice for the days left). */
+  changeOwnPlan(societyId: number, planId: number, cycle: SubscriptionCycle) {
+    return this.http.post<ChangeQuote>(
+      `${this.api}/societies/${societyId}/subscription/change`,
+      { planId, cycle },
       { context: inlineErrors() },
     );
   }

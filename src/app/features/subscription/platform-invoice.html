@@ -92,6 +92,9 @@
                 {{ inv.flats }} flats{{ inv.includedFlats ? ' (' + inv.includedFlats + ' included)' : '' }}:
                 {{ chargeBreakdown(inv.basePrice, inv.extraFlats, inv.extraFlatRate) }}
               </span>
+              @if (inv.note) {
+                <span class="note">{{ inv.note }}</span>
+              }
             </td>
             <td class="num">{{ inr(inv.amount) }}</td>
           </tr>
