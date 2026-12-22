@@ -12,6 +12,8 @@ export interface PlanSelection {
   yearly: boolean;
   /** "Standard, ₹1,499 a month + GST": for the go-live confirmation. */
   label: string;
+  /** Costs money: the first invoice is paid before the society goes live. */
+  paid: boolean;
 }
 
 /** "₹1,499" for whole rupees, "₹12.50" otherwise. */
@@ -274,7 +276,9 @@ export class PlanPicker {
     effect(() => {
       const q = this.selected();
       const yearly = this.yearly();
-      this.selection.emit(q ? { planId: q.plan.id, yearly, label: planLabel(q, yearly) } : null);
+      this.selection.emit(
+        q ? { planId: q.plan.id, yearly, label: planLabel(q, yearly), paid: (yearly ? q.yearly : q.monthly) > 0 } : null,
+      );
     });
   }
 

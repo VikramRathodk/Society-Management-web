@@ -7,7 +7,10 @@ import { provideRouter } from '@angular/router';
 
 import { AuthStore } from '../../core/auth/auth.store';
 import { OnboardingChecklist, Society } from '../../core/models';
+import { RazorpayCheckout } from '../subscription/subscription-ui';
 import { SetupWizard } from './setup-wizard';
+
+const checkout = { pay: vi.fn() };
 
 const society: Society = {
   id: 7,
@@ -64,6 +67,7 @@ describe('SetupWizard', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: RazorpayCheckout, useValue: checkout },
         {
           provide: AuthStore,
           useValue: {
@@ -176,12 +180,12 @@ describe('SetupWizard', () => {
     expect(el().textContent).toContain('₹6,990 a year + GST');
 
     [...el().querySelectorAll<HTMLButtonElement>('button')]
-      .find((b) => b.textContent?.includes('Go live') && !b.classList.contains('step'))!
+      .find((b) => b.textContent?.includes('Pay and go live') && !b.classList.contains('step'))!
       .click();
     await fixture.whenStable();
     expect(document.body.textContent).toContain('It starts on Standard, ₹6,990 a year + GST.');
     [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button')]
-      .find((b) => b.textContent?.includes('Go live'))!
+      .find((b) => b.textContent?.includes('Pay and go live'))!
       .click();
     await fixture.whenStable();
     expect(http.expectOne('/api/societies/7/go-live').request.body).toEqual({ planId: 3, cycle: 'YEARLY' });
@@ -248,5 +252,52 @@ describe('SetupWizard', () => {
     expect(el().textContent).toContain('Lake View is live');
     expect(el().textContent).toContain('1 invitations sent');
     expect(el().textContent).toContain('Links CSV');
+  });
+
+  it('with a paid plan, opens the payment for the first invoice and goes live once it is paid', async () => {
+    await load(checklist({ canGoLive: true, billingEnabled: true, profile: { done: true, missing: [] } }));
+    await openReview();
+    http.expectOne((r) => r.url === '/api/public/plans/quote').flush({
+      flats: 48,
+      recommendedPlanId: 2,
+      quotes: [
+        { plan: { id: 2, name: 'Basic', description: null }, flats: 48, extraFlats: 0, fits: true, monthly: 599, yearly: 5990, recommended: true },
+      ],
+    });
+    await fixture.whenStable();
+    const goLive = () =>
+      [...el().querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => /Go live|Pay and go live/.test(b.textContent ?? '') && !b.classList.contains('step'),
+      )!;
+    expect(goLive().textContent).toContain('Pay and go live');
+    goLive().click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('You pay the first invoice now');
+    checkout.pay.mockResolvedValue({ kind: 'paid' });
+    [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button')]
+      .find((b) => b.textContent?.includes('Pay and go live'))!
+      .click();
+    await fixture.whenStable();
+
+    const first = { invoiceId: 31, number: 'SAH/2026-27/0002', total: 599, balance: 599, paid: false, planId: 2, planName: 'Basic', cycle: 'MONTHLY' as const };
+    http.expectOne('/api/societies/7/go-live').flush({
+      onboarding: checklist({ canGoLive: true, billingEnabled: true, profile: { done: true, missing: [] }, firstInvoice: first }),
+      residentInvitations: null,
+      paymentInvoiceId: 31,
+    });
+    await fixture.whenStable();
+    expect(checkout.pay).toHaveBeenCalledWith(31);
+
+    // Paid: going live again finishes the job.
+    const again = http.expectOne('/api/societies/7/go-live');
+    expect(again.request.body).toEqual({ planId: 2, cycle: 'MONTHLY' });
+    again.flush({
+      onboarding: checklist({ status: 'LIVE', canGoLive: false, billingEnabled: true, profile: { done: true, missing: [] } }),
+      residentInvitations: null,
+    });
+    await fixture.whenStable();
+    http.match(() => true).forEach((r) => r.flush([]));
+    await fixture.whenStable();
+    expect(el().textContent).toContain('Lake View is live');
   });
 });

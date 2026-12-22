@@ -23,6 +23,20 @@ export interface OnboardingChecklist {
   canGoLive: boolean;
   /** Societies are billed: going live starts a plan, chosen in the wizard. */
   billingEnabled: boolean;
+  /** A paid plan chosen at go-live: its first invoice, paid before the society goes live. */
+  firstInvoice?: FirstInvoice | null;
+}
+
+/** The first invoice of a paid plan chosen at go-live, and the choice it is for. */
+export interface FirstInvoice {
+  invoiceId: number;
+  number: string;
+  total: number;
+  balance: number;
+  paid: boolean;
+  planId: number;
+  planName: string;
+  cycle: 'MONTHLY' | 'YEARLY';
 }
 
 // ---- Platform-led: society + secretary invitation ----
@@ -203,4 +217,6 @@ export interface GoLiveResponse {
   onboarding: OnboardingChecklist;
   /** Null when no residents sheet was staged. */
   residentInvitations: SendResult | null;
+  /** A paid plan isn't paid yet: the society is still in setup. Pay this invoice, then go live again. */
+  paymentInvoiceId?: number | null;
 }

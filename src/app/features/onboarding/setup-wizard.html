@@ -184,13 +184,25 @@
                   <a routerLink="/maintenance/settings">Maintenance settings</a> ·
                   <a routerLink="/finance/settings">Finance settings</a>.
                 </p>
+                @if (c.firstInvoice; as first) {
+                  <p class="aside" role="status">
+                    @if (first.paid) {
+                      Invoice {{ first.number }} for the {{ first.planName }} plan is paid. Go live on it to
+                      finish.
+                    } @else {
+                      Invoice {{ first.number }} ({{ first.planName }}) is waiting for payment. The society
+                      goes live once it is paid.
+                    }
+                  </p>
+                }
                 <button
                   mat-flat-button
                   type="button"
                   (click)="goLive()"
                   [disabled]="!c.canGoLive || goingLive() || (c.billingEnabled && !plan())"
                 >
-                  <mat-icon>rocket_launch</mat-icon> Go live
+                  <mat-icon>{{ goLiveText() === 'Go live' ? 'rocket_launch' : 'payments' }}</mat-icon>
+                  {{ goingLive() ? 'Waiting for payment…' : goLiveText() }}
                 </button>
               </app-section>
             }

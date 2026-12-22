@@ -67,6 +67,7 @@ export function describeChange(q: ChangeQuote): string {
 // ---- Labels ----
 
 export const SUBSCRIPTION_STATUS: Record<SubscriptionStatus, { label: string; tone: Tone }> = {
+  PENDING: { label: 'Waiting for first payment', tone: 'warning' },
   ACTIVE: { label: 'Active', tone: 'success' },
   PAST_DUE: { label: 'Payment overdue', tone: 'warning' },
   SUSPENDED: { label: 'Suspended', tone: 'danger' },

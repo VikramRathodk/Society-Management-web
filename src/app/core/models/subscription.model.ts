@@ -57,7 +57,8 @@ export interface NewModuleRequest {
 
 export type SubscriptionCycle = 'MONTHLY' | 'YEARLY';
 
-export type SubscriptionStatus = 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED';
+/** PENDING: a paid plan chosen at go-live, waiting for its first payment (the society is still in setup). */
+export type SubscriptionStatus = 'PENDING' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED';
 
 export type PlatformInvoiceStatus = 'ISSUED' | 'PARTLY_PAID' | 'PAID' | 'CANCELLED';
 

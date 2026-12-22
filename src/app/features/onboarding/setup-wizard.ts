@@ -9,7 +9,7 @@ import { catchError, filter, forkJoin, of, switchMap, tap } from 'rxjs';
 
 import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SocietyApi } from '../../core/api/society.api';
-import { OnboardingChecklist, ResidentImport, SendResult, Society } from '../../core/models';
+import { GoLiveResponse, OnboardingChecklist, ResidentImport, SendResult, Society } from '../../core/models';
 import { SocietyContextStore } from '../../core/society-context/society-context.store';
 import { SubscriptionAccessStore } from '../../core/subscription/subscription-access.store';
 import { confirmDialog } from '../../shared/confirm-dialog';
@@ -22,6 +22,7 @@ import { PlanPicker, PlanSelection } from './plan-picker';
 import { ResidentImporter } from './resident-importer';
 import { SentInvitations } from './sent-invitations';
 import { StructureGenerator } from './structure-generator';
+import { RazorpayCheckout } from '../subscription/subscription-ui';
 
 export type SetupStep = 'profile' | 'residents' | 'live';
 
@@ -66,6 +67,7 @@ export class SetupWizard {
   private readonly snack = inject(MatSnackBar);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly checkout = inject(RazorpayCheckout);
 
   /** Bound from the `:id` route param. */
   readonly id = input.required({ transform: numberAttribute });
@@ -221,6 +223,18 @@ export class SetupWizard {
     inviteDialog(this.dialog, { societyId: this.id() }).subscribe(() => this.refresh());
   }
 
+  /** The first invoice of the chosen plan is already paid: going live finishes without paying again. */
+  protected readonly firstPaid = computed(() => {
+    const first = this.checklist()?.firstInvoice;
+    const plan = this.plan();
+    return !!first?.paid && !!plan && first.planId === plan.planId && (first.cycle === 'YEARLY') === plan.yearly;
+  });
+
+  /** "Pay and go live" when the chosen plan costs money and isn't paid yet. */
+  protected readonly goLiveText = computed(() =>
+    this.checklist()?.billingEnabled && this.plan()?.paid && !this.firstPaid() ? 'Pay and go live' : 'Go live',
+  );
+
   protected goLive(): void {
     const c = this.checklist();
     if (!c?.canGoLive || this.goingLive()) return;
@@ -228,16 +242,18 @@ export class SetupWizard {
     if (c.billingEnabled && !plan) return;
     const staged = c.residents.staged;
     const committee = c.committee.staged;
+    const payFirst = !!plan?.paid && !this.firstPaid();
     confirmDialog(this.dialog, {
       title: `Make ${c.name} live`,
       message:
+        (payFirst ? 'You pay the first invoice now; the society goes live as soon as it is paid. ' : '') +
         (staged
           ? `The ${staged} residents in your sheet get their invitations now` +
             (committee ? `, and the ${committee} you picked for the committee get theirs too. ` : '. ')
           : 'Residents can be invited once it is live. ') +
         (plan ? `It starts on ${plan.label}. ` : '') +
         'This can’t be undone.',
-      confirmText: 'Go live',
+      confirmText: this.goLiveText(),
     })
       .pipe(
         filter(Boolean),
@@ -248,18 +264,43 @@ export class SetupWizard {
       )
       .subscribe({
         next: (res) => {
-          this.goingLive.set(false);
-          this.checklist.set(res.onboarding);
-          this.wentLive.set(res.residentInvitations);
-          this.society.update((s) =>
-            s ? { ...s, status: 'LIVE', wentLiveAt: res.onboarding.wentLiveAt } : s,
-          );
-          this.snack.open(`${res.onboarding.name} is live`, undefined, { duration: 4000 });
-          this.ctx.load().subscribe(); // the Setup banner goes away
-          this.access.refresh(); // the plan now applies: the menu shows only its modules
+          if (res.paymentInvoiceId != null && plan) void this.payThenGoLive(res, plan);
+          else this.finish(res);
         },
         error: () => this.goingLive.set(false),
       });
+  }
+
+  /** Opens Razorpay for the first invoice; once paid, goes live (the backend sees it paid). */
+  private async payThenGoLive(res: GoLiveResponse, plan: PlanSelection): Promise<void> {
+    this.checklist.set(res.onboarding);
+    const outcome = await this.checkout.pay(res.paymentInvoiceId!);
+    if (outcome.kind !== 'paid') {
+      this.goingLive.set(false);
+      this.snack.open(
+        outcome.kind === 'failed' ? outcome.message : 'Not live yet: pay the first invoice to go live.',
+        'Close',
+      );
+      this.refresh();
+      return;
+    }
+    this.api.goLive(this.id(), plan).subscribe({
+      next: (again) => this.finish(again),
+      error: () => {
+        this.goingLive.set(false);
+        this.refresh();
+      },
+    });
+  }
+
+  private finish(res: GoLiveResponse): void {
+    this.goingLive.set(false);
+    this.checklist.set(res.onboarding);
+    this.wentLive.set(res.residentInvitations);
+    this.society.update((s) => (s ? { ...s, status: 'LIVE', wentLiveAt: res.onboarding.wentLiveAt } : s));
+    this.snack.open(`${res.onboarding.name} is live`, undefined, { duration: 4000 });
+    this.ctx.load().subscribe(); // the Setup banner goes away
+    this.access.refresh(); // the plan now applies: the menu shows only its modules
   }
 }
 
