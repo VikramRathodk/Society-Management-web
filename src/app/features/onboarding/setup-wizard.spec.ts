@@ -270,6 +270,9 @@ describe('SetupWizard', () => {
         (b) => /Go live|Pay and go live/.test(b.textContent ?? '') && !b.classList.contains('step'),
       )!;
     expect(goLive().textContent).toContain('Pay and go live');
+    // The paid modules are closed until then, so nothing links to them.
+    expect(el().querySelector('a[href="/maintenance/settings"], a[href="/finance/settings"]')).toBeNull();
+    expect(el().textContent).toContain('open once the society is live');
     goLive().click();
     await fixture.whenStable();
     expect(document.body.textContent).toContain('You pay the first invoice now');

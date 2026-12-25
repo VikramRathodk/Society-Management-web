@@ -179,10 +179,15 @@
                     }
                   }
                   Rules start with sensible defaults; change them any time in
-                  <a [routerLink]="['/societies', s.id, 'settings']">Society settings</a>. Billing
-                  and accounts:
-                  <a routerLink="/maintenance/settings">Maintenance settings</a> ·
-                  <a routerLink="/finance/settings">Finance settings</a>.
+                  <a [routerLink]="['/societies', s.id, 'settings']">Society settings</a>.
+                  @if (c.billingEnabled) {
+                    Maintenance billing, accounts and the other modules of your plan open once the
+                    society is live.
+                  } @else {
+                    Billing and accounts:
+                    <a routerLink="/maintenance/settings">Maintenance settings</a> ·
+                    <a routerLink="/finance/settings">Finance settings</a>.
+                  }
                 </p>
                 @if (c.firstInvoice; as first) {
                   <p class="aside" role="status">
