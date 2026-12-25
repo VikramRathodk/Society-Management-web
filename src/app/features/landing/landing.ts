@@ -22,7 +22,9 @@ import { OnboardingApi } from '../../core/api/onboarding.api';
 import { SubscriptionApi } from '../../core/api/subscription.api';
 import { AppModule, Plan, PlanQuote, PlanRecommendation } from '../../core/models';
 import { Logo, motionAllowed } from '../../shared/ui';
+import { EnquiryForm, type EnquiryTopic } from '../legal/enquiry-form';
 import { HeroBuilding } from './hero-building';
+import { PointerLabel } from './pointer-label';
 
 /**
  * Sales and business details. Anything that needs a real fact stays hidden until it is filled in, so the
@@ -42,20 +44,6 @@ export const LANDING = {
     legalName: 'Vikram Ganpat Rathod' as string | null,
     address: 'Mumbai, Maharashtra' as string | null,
     gstin: null as string | null,
-  },
-  /**
-   * "Who builds Sahvasa": a real person and a few lines in their own words. The section stays hidden until
-   * a name and a note are filled in. photo: a file in public/landing/, e.g. 'landing/founder.jpg'.
-   */
-  about: {
-    name: 'Vikram Rathod' as string | null,
-    role: 'Founder' as string | null,
-    note: [
-      'I build Sahvasa so that a housing society’s committee can run maintenance, the gate and the accounts from one place, instead of notebooks, spreadsheets and WhatsApp groups.',
-      'It’s built in Maharashtra, for the way societies here work: monthly maintenance with sinking and repair funds, a visitor register at the gate, AGMs with quorum and voting, and books an auditor can check.',
-      'If you’re on a committee and want to try it, send me a message from the contact page. I’ll help you set it up.',
-    ] as string[],
-    photo: null as string | null,
   },
   /**
    * Real social proof only, never made up. The section stays hidden until a quote or a figure is
@@ -295,7 +283,9 @@ export function cardQuote(q: PlanQuote, cycle: PricingCycle): CardQuote {
     MatIconModule,
     MatMenuModule,
     Logo,
+    EnquiryForm,
     HeroBuilding,
+    PointerLabel,
   ],
   templateUrl: './landing.html',
   styleUrls: ['./landing.scss', './landing-sections.scss'],
@@ -441,6 +431,7 @@ export class Landing {
   protected readonly features = [
     {
       id: 'dues',
+      pointer: 'Paid, receipt sent',
       kicker: 'Maintenance',
       icon: 'receipt_long',
       title: 'Bill every flat and see who has paid',
@@ -458,6 +449,7 @@ export class Landing {
     },
     {
       id: 'gate',
+      pointer: 'Visitor approved',
       kicker: 'Gate and visitors',
       icon: 'door_front',
       title: 'A visitor register that’s kept for you',
@@ -475,6 +467,7 @@ export class Landing {
     },
     {
       id: 'residents',
+      pointer: 'My bill, paid by UPI',
       kicker: 'For residents',
       icon: 'smartphone',
       title: 'Residents see their own bills on their phone',
@@ -497,6 +490,7 @@ export class Landing {
     {
       icon: 'account_balance',
       title: 'Accounts',
+      pointer: 'Books balanced',
       text: 'Double-entry books, bank reconciliation, and the trial balance and balance sheet.',
     },
     {
@@ -538,9 +532,6 @@ export class Landing {
     },
   ];
 
-  /** "Who builds Sahvasa", only once a real name and note are filled in. */
-  protected readonly about = LANDING.about.name && LANDING.about.note.length ? LANDING.about : null;
-
   /** Real social proof only; the section stays hidden until something is filled in. */
   protected readonly proof = LANDING.proof;
   protected readonly showProof = !!LANDING.proof.quote || LANDING.proof.figures.length > 0;
@@ -550,8 +541,8 @@ export class Landing {
     { id: 'features', label: 'Features' },
     { id: 'start', label: 'Getting started' },
     ...(this.plans().length ? [{ id: 'pricing', label: 'Pricing' }] : []),
-    ...(this.about ? [{ id: 'about', label: 'About' }] : []),
     { id: 'faq', label: 'Questions' },
+    { id: 'contact', label: 'Contact' },
   ]);
 
   /** The questions a committee asks before signing up. */
@@ -624,10 +615,18 @@ export class Landing {
     target.focus({ preventScroll: true });
   }
 
+  /** What the enquiry form starts with as its topic, when the visitor came from a button about it. */
+  protected readonly askAbout = signal<EnquiryTopic | null>(null);
+
+  protected ask(event: Event, about: EnquiryTopic | null = null): void {
+    if (about) this.askAbout.set(about);
+    this.scrollTo('contact', event);
+  }
+
   /** The section being read, highlighted in the header menu ("you are here"). */
   protected readonly activeSection = signal<string | null>(null);
-  /** While the hero's own buttons are on screen, the phone bar stays out of the way. */
-  protected readonly heroCtaVisible = signal(true);
+  /** The phone bar stays out of the way of the hero's own buttons and of the enquiry form. */
+  protected readonly barHidden = signal(true);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -690,9 +689,16 @@ export class Landing {
         destroyRef.onDestroy(() => reveal.disconnect());
       }
 
-      const heroCta = this.host.querySelector('.hero .hero-ctas');
-      const bar = new IntersectionObserver(([e]) => this.heroCtaVisible.set(e.isIntersecting));
-      if (heroCta) bar.observe(heroCta);
+      const inTheWay = new Set<Element>();
+      const bar = new IntersectionObserver((entries) => {
+        entries.forEach((e) =>
+          e.isIntersecting ? inTheWay.add(e.target) : inTheWay.delete(e.target),
+        );
+        this.barHidden.set(inTheWay.size > 0);
+      });
+      this.host
+        .querySelectorAll('.hero .hero-ctas, .contact-card')
+        .forEach((el) => bar.observe(el));
 
       destroyRef.onDestroy(() => {
         spy.disconnect();
@@ -723,16 +729,6 @@ export class Landing {
           (this.document.getElementById(a)?.offsetTop ?? 0) -
           (this.document.getElementById(b)?.offsetTop ?? 0),
       );
-  }
-
-  /** "Vikram Rathod" → "VR", for the founder card when there's no photo. */
-  protected initials(name: string | null): string {
-    return (name ?? '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0].toUpperCase())
-      .join('');
   }
 
   /** Skip link: move keyboard focus to the page content, past the header. */

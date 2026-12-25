@@ -6,11 +6,15 @@ import { provideRouter } from '@angular/router';
 import { LANDING, Landing } from './landing';
 
 describe('Landing', () => {
-  function render() {
+  // Compiled first: the enquiry form is loaded only when it is reached (@defer).
+  beforeEach(() =>
     TestBed.configureTestingModule({
       imports: [Landing],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
-    });
+    }).compileComponents(),
+  );
+
+  function render() {
     const fixture = TestBed.createComponent(Landing);
     fixture.detectChanges();
     TestBed.inject(HttpTestingController)
@@ -24,6 +28,7 @@ describe('Landing', () => {
 
   it('shows the society at dusk in the hero, then one real screenshot per feature', () => {
     const el: HTMLElement = render().nativeElement;
+    expect(el.querySelector('.hero h1')?.textContent).toContain('outgrown its WhatsApp group');
     expect(
       el.querySelector('.hero app-hero-building svg[role=img]')?.getAttribute('aria-label'),
     ).toContain('flats that have paid');
@@ -47,28 +52,21 @@ describe('Landing', () => {
     expect(root.classList.contains('theme-light')).toBe(false);
   });
 
-  it('hides "Who builds Sahvasa" and the business line until real details are filled in', () => {
-    const saved = { about: LANDING.about, business: LANDING.business };
-    LANDING.about = { name: null, role: null, note: [], photo: null };
+  it('leaves the business line out until real details are filled in', () => {
+    const saved = LANDING.business;
     LANDING.business = { legalName: null, address: null, gstin: null };
     try {
       const el: HTMLElement = render().nativeElement;
-      expect(el.querySelector('#about')).toBeNull();
       expect(el.querySelector('.footer-base')?.textContent?.trim()).toMatch(/^© \d{4} Sahvasa$/);
     } finally {
-      Object.assign(LANDING, saved);
+      LANDING.business = saved;
     }
   });
 
-  it('shows "Who builds Sahvasa" once a real name and note are filled in', () => {
-    const saved = LANDING.about;
-    LANDING.about = { name: 'A. Person', role: 'Founder', note: ['Why I build it.'], photo: null };
-    try {
-      const el: HTMLElement = render().nativeElement;
-      expect(el.querySelector('#about')?.textContent).toContain('Why I build it.');
-      expect(el.querySelector('.about-initials')?.textContent).toBe('AP');
-    } finally {
-      LANDING.about = saved;
-    }
+  it('ends with a place to ask, which the menu leads to', () => {
+    const el: HTMLElement = render().nativeElement;
+    expect(el.querySelector('#contact h2')?.textContent).toContain('Ask us');
+    expect(el.querySelector('.nav-links a[href="#contact"]')).not.toBeNull();
+    expect(el.textContent).not.toContain('Who builds Sahvasa');
   });
 });

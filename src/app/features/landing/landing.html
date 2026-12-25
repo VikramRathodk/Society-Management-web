@@ -1,6 +1,6 @@
 <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to content</a>
 
-<!-- The one main action, used in the nav, hero, closing and the phone bar. -->
+<!-- The one main action, used in the nav, hero and the phone bar. -->
 <ng-template #ctaButton let-extra="extra">
   @if (!ctaReady()) {
     <!-- Holds the button's place until the action is known (see ctaReady). -->
@@ -54,19 +54,22 @@
 </header>
 
 <main id="main" tabindex="-1">
-  <!-- Hero: what it is and one action, beside a drawn society whose lit windows are the flats that have paid -->
+  <!-- Hero: a night scene edge to edge. The words on the left; on the right a drawn society whose lit windows are
+       the flats that have paid. -->
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-text">
-        <h1>Maintenance, visitors and accounts for your housing society, in one app</h1>
+        <h1>Your society has outgrown its <span>WhatsApp group.</span></h1>
         <p class="lead">
-          Bill every flat each month and see who has paid. Log visitors at the gate. Keep the
-          society’s books ready for the auditor. Made for committees of housing societies in India.
+          Bills, receipts, visitors, complaints and accounts each get a proper place, and everyone
+          sees only what they should.
         </p>
         <div class="hero-ctas">
           <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
           @if (cta().link !== '/contact') {
-            <a mat-stroked-button class="big" routerLink="/contact">Ask a question</a>
+            <a mat-stroked-button class="big" href="#contact" (click)="ask($event)"
+              >Ask a question</a
+            >
           } @else if (plans().length) {
             <a mat-stroked-button class="big" href="#pricing" (click)="scrollTo('pricing', $event)"
               >See pricing</a
@@ -84,7 +87,7 @@
       </div>
       <app-hero-building class="hero-art" />
     </div>
-    <!-- The building stands on a navy band that carries four plain facts. -->
+    <!-- Under the ground, a navy band with four plain facts. -->
     <div class="hero-stage">
       <ul class="wrap hero-facts" aria-label="At a glance">
         @for (f of heroFacts; track f.label) {
@@ -116,7 +119,7 @@
               }
             </ul>
           </div>
-          <figure class="shot panel" [class]="'tone-' + f.id">
+          <figure class="shot panel" [class]="'tone-' + f.id" [attr.data-pointer-label]="f.pointer">
             <img
               [src]="f.shot.src"
               [alt]="f.shot.alt"
@@ -134,7 +137,7 @@
         <ul>
           @for (a of alsoIncluded; track a.title) {
             <li>
-              <span class="also-icon"
+              <span class="also-icon" [attr.data-pointer-label]="a.pointer"
                 ><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon></span
               >
               <strong>{{ a.title }}</strong>
@@ -255,7 +258,11 @@
                   >
                 }
               } @else {
-                <a class="plan-cta" mat-stroked-button routerLink="/contact"
+                <a
+                  class="plan-cta"
+                  mat-stroked-button
+                  href="#contact"
+                  (click)="ask($event, 'Pricing')"
                   >Ask about {{ plan.name }}</a
                 >
               }
@@ -323,55 +330,6 @@
     </section>
   }
 
-  <!-- Who builds it: shown only once real details are filled in (LANDING.about) -->
-  @if (about) {
-    <section id="about" class="section tinted" aria-labelledby="about-title">
-      <div class="wrap about">
-        <div class="about-text">
-          <h2 id="about-title">Who builds Sahvasa</h2>
-          @for (para of about.note; track $index) {
-            <p class="about-note">{{ para }}</p>
-          }
-        </div>
-
-        <!-- The person behind it, and how to reach them directly. -->
-        <aside class="about-card" aria-label="Founder">
-          @if (about.photo) {
-            <img
-              class="about-photo"
-              [src]="about.photo"
-              [alt]="about.name"
-              width="72"
-              height="72"
-              loading="lazy"
-            />
-          } @else {
-            <span class="about-initials" aria-hidden="true">{{ initials(about.name) }}</span>
-          }
-          <p class="about-name">{{ about.name }}</p>
-          @if (about.role) {
-            <p class="about-role">{{ about.role }}, Sahvasa</p>
-          }
-          @if (config.business.address) {
-            <p class="about-place">
-              <mat-icon aria-hidden="true">location_on</mat-icon>{{ config.business.address }}
-            </p>
-          }
-          <div class="about-actions">
-            <a mat-flat-button routerLink="/contact">
-              <mat-icon aria-hidden="true">chat</mat-icon>Send a message
-            </a>
-            @if (config.contactEmail) {
-              <a mat-stroked-button [href]="'mailto:' + config.contactEmail">
-                <mat-icon aria-hidden="true">mail</mat-icon>Email
-              </a>
-            }
-          </div>
-        </aside>
-      </div>
-    </section>
-  }
-
   <!-- Proof: shown only once real quotes or figures are filled in (LANDING.proof) -->
   @if (showProof) {
     <section class="section" aria-label="What societies say">
@@ -403,8 +361,8 @@
     </section>
   }
 
-  <!-- Questions, then the action again -->
-  <section id="faq" class="section" [class.tinted]="!about" aria-labelledby="faq-title">
+  <!-- Questions, then the place to ask another -->
+  <section id="faq" class="section tinted" aria-labelledby="faq-title">
     <div class="wrap faq-grid">
       <h2 id="faq-title">Questions</h2>
       <div class="faqs">
@@ -418,22 +376,37 @@
     </div>
   </section>
 
-  <section class="closing">
-    <div class="wrap closing-inner">
+  <section id="contact" class="contact" aria-labelledby="contact-title">
+    <div class="wrap contact-grid">
       <div>
-        <h2>Set up your society</h2>
-        @if (registerOpen()) {
-          <p>{{ ctaTerms() }}</p>
-        }
+        <h2 id="contact-title">Have a question? Ask us.</h2>
+        <p class="contact-lead">
+          Tell us a little about your society. We’ll answer your question and, if you like, help you
+          set it up.
+        </p>
+        <ul class="contact-points">
+          <li>
+            <mat-icon aria-hidden="true">schedule</mat-icon>We usually reply within one working day
+          </li>
+          <li><mat-icon aria-hidden="true">call</mat-icon>By email or a call, as you prefer</li>
+          @if (config.contactEmail) {
+            <li>
+              <mat-icon aria-hidden="true">mail</mat-icon>
+              <a [href]="'mailto:' + config.contactEmail">{{ config.contactEmail }}</a>
+            </li>
+          }
+        </ul>
+        <p class="contact-note">
+          Resident or guard? Your society’s committee manages your account, so please ask them
+          first.
+        </p>
       </div>
-      <div class="hero-ctas">
-        @if (cta().label !== 'Log in') {
-          <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'big' }" />
-        }
-        @if (cta().link !== '/contact') {
-          <a mat-stroked-button class="big" routerLink="/contact">Ask a question</a>
-        } @else {
-          <a mat-stroked-button class="big" routerLink="/login">Log in</a>
+      <div class="contact-card">
+        @defer (on viewport; prefetch on idle) {
+          <app-enquiry-form [about]="askAbout()" />
+        } @placeholder {
+          <!-- About the form's height, so nothing jumps when it comes in. -->
+          <div class="contact-space"></div>
         }
       </div>
     </div>
@@ -442,7 +415,7 @@
 
 <!-- Phones: the main action stays in reach while scrolling. -->
 @if (cta().label !== 'Log in') {
-  <div class="mobile-cta" [class.shown]="!heroCtaVisible()" [inert]="heroCtaVisible()">
+  <div class="mobile-cta" [class.shown]="!barHidden()" [inert]="barHidden()">
     <ng-container *ngTemplateOutlet="ctaButton; context: { extra: 'mobile-cta-btn' }" />
   </div>
 }
@@ -460,7 +433,7 @@
           @if (config.contactEmail) {
             <a [href]="'mailto:' + config.contactEmail">{{ config.contactEmail }}</a>
           }
-          <a routerLink="/contact">Send us a message</a>
+          <a href="#contact" (click)="ask($event)">Send us a message</a>
         </p>
       </div>
 
@@ -511,3 +484,5 @@
     </div>
   </div>
 </footer>
+
+<app-pointer-label />

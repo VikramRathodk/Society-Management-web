@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -15,16 +15,25 @@ import { MatInputModule } from '@angular/material/input';
 import { EnquiryApi } from '../../core/api/enquiry.api';
 import { errorMessage } from '../../core/auth/error.interceptor';
 import { MOBILE_MESSAGE, mobileValidator, normalizeMobile, MobileInput } from '../../core/phone';
-import { personName, placeName } from '../../core/validators';
+import { personName } from '../../core/validators';
 
 /** Limits shared with the server (EnquiryRequest). */
 export const ENQUIRY_LIMITS = {
   name: 100,
   email: 255,
   society: 150,
-  city: 100,
-  message: 2000,
+  /** The server's 2000, less room for the topic's line. */
+  message: 1950,
 } as const;
+
+/** What people mostly write about, each with a nudge on what to say. */
+export const ENQUIRY_TOPICS = {
+  Pricing: 'How many flats you have, and what you’d like to manage',
+  'Moving from Excel': 'What you keep in Excel or on paper today',
+  'A demo': 'What you’d like to see, and a good time to call',
+  'Something else': 'Your question',
+} as const;
+export type EnquiryTopic = keyof typeof ENQUIRY_TOPICS;
 
 /** The form needs an email or a mobile number, so there is a way to reply. */
 function replyWay(group: AbstractControl): ValidationErrors | null {
@@ -60,6 +69,15 @@ function replyWay(group: AbstractControl): ValidationErrors | null {
       </div>
     } @else {
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <fieldset class="topics">
+          <legend>What is it about?</legend>
+          @for (t of topics; track t) {
+            <label>
+              <input type="radio" formControlName="topic" [value]="t" />
+              <span>{{ t }}</span>
+            </label>
+          }
+        </fieldset>
         <div class="row">
           <mat-form-field appearance="outline">
             <mat-label>Your name</mat-label>
@@ -75,7 +93,25 @@ function replyWay(group: AbstractControl): ValidationErrors | null {
             <input matInput formControlName="societyName" [maxlength]="limits.society" />
           </mat-form-field>
         </div>
+        <p
+          class="form-hint"
+          [class.error]="showReplyWay()"
+          [attr.role]="showReplyWay() ? 'alert' : null"
+        >
+          {{
+            showReplyWay()
+              ? 'Give a mobile number or an email address so we can reply.'
+              : 'Where should we reply? One of these is enough.'
+          }}
+        </p>
         <div class="row">
+          <mat-form-field appearance="outline">
+            <mat-label>Mobile number</mat-label>
+            <input appMobileInput matInput formControlName="phone" autocomplete="tel" />
+            @if (form.controls.phone.hasError('mobile')) {
+              <mat-error>{{ mobileMessage }}</mat-error>
+            }
+          </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Email</mat-label>
             <input
@@ -89,39 +125,15 @@ function replyWay(group: AbstractControl): ValidationErrors | null {
               <mat-error>Enter a valid email address</mat-error>
             }
           </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Mobile number</mat-label>
-            <input appMobileInput matInput formControlName="phone" autocomplete="tel" />
-            @if (form.controls.phone.hasError('mobile')) {
-              <mat-error>{{ mobileMessage }}</mat-error>
-            }
-          </mat-form-field>
         </div>
-        @if (showReplyWay()) {
-          <p class="form-hint error" role="alert">
-            Give an email address or a mobile number so we can reply.
-          </p>
-        }
-        <mat-form-field appearance="outline">
-          <mat-label>City (optional)</mat-label>
-          <input
-            matInput
-            formControlName="city"
-            autocomplete="address-level2"
-            [maxlength]="limits.city"
-          />
-          @if (form.controls.city.hasError('placeName')) {
-            <mat-error>Enter a city name with letters only</mat-error>
-          }
-        </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Your message</mat-label>
           <textarea
             matInput
             formControlName="message"
-            rows="5"
+            rows="4"
             [maxlength]="limits.message"
-            placeholder="How many flats, what you'd like to manage, or any question"
+            [placeholder]="nudge()"
           ></textarea>
           <mat-hint align="end"
             >{{ form.controls.message.value.length }} / {{ limits.message }}</mat-hint
@@ -171,17 +183,71 @@ function replyWay(group: AbstractControl): ValidationErrors | null {
       }
     }
 
+    .topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 20px;
+      padding: 0;
+      border: 0;
+
+      legend {
+        margin-bottom: 10px;
+        padding: 0;
+        font: var(--mat-sys-title-small);
+      }
+
+      label {
+        position: relative;
+      }
+
+      /* Still there for the keyboard and screen readers; the chip shows its state. */
+      input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      span {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 16px;
+        border: 1px solid var(--mat-sys-outline);
+        border-radius: 999px;
+        font: var(--mat-sys-label-large);
+      }
+
+      input:hover + span {
+        border-color: var(--mat-sys-primary);
+      }
+
+      input:checked + span {
+        border-color: var(--mat-sys-primary);
+        background: var(--mat-sys-primary);
+        color: var(--mat-sys-on-primary);
+      }
+
+      input:focus-visible + span {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+    }
+
     button[type='submit'] {
       align-self: flex-start;
       margin-top: 8px;
     }
 
     .form-hint {
-      margin: 0 0 12px;
-      font: var(--mat-sys-body-small);
+      margin: 4px 0 12px;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
     }
 
-    .error {
+    .form-hint.error {
       color: var(--mat-sys-error);
     }
 
@@ -222,14 +288,17 @@ export class EnquiryForm {
   private readonly api = inject(EnquiryApi);
   protected readonly limits = ENQUIRY_LIMITS;
   protected readonly mobileMessage = MOBILE_MESSAGE;
+  protected readonly topics = Object.keys(ENQUIRY_TOPICS) as EnquiryTopic[];
+  /** The topic to start with, when a button about it led here. */
+  readonly about = input<EnquiryTopic | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
+      topic: '' as EnquiryTopic | '',
       name: ['', [Validators.required, Validators.maxLength(ENQUIRY_LIMITS.name), personName]],
       societyName: ['', Validators.maxLength(ENQUIRY_LIMITS.society)],
       email: ['', [Validators.email, Validators.maxLength(ENQUIRY_LIMITS.email)]],
       phone: ['', mobileValidator],
-      city: ['', [Validators.maxLength(ENQUIRY_LIMITS.city), placeName]],
       message: [
         '',
         [
@@ -247,6 +316,17 @@ export class EnquiryForm {
   protected readonly sent = signal(false);
   protected readonly error = signal<string | null>(null);
   private readonly tried = signal(false);
+
+  constructor() {
+    effect(() => {
+      const about = this.about();
+      if (about) this.form.controls.topic.setValue(about);
+    });
+  }
+
+  protected nudge(): string {
+    return ENQUIRY_TOPICS[this.form.controls.topic.value || 'Something else'];
+  }
 
   protected showReplyWay(): boolean {
     return this.tried() && this.form.hasError('replyWay');
@@ -266,8 +346,9 @@ export class EnquiryForm {
         email: blank(v.email),
         phone: v.phone.trim() ? normalizeMobile(v.phone) : null,
         societyName: blank(v.societyName),
-        city: blank(v.city),
-        message: v.message.trim(),
+        city: null,
+        // The list has no column for the topic, so it leads the message.
+        message: (v.topic ? `About: ${v.topic}\n\n` : '') + v.message.trim(),
         website: v.website,
       })
       .subscribe({
