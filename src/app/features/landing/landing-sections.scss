@@ -133,29 +133,39 @@
   }
 }
 
-.plan-blurb {
+.plan-flats {
   color: var(--muted);
   font: var(--mat-sys-body-medium);
-}
-
-.plan-list {
-  margin: 0;
-  padding: 0 0 0 1.1em;
-  font: var(--mat-sys-body-medium);
-
-  li + li {
-    margin-top: 4px;
-  }
 }
 
 .plan-includes {
   margin-top: 6px;
-  color: var(--muted);
-  font: var(--mat-sys-label-medium);
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--app-heading);
+  font: var(--mat-sys-title-small);
 }
 
-.plan-modules {
-  font: var(--mat-sys-body-small);
+.plan-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-medium);
+
+  li {
+    display: flex;
+    gap: 8px;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--app-success);
+    font-size: 20px;
+  }
 }
 
 .plan-cta {

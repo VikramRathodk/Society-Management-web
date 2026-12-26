@@ -57,79 +57,67 @@ const FREE: Plan = {
 };
 
 describe('pricingCard', () => {
-  it('shows the society price a month, the flats included, extra flats, the yearly saving and no GST (not registered)', () => {
+  it('shows the price a month and the flats it covers in one line', () => {
     const card = pricingCard(STANDARD, 'MONTHLY', CATALOG);
     expect(card.name).toBe('Standard');
     expect(card.price).toBe('₹699');
     expect(card.per).toBe('/ month');
     expect(card.featured).toBe(true);
-    expect(card.blurb).toBe('No GST.');
-    expect(card.points[0]).toBe('Up to 50 flats included');
-    expect(card.points).toContain('₹12 a month for each extra flat');
-    expect(card.points).toContain('Finance & accounts');
-    expect(card.points).not.toContain('Meetings & governance');
-    expect(card.points).toContain('Yearly: ₹6,990 (2 months free)');
+    expect(card.flats).toBe('Up to 50 flats, then ₹12 a month for each extra flat');
   });
 
   it('shows the yearly price and extra-flat rate in the yearly view', () => {
     const card = pricingCard(STANDARD, 'YEARLY');
     expect(card.price).toBe('₹6,990');
     expect(card.per).toBe('/ year');
-    expect(card.points).toContain('₹120 a year for each extra flat');
-    expect(card.points.some((p) => p.startsWith('Yearly:'))).toBe(false);
+    expect(card.flats).toBe('Up to 50 flats, then ₹120 a year for each extra flat');
   });
 
-  it('a free plan says Free and its flat limit, without GST', () => {
+  it('a free plan says Free and its flat limit', () => {
     const card = pricingCard(FREE);
     expect(card.price).toBe('Free');
     expect(card.per).toBe('');
-    expect(card.points[0]).toBe('Up to 15 flats');
-    expect(card.blurb).toBe('Free for good.');
+    expect(card.flats).toBe('Up to 15 flats');
   });
 
-  it('ends the description as a sentence and adds the fine print after it', () => {
-    expect(pricingCard({ ...STANDARD, description: 'For mid-size societies' }).blurb).toBe(
-      'For mid-size societies. No GST.',
-    );
-    expect(pricingCard({ ...FREE, description: 'For small buildings. ' }).blurb).toBe(
-      'For small buildings. Free for good.',
-    );
+  it('says when a plan has a limit above its included flats, or none at all', () => {
+    expect(pricingCard({ ...STANDARD, maxFlats: 90 }).flats).toMatch(/extra flat \(at most 90\)$/);
+    expect(pricingCard({ ...STANDARD, includedFlats: null }).flats).toBe('Any number of flats');
   });
 
-  it('ALL includes every module and the ones added later', () => {
-    const points = pricingCard({ ...STANDARD, modules: ['ALL'] }, 'MONTHLY', CATALOG).points;
-    expect(points).toContain('Meetings & governance');
-    expect(points).toContain('Every module we add later');
-    // Not built yet: never promised on a card.
-    expect(points).not.toContain('Facilities & amenities');
-  });
-
-  it('lists what the plan includes on the card, by the module names in the catalog', () => {
-    expect(pricingCard(STANDARD, 'MONTHLY', CATALOG).modules).toEqual([
-      'Visitors, notices, complaints and residents',
+  it('lists only what it adds to the plan before it', () => {
+    const premium: Plan = { ...STANDARD, id: 3, name: 'Premium', modules: ['ALL'] };
+    const standard = pricingCard(STANDARD, 'MONTHLY', CATALOG, [FREE]);
+    expect(standard.base).toBe('Free');
+    expect(standard.modules).toEqual([
       'Maintenance billing',
       'Finance & accounts',
       'Rules & policies',
     ]);
-    expect(pricingCard(FREE, 'MONTHLY', CATALOG).modules).toEqual([
-      'Visitors, notices, complaints and residents',
+    const top = pricingCard(premium, 'MONTHLY', CATALOG, [FREE, STANDARD]);
+    expect(top.base).toBe('Standard');
+    // Facilities isn't built yet: never promised on a card.
+    expect(top.modules).toEqual(['Meetings & governance', 'Every module we add later']);
+  });
+
+  it('never says "everything in" a plan that has something it lacks', () => {
+    const meetings: Plan = { ...STANDARD, id: 4, name: 'Meetings', modules: ['GOVERNANCE'] };
+    const card = pricingCard(meetings, 'MONTHLY', CATALOG, [FREE, STANDARD]);
+    expect(card.base).toBe('Free');
+    expect(card.modules).toEqual(['Meetings & governance']);
+  });
+
+  it('the first plan lists what every plan has; codes stand in without the catalog', () => {
+    const free = pricingCard(FREE, 'MONTHLY', CATALOG);
+    expect(free.base).toBeNull();
+    expect(free.modules).toEqual([
+      'Gate and visitors',
+      'Residents and staff',
+      'Notices and complaints',
     ]);
-    // Without the catalog, the plan's codes stand in, readably.
     expect(pricingCard({ ...STANDARD, modules: ['ONLINE_PAYMENTS'] }).modules).toContain(
       'Online payments',
     );
-  });
-});
-
-describe('pricing card key points', () => {
-  it('shows flats and the yearly saving as the key points', () => {
-    const card = pricingCard(STANDARD);
-    expect(card.keyPoints).toEqual([
-      'Up to 50 flats included',
-      '₹12 a month for each extra flat',
-      'Yearly: ₹6,990 (2 months free)',
-    ]);
-    expect(pricingCard(FREE).keyPoints).toEqual(['Up to 15 flats']);
   });
 });
 

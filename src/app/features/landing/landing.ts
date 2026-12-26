@@ -72,11 +72,11 @@ export interface PricingCard {
   price: string;
   /** "/ month", "/ year", or '' for a free plan. */
   per: string;
-  blurb: string;
-  points: string[];
-  /** What the card itself shows: flats, extra flats and the yearly saving. */
-  keyPoints: string[];
-  /** What the plan includes, for the card: the core every plan has, then its paid modules by name. */
+  /** "Up to 50 flats, then ₹14 a month for each extra flat". */
+  flats: string;
+  /** The plan before it that it builds on: the card lists only what comes on top. */
+  base: string | null;
+  /** What it includes (or adds to the base), by name. */
   modules: string[];
   /** "Most popular". */
   featured: boolean;
@@ -146,69 +146,63 @@ function rupees(amount: number): string {
   }).format(amount);
 }
 
+/** The flats a plan covers and what each one beyond costs, in one line. */
+function flatsLine(plan: Plan, yearly: boolean): string {
+  const { maxFlats, includedFlats } = plan;
+  if (maxFlats && (includedFlats == null || maxFlats <= includedFlats)) {
+    return `Up to ${maxFlats} flats`;
+  }
+  if (!includedFlats) return 'Any number of flats';
+  const extra = yearly ? plan.extraFlatYearly : plan.extraFlatMonthly;
+  const beyond = extra
+    ? `, then ${rupees(extra)} ${yearly ? 'a year' : 'a month'} for each extra flat`
+    : '';
+  return `Up to ${includedFlats} flats${beyond}${maxFlats ? ` (at most ${maxFlats})` : ''}`;
+}
+
 /**
- * A plan as the landing page shows it: the society's price a month (or a year), the flats it covers
- * and what each one beyond costs, what's included, and the fine print.
+ * A plan as the landing page shows it: the society's price a month (or a year), the flats it covers, and
+ * what it adds to the plan before it. The full list is in "Compare all features".
  */
 export function pricingCard(
   plan: Plan,
   cycle: PricingCycle = 'MONTHLY',
   catalog: AppModule[] = [],
+  before: Plan[] = [],
 ): PricingCard {
   const yearly = cycle === 'YEARLY';
-  const price = yearly ? plan.priceYearly : plan.priceMonthly;
-  const extra = yearly ? plan.extraFlatYearly : plan.extraFlatMonthly;
   const free = plan.priceMonthly === 0 && plan.priceYearly === 0;
-  const modules = [
-    ...sellableModules([plan], catalog)
-      .filter((m) => includes(plan, m.code))
-      .map((m) => m.name),
-    ...(plan.modules.includes('ALL') ? ['Every module we add later'] : []),
-  ];
-
-  const flatPoints: string[] = [];
-  const stopsAtIncluded =
-    plan.maxFlats != null && plan.includedFlats != null && plan.maxFlats <= plan.includedFlats;
-  if (plan.maxFlats && (free || stopsAtIncluded)) {
-    flatPoints.push(`Up to ${plan.maxFlats} flats`);
-  } else if (plan.includedFlats) {
-    flatPoints.push(`Up to ${plan.includedFlats} flats included`);
-    if (extra != null && extra > 0) {
-      flatPoints.push(`${rupees(extra)} ${yearly ? 'a year' : 'a month'} for each extra flat`);
-    }
-    if (plan.maxFlats) flatPoints.push(`At most ${plan.maxFlats} flats`);
-  } else {
-    flatPoints.push('Any number of flats');
-  }
-  const yearlyPoints: string[] = [];
-  if (!free && !yearly && plan.priceMonthly > 0) {
-    const saved = 12 - plan.priceYearly / plan.priceMonthly;
-    yearlyPoints.push(
-      saved >= 1 && Number.isInteger(saved)
-        ? `Yearly: ${rupees(plan.priceYearly)} (${saved} month${saved === 1 ? '' : 's'} free)`
-        : `Yearly: ${rupees(plan.priceYearly)}`,
-    );
-  }
-  const points = [...flatPoints, CORE_POINT, ...modules, ...yearlyPoints];
-
-  // The plan's own description as a sentence, then the fine print as a second one.
-  const fine = free ? 'Free for good.' : LANDING.business.gstin ? 'Plus 18% GST.' : 'No GST.';
-  const description = plan.description?.trim().replace(/[.\s]*$/, '.');
+  const all = plan.modules.includes('ALL');
+  const sellable = sellableModules([...before, plan], catalog);
+  // Only a plan whose every module is in this one too can be called "everything in …".
+  const base =
+    [...before]
+      .reverse()
+      .find(
+        (b) =>
+          (all || !b.modules.includes('ALL')) &&
+          sellable.every((m) => !includes(b, m.code) || includes(plan, m.code)),
+      ) ?? null;
   return {
     id: plan.id,
     name: plan.name,
-    price: free ? 'Free' : rupees(price),
+    price: free ? 'Free' : rupees(yearly ? plan.priceYearly : plan.priceMonthly),
     per: free ? '' : yearly ? '/ year' : '/ month',
-    blurb: description ? `${description} ${fine}` : fine,
-    points,
-    keyPoints: [...flatPoints, ...yearlyPoints],
-    modules: [CORE_POINT, ...modules],
+    flats: flatsLine(plan, yearly),
+    base: base?.name ?? null,
+    modules: [
+      ...(base ? [] : CORE_POINTS),
+      ...sellable
+        .filter((m) => includes(plan, m.code) && !(base && includes(base, m.code)))
+        .map((m) => m.name),
+      ...(all && !base?.modules.includes('ALL') ? ['Every module we add later'] : []),
+    ],
     featured: plan.featured,
   };
 }
 
 /** Every plan includes these; the paid modules come on top. */
-const CORE_POINT = 'Visitors, notices, complaints and residents';
+const CORE_POINTS = ['Gate and visitors', 'Residents and staff', 'Notices and complaints'];
 
 /**
  * The "Compare all features" table: the flats each plan covers, the core every plan has, then one row
@@ -329,7 +323,9 @@ export class Landing {
   /** Prices a month or a year. */
   protected readonly cycle = signal<PricingCycle>('MONTHLY');
   protected readonly plans = computed(() =>
-    this.offered().map((p) => pricingCard(p, this.cycle(), this.catalog())),
+    this.offered().map((p, i, all) =>
+      pricingCard(p, this.cycle(), this.catalog(), all.slice(0, i)),
+    ),
   );
   /** "Compare all features", one column per plan in the same order as the cards. */
   protected readonly compare = computed(() => compareRows(this.offered(), this.catalog()));

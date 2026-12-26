@@ -176,9 +176,8 @@
       <div class="wrap">
         <h2 id="pricing-title">Pricing</h2>
         <p class="lead section-lead">
-          One price for the whole society, not per resident.{{
-            config.business.gstin ? ' Prices are before 18% GST.' : ''
-          }}
+          One price for the whole society, not per resident.
+          {{ config.business.gstin ? 'Prices are before 18% GST.' : 'No GST is added.' }}
         </p>
         <div class="pricing-controls">
           <label class="flats-box">
@@ -237,16 +236,13 @@
                   }
                 </p>
               }
-              <p class="plan-blurb">{{ plan.blurb }}</p>
+              <p class="plan-flats">{{ plan.flats }}</p>
+              <p class="plan-includes">
+                {{ plan.base ? 'Everything in ' + plan.base + ', plus' : 'Includes' }}
+              </p>
               <ul class="plan-list">
-                @for (point of plan.keyPoints; track point) {
-                  <li>{{ point }}</li>
-                }
-              </ul>
-              <p class="plan-includes">Includes</p>
-              <ul class="plan-list plan-modules">
                 @for (m of plan.modules; track m) {
-                  <li>{{ m }}</li>
+                  <li><mat-icon aria-hidden="true">check</mat-icon>{{ m }}</li>
                 }
               </ul>
               @if (registerOpen()) {
